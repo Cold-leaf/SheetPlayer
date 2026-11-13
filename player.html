@@ -875,6 +875,11 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
  <div id="buildTag" role="button" tabindex="0"
       title="点一下：清掉离线缓存并强制重新加载。手机上更新不到新版本时用它"
       style="color:var(--info);font-size:12px;margin-top:2px;cursor:pointer;text-decoration:underline"></div>
+ <!-- 新版本就绪：页面现在是缓存优先启动，所以「页面旧、缓存新」会先跑一会儿旧页面。
+      Service Worker 换上新缓存后发消息过来，这里给一个明确的刷新入口。
+      只重新加载（带 ?_fresh= 绕过缓存），**不**清缓存——新页面已经在缓存里，
+      清掉它断网时就真没得用了 -->
+ <div id="updTag" role="button" tabindex="0" style="display:none;color:var(--accent);font-size:12px;margin-top:2px;cursor:pointer;text-decoration:underline"></div>
  <!-- 原来在工具栏第一行，跟「曲目 / 工具」挤在一起。收进菜单——项目模型下
       日常是「打开已有项目」，随手导一份新谱子是少数时候才做的事。
       按文件名认领/新建的逻辑不变（见 importPdf 的认领链） -->
@@ -5361,13 +5366,15 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
    手机上"看不到某个新东西"时，先念这一行就能分清是没发到还是这台设备的缓存没刷掉。
    点它 = 注销 SW + 清掉所有 Cache Storage + 用一个没见过的 URL 重新加载。
    三步缺一不可：
-     · 只 reload 不够——HTTP 缓存（GitHub Pages 是 max-age=600）会把旧 HTML 直接还给你
-     · 不注销 SW 不够——它的 navigation 分支虽然网络优先，但 fetch 仍可能命中 HTTP 缓存
-     · 不带新 URL 不够——同一个地址还是可能被上面两层任一层截住 */
+     · 只 reload 不够——导航现在是缓存优先，刷新还是把缓存里那份旧页面还给你
+     · 不注销 SW 不够——不注销就拿不回缓存的控制权
+     · 不带新 URL 不够——HTTP 缓存（GitHub Pages 是 max-age=600）也可能截住
+   日常更新走菜单里那行「新版本已就绪」（#updTag）：它只带 ?_fresh= 重新加载，
+   不删缓存——新页面 Service Worker 已经换好了，清缓存反而把离线能力一起清掉 */
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v81';
+const BUILD='v82';
 $('buildTag').textContent='构建 '+BUILD+(isStandalone()?' · 已装成 App':'')+' · ↻ 点此刷新';
 async function forceReload(){
   msg('正在清缓存重新加载…');
@@ -7446,8 +7453,36 @@ if(matchMedia('(pointer:coarse)').matches)setPerf(true);
 boot();
 
 /* ---------- PWA：注册 service worker（https 才生效，file:// 下静默跳过） ---------- */
+// 更新按钮那次导航带着 ?_fresh=（sw.js 靠它强制走一次网络）。页面拿到之后把它摘掉：
+// 留在地址栏里的话，这个标签页以后每次刷新都会绕过缓存，弱网又变回慢的
+if(new URL(location.href).searchParams.has('_fresh')){
+  const u=new URL(location.href);u.searchParams.delete('_fresh');
+  try{history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}
+}
 if('serviceWorker' in navigator){
   addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+  // 只重新加载、不清缓存：新页面已经在缓存里了（sw.js 的 activate 换的），
+  // ?_fresh= 让这次导航绕过缓存去拿最新的；断网时退回缓存，照样能开
+  function freshReload(){
+    const u=new URL(location.href);u.searchParams.set('_fresh',Date.now());location.replace(u.href);
+  }
+  function showUpd(v){
+    $('updTag').textContent=(v?'新版本 '+v+' ':'页面有更新 ')+'· 点此刷新';
+    $('updTag').style.display='';
+  }
+  navigator.serviceWorker.addEventListener('message',ev=>{
+    const d=ev.data||{};
+    // 版本跟自己的一样就不提示（首次安装、以及刚点完刷新都走这条）
+    if(d.type==='sp-update'&&(!d.ver||d.ver!==BUILD))showUpd(d.ver);
+    else if(d.type==='sp-version'&&d.ver!==BUILD)showUpd(d.ver);
+  });
+  // activate 那条消息可能在页面装上监听之前就发过了，加载完主动问一次
+  navigator.serviceWorker.ready.then(()=>{
+    const c=navigator.serviceWorker.controller;
+    if(c)c.postMessage({type:'sp-which'});
+  }).catch(()=>{});
+  $('updTag').onclick=freshReload;
+  $('updTag').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();freshReload()}};
 }
 </script>
 </body>
