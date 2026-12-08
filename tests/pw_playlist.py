@@ -85,6 +85,17 @@ async def main():
         print(ok(names2==names0), f"长按拖动排序换回原位: {names1} → {names2}")
         print(ok(await pg.evaluate("plOn")==False), "拖动松手不会被当成点击播放")
 
+        # 行内名字只显示曲名：文件名里的 ZS_ 前缀和 [线][SATB] 标记不该出现在这一行
+        # （曲目库卡片是分两行显示的，播放列表一行 52px 放不下，标记会把曲名挤成省略号）
+        await pg.evaluate("""async()=>{
+            const p=await idbGet(idb,'projects',PL.items[0].pid);
+            p.name='ZS_志愿军战歌[线][TTBB+NA+WO].pdf';
+            await idbPut(idb,'projects',p);drawPL()}""")
+        await pg.wait_for_timeout(400)
+        shown=await pg.evaluate("document.querySelector('#plList .plRow .nm').textContent")
+        full=await pg.evaluate("document.querySelector('#plList .plRow .nm').title")
+        print(ok(shown=="志愿军战歌" and "ZS_" in full), f"列表里只显示曲名: 「{shown}」（完整名留在 title）")
+
         # 开始播放 → 第 1 首
         # 菜单里这个是 #plStart（弹层里那个叫 #plPopStart，两处同一个动作）
         await pg.click("#plStart")

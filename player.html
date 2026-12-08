@@ -580,8 +580,8 @@ body.perf .editOnly{display:none}
   box-shadow:inset 0 0 0 999px var(--accent-bg),0 6px 16px rgba(0,0,0,.45);
   position:relative;z-index:3;cursor:grabbing;transition:none}
 .plRow .n{color:var(--text-dim);min-width:22px}
-/* 名字单行 + 省略号：换行排（break-all / min-width:120px）是手机端每首占三行的最后一根支柱；
-   全名的出口是 title 属性和曲目库卡片 */
+/* 名字单行 + 省略号：换行排（break-all / min-width:120px）是手机端每首占三行的最后一根支柱。
+   这里只显示曲名（不带 [线][TTBB+NA+WO] 那类标记），完整文件名留在行的 title 属性里 */
 .plRow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plRow select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:1px 3px;max-width:180px}
 .plRow button{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:3px 8px;border-radius:4px;cursor:pointer}
@@ -5408,7 +5408,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v84';
+const BUILD='v85';
 $('buildTag').textContent='构建 '+BUILD+(isStandalone()?' · 已装成 App':'')+' · ↻ 点此刷新';
 async function forceReload(){
   msg('正在清缓存重新加载…');
@@ -6891,11 +6891,25 @@ async function renderPL(box){                       // 渲染一份列表到指�
   }
   box.innerHTML=rows.map(({it,tr},i)=>{
     const auds=(tr&&tr.audios)||[];
-    const opts=auds.length?auds.map(a=>'<option value="'+esc(a.hash)+'"'+(a.hash===it.audioHash?' selected':'')+' title="'+esc(a.name)+'">'+
-        esc(dispName(a.name))+'（'+esc(audioModeOf(a))+'）</option>').join(''):'<option value="">（无音频）</option>';
+    // 音频版本名同样是文件名，也照曲名那套拆：去掉 ZS_ 前缀和 [线][伴奏] 这类方括号标记。
+    // 再剪掉开头重复的曲名——「志愿军战歌_钢琴版」在这一行里前半截是废话（左边就写着），
+    // 96px 的下拉根本放不下，剪完只剩「钢琴版（标准）」
+    const trTitle=tr?splitName(dispName(tr.name)).title:'';
+    const opts=auds.length?auds.map(a=>{
+        let an=splitName(dispName(a.name)).title;
+        if(trTitle&&an.startsWith(trTitle))an=an.slice(trTitle.length).replace(/^[\s_\-·—]+/,'')||an;
+        // 版本名里已经写着模式就不再补括号：「伴奏（伴奏）」白占一个字的位置
+        const md=audioModeOf(a);
+        return '<option value="'+esc(a.hash)+'"'+(a.hash===it.audioHash?' selected':'')+' title="'+esc(a.name)+'">'+
+          esc(an)+(md&&!an.includes(md)?'（'+esc(md)+'）':'')+'</option>';
+      }).join(''):'<option value="">（无音频）</option>';
+    // 名字用曲目库卡片同一套拆法，但只取曲名：ZS_ 前缀和 [线][SATB+NA+WO] 这些标记是文件名的成分，
+    // 不是曲名。库里它们还占着第二行，这一行只有 52px 高、宽度要留给音频下拉和删除键，
+    // 铺上去会把「斯卡布罗集市」挤成「斯卡布罗集…」。完整文件名仍在 title 属性里
+    const nmTxt=tr?esc(splitName(dispName(tr.name)).title):'（项目不在库里）';
     return '<div class="plRow'+(plOn&&i===plIdx?' cur':'')+'" data-row="'+i+'">'+
       '<span class="n">'+(i+1)+'</span>'+
-      '<span class="nm"'+(tr?' title="'+esc(tr.name)+'"':'')+'>'+esc(tr?dispName(tr.name):'（项目不在库里）')+'</span>'+
+      '<span class="nm"'+(tr?' title="'+esc(tr.name)+'"':'')+'>'+nmTxt+'</span>'+
       '<select data-aud="'+i+'">'+opts+'</select>'+
       '<button data-del="'+i+'" title="移出列表">✕</button></div>';
   }).join('');
