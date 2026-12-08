@@ -569,10 +569,11 @@ body.perf .editOnly{display:none}
 .plRow{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:5px;font-size:13px}
 .plRow:nth-child(odd){background:var(--surface-2)}
 .plRow.cur{background:var(--accent-bg);outline:1px solid var(--accent)}
-/* 长按拖动排序。关掉长按选中文字和 iOS 的呼出菜单，否则按住 420ms 先弹的是「拷贝/查询」；
-   .dragging 是抬起来的那一行：只它自己位移，别的行等松手才重排——拖动中重绘 DOM 会打断指针序列。
-   transition:none 是必须的，带过渡的话 transform 会追不上手指、也拖不到相邻位置 */
-.plRow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* 长按拖动排序。关掉长按选中文字和 iOS 的呼出菜单，否则按住 420ms 先弹的是「拷贝/查询」。
+   被挤开的行靠 transform 实时让位（不用等松手），过渡就是让它「流」过去而不是瞬移；
+   正在拖的那行自己必须是 transition:none（见下 .dragging），否则它追不上手指 */
+.plRow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  transition:transform .16s cubic-bezier(.2,.7,.3,1)}
 /* 抬起的那行必须不透光：--accent-bg 是 rgba(...,.14)，直接拿来当背景会把底下那行的序号和曲名
    透上来（截图里「2」和「弹」叠在一起）。先用不透明的 --surface-2 打底，再用 inset 阴影罩一层 accent，
    合成出来才既不透字、又还是那个高亮色 */
@@ -5408,7 +5409,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v85';
+const BUILD='v86';
 $('buildTag').textContent='构建 '+BUILD+(isStandalone()?' · 已装成 App':'')+' · ↻ 点此刷新';
 async function forceReload(){
   msg('正在清缓存重新加载…');
@@ -6950,12 +6951,15 @@ function plMoveTo(from,to){
 function plMove(i,d){plMoveTo(i,i+d)}
 
 /* 长按拖动排序。曲目库面板和工具栏弹层是同一个 renderPL 渲染的两份列表，各自绑一次。
-   三个坑都是实测踩出来的，改的时候别绕回去：
-   1) 长按之后必须有一个非 passive 的 touchmove 监听去 preventDefault()，否则手指一动浏览器就接管滚动，
-      我们收到 pointercancel，拖动还没开始就结束了；
-   2) 拖动过程中**不能重绘 DOM**——只算目标位置，手指抬起才落位。中途重排会让指针序列断掉，
-      表现为「拖了一大段只挪了一格」；
-   3) 自动滚动的 raf 要门控在 st.drag 上，否则长按不动也会一路滚到底。 */
+   几个坑都是实测踩出来的，改的时候别绕回去：
+   1) 长按成立时把列表 overflow 临时设成 hidden——浏览器在 touchstart 就定好了这趟手势能不能滚，
+      不这么做的话「往上拖」会被它抢去滚列表，touchmove 变 cancelable:false，我们收到 pointercancel；
+   2) 万一还是收到 pointercancel（长按之前手指就已经滑动了），不能直接收摊：标记 st.viaTouch
+      改用 touch 事件接着拖，落位靠 touchend 兜底；
+   3) 拖动过程中**不能重绘 DOM**——只算目标位置、只改其它行的 transform，手指抬起才真正 splice。
+      中途重排会让指针序列断掉，表现为「拖了一大段只挪一格」；
+   4) 自动滚动的 raf 要门控在 st.drag 上，否则长按不动也会一路滚到底；
+   5) 行距必须在 pointerdown 时量好存进 st.pitch，拖起来之后那行带着 transform，量出来是错的。 */
 let plSuppressUntil=0;                            // 拖动/长按松手后压掉那一下 click，别把「拖」当「点」播了
 function bindPLDrag(box){
   if(!box||box.dataset.plDrag)return;
@@ -6966,12 +6970,27 @@ function bindPLDrag(box){
   const pitch=()=>{const rs=rows();return rs.length>1?Math.max(1,Math.round(rs[1].getBoundingClientRect().top-rs[0].getBoundingClientRect().top)):52};
   let st=null;
   function stopScroll(){if(st&&st.raf){cancelAnimationFrame(st.raf);st.raf=0}}
+  // 其余行实时让位：拖到谁身上，谁就流过去给它腾地方——不用等松手。
+  // 只改 transform、不动 DOM 顺序：真正落位仍然等到 pointerup（中途重排会断指针序列）。
+  // 拖过的区间整体挪一格，区间外的行还原，所以反复来回也不会累积错位
+  function reflow(){
+    if(!st)return;
+    const rs=box.querySelectorAll('.plRow'),sign=st.target>st.cur?1:st.target<st.cur?-1:0;
+    for(let j=0;j<rs.length;j++){
+      if(j===st.cur)continue;
+      let off=0;
+      if(sign>0&&j>st.cur&&j<=st.target)off=-st.pitch;          // 往后拖：中间这些往上挪
+      else if(sign<0&&j>=st.target&&j<st.cur)off=st.pitch;      // 往前拖：中间这些往下挪
+      rs[j].style.transform=off?'translateY('+off+'px)':'';
+    }
+  }
   function follow(){
     if(!st||!st.long)return;
     const eff=(st.lastY-st.y)+(box.scrollTop-st.baseScroll);
     st.row.style.transform='translateY('+eff+'px)';
     const n=PL.items.length;
-    st.target=Math.max(0,Math.min(n-1,st.cur+Math.round(eff/st.pitch)));
+    const t=Math.max(0,Math.min(n-1,st.cur+Math.round(eff/st.pitch)));
+    if(t!==st.target){st.target=t;reflow()}                    // 只有跨过一行才动别人
   }
   function tick(){
     if(!st||!st.long)return;
@@ -6982,7 +7001,16 @@ function bindPLDrag(box){
     if(v){const b=box.scrollTop;box.scrollTop=b+v;if(box.scrollTop!==b)follow()}
     st.raf=requestAnimationFrame(tick);
   }
-  function reset(){ if(st){clearTimeout(st.timer);stopScroll();st.row.style.transform='';st.row.classList.remove('dragging')} st=null }
+  // keepShift=true 用在松手落位：这时候不能先把位移清零再等重绘——renderPL 要异步读 IndexedDB，
+  // 中间会露出「所有行弹回原位」的一帧。让位移留着，等 renderPL 换掉整段 DOM，自然就没了
+  function reset(keepShift){
+    if(!st)return;
+    clearTimeout(st.timer);stopScroll();
+    if(st.prevOv!==undefined)box.style.overflow=st.prevOv;   // 列表恢复可滚（长按时临时关掉了）
+    if(!keepShift)for(const r of box.querySelectorAll('.plRow')){r.style.transform=''}
+    st.row.classList.remove('dragging');
+    st=null;
+  }
   box.addEventListener('pointerdown',e=>{
     const row=e.target.closest('.plRow');
     if(!row||e.target.closest('select,button'))return;
@@ -6991,6 +7019,13 @@ function bindPLDrag(box){
     st.timer=setTimeout(()=>{                          // 420ms：短于系统的长按菜单，长于一次轻点
       if(!st)return;
       st.long=true;st.row.classList.add('dragging');
+      /* 长按成立这一刻把列表临时设成不可滚。这是让「往上拖」也能work的关键：
+         浏览器在 touchstart 时就定好了这趟手势能不能滚，touchstart 是 passive 注册的，
+         于是它不等我们表态就自己滚起来——一旦滚了，touchmove 变成 cancelable:false、
+         再收到 pointercancel，拖动当场结束。往下拖不暴露这个问题，因为列表常常已经在顶。
+         掐掉滚动能力之后浏览器没得滚，touchmove 就可拦了。overflow:hidden 不影响
+         我们自己在 tick() 里改 scrollTop，所以拖到边缘照样能自动滚。 */
+      st.prevOv=box.style.overflow;box.style.overflow='hidden';
       st.raf=requestAnimationFrame(tick);
     },420);
   },{passive:true});
@@ -7002,15 +7037,44 @@ function bindPLDrag(box){
     if(!st.drag&&Math.abs(dy)>10)st.drag=true;
     if(st.drag)follow();
   },{passive:true});
-  box.addEventListener('pointerup',e=>{
-    if(!st||e.pointerId!==st.id)return;
+  function drop(){
+    if(!st)return;
     const {cur,target,long,drag}=st;
-    reset();
+    reset(drag);                                                      // 真要落位就把位移留到重绘
     if(drag){plSuppressUntil=Date.now()+400;plMoveTo(cur,target)}      // 松手才落位、才重绘
     else if(long)plSuppressUntil=Date.now()+400;                       // 长按没拖：也不当成点击播放
+  }
+  box.addEventListener('pointerup',e=>{
+    if(!st||e.pointerId!==st.id)return;
+    drop();
   });
-  box.addEventListener('pointercancel',()=>reset());
-  box.addEventListener('touchmove',e=>{if(st&&st.long&&st.drag)e.preventDefault()},{passive:false});
+  /* 手指往列表还滚得动的方向拖（往上拖、列表不在顶时）浏览器会抢走这趟手势，
+     发给我们 pointercancel。这时候不能当没事发生、直接收摊——拖动才刚开始。
+     改成继续用 touch 事件接着拖：touchmove / touchend 照常会来，只是拦不住滚动。
+     （长按时已经把 overflow 设成 hidden，浏览器其实滚不动，所以画面不会跟着跑） */
+  box.addEventListener('pointercancel',()=>{
+    if(st&&st.long)st.viaTouch=true;
+    else reset();
+  });
+  /* 长按成立后这一趟手势归我们：touchmove 一律 preventDefault，拖动也在这里认下来。
+     顺序是关键——touchmove 比 pointermove 先到，只按 st.drag 决定要不要拦的话，
+     第一下移动时 st.drag 还是 false，浏览器抢去滚列表。 */
+  const touchMove=e=>{
+    if(!st||!st.long)return;
+    e.preventDefault();
+    const t=e.touches&&e.touches[0];
+    if(!t)return;
+    st.lastY=t.clientY;
+    if(!st.drag&&Math.abs(t.clientY-st.y)>10)st.drag=true;
+    if(st.drag)follow();
+  };
+  box.addEventListener('touchmove',touchMove,{passive:false});
+  // 指针被浏览器收走之后，落位只能靠 touchend 兜底（pointerup 不会再来）
+  box.addEventListener('touchend',()=>{
+    if(!st||!st.viaTouch)return;
+    drop();
+  },{passive:true});
+  box.addEventListener('touchcancel',()=>{if(st&&st.viaTouch)reset()},{passive:true});
   box.addEventListener('contextmenu',e=>{if(st)e.preventDefault()});
   box.addEventListener('click',e=>{                                    // 捕获阶段先拦，行上的播放不进
     if(Date.now()<plSuppressUntil){e.stopPropagation();e.preventDefault()}

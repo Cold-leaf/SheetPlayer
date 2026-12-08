@@ -80,6 +80,11 @@ async def main():
         for i in range(1,9):
             await pg.mouse.move(rows[0]["x"],round(rows[0]["y"]+(rows[1]["y"]-rows[0]["y"])*i/8))
             await pg.wait_for_timeout(25)
+        # 还没松手，下面那行已经流到上面来了（transform 让位，DOM 顺序仍未变）。
+        # 位移量是行高，桌面 56px、手机 52px，所以只判正负，不写死像素
+        mids=await pg.evaluate("[...document.querySelectorAll('#plList .plRow')].map(r=>r.style.transform||'-')")
+        movedup=mids[1].startswith("translateY(-") and mids[0].startswith("translateY(")
+        print(ok(movedup), f"拖动时下一行已经流上去了: {mids[:2]}")
         await pg.mouse.up(); await pg.wait_for_timeout(400)
         names2=await pg.evaluate("[...document.querySelectorAll('#plList .plRow .nm')].map(e=>e.textContent)")
         print(ok(names2==names0), f"长按拖动排序换回原位: {names1} → {names2}")
