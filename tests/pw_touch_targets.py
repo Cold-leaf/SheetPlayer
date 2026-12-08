@@ -427,6 +427,24 @@ async def main():
         print(ok("_=" in after), f"点构建号能强制重载并绕过缓存: ...{after[-26:]}")
         print(ok(await pgs.evaluate("!!document.getElementById('buildTag')")),
               "重载后页面正常（构建号还在）")
+
+        # 构建号 + 清缓存刷新在曲目库的管理面板里也得有一份：它讲的是「整页跑的是哪一版」，
+        # 跟当前打开的是哪首曲子无关。手机上更新不到新版本时正要找它，而找的时候往往还没打开曲子
+        await pgs.set_input_files("#fPdf",PDF)
+        await pgs.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
+        await pgs.evaluate("showLib(true)"); await pgs.wait_for_timeout(400)
+        await pgs.click("#libMore"); await pgs.wait_for_timeout(300)
+        libst=await pgs.evaluate("""()=>({build:$('libBuild').textContent,
+            menu:$('buildTag').textContent.replace(' · ↻ 点此刷新',''),
+            w:Math.round($('libReload').getBoundingClientRect().width),
+            h:Math.round($('libReload').getBoundingClientRect().height)})""")
+        print(ok(libst["build"]==libst["menu"]),
+              f"曲目库里的版本号跟菜单里一致: «{libst['build']}»")
+        print(ok(libst["w"]>=44 and libst["h"]>=44),
+              f"库里的刷新按钮触摸目标 {libst['w']}×{libst['h']}")
+        await pgs.click("#libReload"); await pgs.wait_for_timeout(2500)
+        libafter=pgs.url
+        print(ok("_=" in libafter), f"库里的刷新按钮也能清缓存重载: ...{libafter[-26:]}")
         await pgs.close()
 
         # --- 7. 桌面回归：纯鼠标设备一个像素都不该动 ---

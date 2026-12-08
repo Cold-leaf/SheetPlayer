@@ -713,6 +713,10 @@ body.hidebar #reh{display:flex}
 .libManageGroup+.libManageGroup{margin-top:12px}
 .libSectionLabel{font-size:12px;color:var(--text-dim);flex:0 0 64px}
 #libManage label.libBtn{display:inline-flex;align-items:center;justify-content:center}
+/* 版本号不带框，免得跟旁边那排按钮抢眼；它是给人「对一下号码」用的，不是控件 */
+.libVer{font-size:12px;color:var(--text-dim);font-variant-numeric:tabular-nums}
+/* 新版本提示做成链接样子的文字：它只在真有新版本时出现，平时不占位置 */
+.libUpd{color:var(--accent);font-size:12px;cursor:pointer;text-decoration:underline}
 #libHd button.primary,#dlg button.primary,#dlgMode button.primary,#dlgProj button.primary{
   background:var(--accent);border-color:var(--accent);color:#1a1408;font-weight:600}
 #libMore[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
@@ -1102,6 +1106,10 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    <div class="libManageGroup"><span class="libSectionLabel">云端曲库</span><button id="libDav" title="从 ownCloud（WebDAV）浏览并下载谱子/音频，只读"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> ownCloud</button><button id="bSync" title="获取共享曲库的逐曲更新；本机修改会保留，同曲目双方修改时提示冲突">从 GitHub 同步</button></div>
    <div class="libManageGroup"><span class="libSectionLabel">标注备份</span><button id="libConflictBackup">导出冲突备份</button><button id="libExpAll" title="导出 annotations.zip，每首曲目一个 JSON，解压后可上传仓库">导出全部标注</button><label class="libBtn" role="button" tabindex="0" title="导入 annotations ZIP、整仓库 ZIP 或旧版 JSON，预览后合并">导入全部标注<input type="file" id="libImpAll" hidden accept=".zip,.json,application/zip,application/json"></label></div>
    <div class="libManageGroup"><span class="libSectionLabel">本机存储</span><button id="libGcHist" title="把换谱时留下的历史谱子文件删掉（只删文件，不删项目）。删完就换不回更早的谱子了">清理历史谱子</button><span id="libInfo"></span></div>
+   <!-- 版本号 + 强制刷新原来只在曲目菜单里，可它讲的是「整个页面」的事，跟当前打开的是哪首曲子无关。
+        手机上更新不到新版本时正要找的就是它，而找的时候往往还没打开任何曲子。
+        这里复制一份，跟菜单里那行共用同一个 BUILD 和 forceReload -->
+   <div class="libManageGroup"><span class="libSectionLabel">应用版本</span><span id="libBuild" class="libVer"></span><button id="libReload" title="点一下：清掉离线缓存并强制重新加载。手机上更新不到新版本时用它">清缓存并刷新</button><span id="libUpd" role="button" tabindex="0" style="display:none" class="libUpd"></span></div>
   </div>
   <div id="libTools">
    <input id="libQ" type="search" placeholder="搜曲名 / 别名" autocomplete="off" aria-label="搜曲名或别名">
@@ -5409,8 +5417,12 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v86';
-$('buildTag').textContent='构建 '+BUILD+(isStandalone()?' · 已装成 App':'')+' · ↻ 点此刷新';
+const BUILD='v87';
+// 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
+// 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
+const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
+$('buildTag').textContent=BUILD_TEXT+' · ↻ 点此刷新';
+$('libBuild').textContent=BUILD_TEXT;
 async function forceReload(){
   msg('正在清缓存重新加载…');
   try{
@@ -5422,6 +5434,7 @@ async function forceReload(){
 }
 $('buildTag').onclick=forceReload;
 $('buildTag').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();forceReload()}};
+$('libReload').onclick=forceReload;
 $('bInstall').onclick=()=>{$('menu').style.display='none';showModal('instPop')};
 $('instClose').onclick=()=>{hideModal('instPop')};
 $('instPop').onclick=e=>{if(e.target===$('instPop'))hideModal('instPop')};
@@ -7677,9 +7690,12 @@ if('serviceWorker' in navigator){
   function freshReload(){
     const u=new URL(location.href);u.searchParams.set('_fresh',Date.now());location.replace(u.href);
   }
+  // 曲目菜单和曲目库管理面板各一份：这条提示说的是整页的版本，跟当前打开哪首曲子无关，
+  // 没打开曲子时（手机上最常见）也得看得见
   function showUpd(v){
-    $('updTag').textContent=(v?'新版本 '+v+' ':'页面有更新 ')+'· 点此刷新';
-    $('updTag').style.display='';
+    const txt=(v?'新版本 '+v+' ':'页面有更新 ')+'· 点此刷新';
+    $('updTag').textContent=txt;$('updTag').style.display='';
+    $('libUpd').textContent=txt;$('libUpd').style.display='';
   }
   navigator.serviceWorker.addEventListener('message',ev=>{
     const d=ev.data||{};
@@ -7694,6 +7710,8 @@ if('serviceWorker' in navigator){
   }).catch(()=>{});
   $('updTag').onclick=freshReload;
   $('updTag').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();freshReload()}};
+  $('libUpd').onclick=freshReload;
+  $('libUpd').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();freshReload()}};
 }
 </script>
 </body>
