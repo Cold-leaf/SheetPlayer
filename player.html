@@ -11,21 +11,53 @@
 <script src="lib/pdf.min.js"></script>
 <script src="lib/fflate.min.js"></script>
 <style>
+/* 白天/夜晚两套主题。夜晚（深色）是默认值，也是原来那套配色，色值一个没动；
+   白天的覆盖写在 :root[data-theme="light"] 里（见下），只覆盖变量、不动选择器。
+   除了这 10 个基础色，另有几处原来写死的「准语义色」也提成变量——
+   它们本身不是主题的一部分，但深色下定的值放到白底上会直接看不见：
+   --on-accent（琥珀色按钮上的字）、--scrim（弹层背后压暗）、--bar-bg（工具栏半透明底色）、
+   --shadow（投影）、--canvas-bg（频谱空态底色）、--hover-lift（列表悬停） */
 :root{
   --bg:#0e1116;--bg-soft:#151a21;--surface:#1d232c;--surface-2:#252d37;
   --border:#36404c;--text:#e8ebf0;--text-dim:#9aa5b1;--info:#8fb3d9;
   --accent:#f2b04a;--accent-bg:rgba(242,176,74,.14);--ok:#5ec98a;--danger:#f16d6d;
+  --on-accent:#1a1408;--scrim:rgba(0,0,0,.72);--bar-bg:rgba(21,26,33,.97);
+  --panel-bg:rgba(21,26,33,.94);--shadow:rgba(0,0,0,.5);--shadow-soft:rgba(0,0,0,.4);
+  --canvas-bg:#0b0d11;--hover-lift:rgba(0,0,0,.45);
+  /* 频谱画布上的前景色单独一套：那块画布两个主题下都是深色热力图，
+     白天主题把 --text 翻成深色了，但画布里的文字/刻度仍要在深底上看得清 */
+  --canvas-fg:#edf4fa;--canvas-dim:#8a8a8a;--canvas-empty:#777;
+  color-scheme:dark;
 }
-body{margin:0;font:14px system-ui;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg)}
+/* 白天主题。整体白底、深灰字，琥珀主色保留（它在白底上依然够醒目，也是这个应用的辨识色）。
+   几个不是简单反相的地方：
+   · --accent 压深到 #a9660c：原色 #f2b04a 在白底上对比度只有 1.9:1，当文字用根本看不清。
+     这个值对白底 4.3:1、对 bg 4.6:1，拿它当按钮底、白字压上去也是 4.6:1，两头都过 AA；
+   · --accent-bg 加深加浓（.16）：白底上那层浅黄高亮几乎看不出来；
+   · --info 换成深蓝、--ok 换成深绿：原来那两个是「深色底上的浅色」，白底上直接糊掉；
+   · --shadow 用带蓝调的浅灰而不是纯黑，白底上的投影才不显脏。
+   频谱面板（--canvas-bg）保持深色：谱图本身是深色热力图，换白底会看不清。
+   主题切换不改任何选择器，所以两套配色不会因为漏改一处而错位 */
+:root[data-theme="light"]{
+  --bg:#f7f8fa;--bg-soft:#ffffff;--surface:#ffffff;--surface-2:#eef1f5;
+  --border:#ccd3dc;--text:#1a1f26;--text-dim:#5d6a78;--info:#2b5a8c;
+  --accent:#a9660c;--accent-bg:rgba(169,102,12,.16);--ok:#17804c;--danger:#b8292a;
+  --on-accent:#ffffff;--scrim:rgba(23,28,34,.42);--bar-bg:rgba(255,255,255,.97);
+  --panel-bg:rgba(255,255,255,.94);--shadow:rgba(23,32,45,.18);--shadow-soft:rgba(23,32,45,.12);
+  --hover-lift:rgba(23,32,45,.14);
+  --canvas-fg:#edf4fa;--canvas-dim:#8a8a8a;--canvas-empty:#777;   /* 画布仍是深色，前景不变 */
+  color-scheme:light;
+}
+body{margin:0;font:14px system-ui;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--text)}
 button{cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:active{opacity:.65}
 /* padding-top 带上安全区：横屏带刘海/圆角的设备上工具栏贴顶会被切掉一截。
    env() 在没开 viewport-fit=cover 时恒为 0（那时系统自己会避开安全区），所以这条是白拿的保险 */
-#bar{position:fixed;top:0;left:0;right:0;z-index:20;background:rgba(21,26,33,.97);
+#bar{position:fixed;top:0;left:0;right:0;z-index:20;background:var(--bar-bg);
   color:var(--text);padding:calc(5px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 5px calc(6px + env(safe-area-inset-left));
   display:flex;flex-direction:column;gap:5px;
-  box-shadow:0 2px 12px rgba(0,0,0,.5)}
+  box-shadow:0 2px 12px var(--shadow)}
 /* safe center：宽屏居中好看；窄屏内容装不下时自动退回左对齐，保证横滑能划到最左边 */
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:safe center}
 #bar button,#bar label{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:4px 8px;border-radius:5px;cursor:pointer;
@@ -41,7 +73,7 @@ button:active{opacity:.65}
 /* 自制音频精简条：播放键（主操作，琥珀圆形）+ 进度条 + 时间 */
 #transport{display:inline-flex;align-items:center;gap:6px;flex:none}
 #bar #bPlay{width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;
-  background:var(--accent);border-color:var(--accent);color:#1a1408}
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #bPlay svg{width:20px;height:20px}
 #tTxt{color:var(--info);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12px}
 #bar input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-8px}
@@ -139,7 +171,7 @@ button:active{opacity:.65}
 #msg{position:fixed;left:50%;top:calc(var(--barH,96px) + 10px);transform:translateX(-50%);
   background:var(--bg-soft);color:var(--ok);padding:8px 16px;border-radius:8px;z-index:50;
   border:1px solid var(--border);
-  pointer-events:none;max-width:86vw;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.4);
+  pointer-events:none;max-width:86vw;font-size:14px;box-shadow:0 4px 16px var(--shadow-soft);
   text-align:center;white-space:normal}
 #msg:empty{display:none}
 #msg.err{color:var(--danger)}
@@ -171,8 +203,8 @@ button:active{opacity:.65}
 .chip small{opacity:.65;margin-left:7px}
 #loopBox{display:flex;gap:4px;align-items:center;flex:none}
 #loopTxt{color:var(--info);min-width:130px}
-#bar #loopBox button.on{background:var(--accent);color:#1a1408}
-#bar #bSpec.on{background:var(--accent);color:#1a1408}
+#bar #loopBox button.on{background:var(--accent);color:var(--on-accent)}
+#bar #bSpec.on{background:var(--accent);color:var(--on-accent)}
 #bar button:disabled{opacity:.4;cursor:default}
 
 #wrap{flex:1;overflow:auto;background:var(--bg);position:relative;min-height:0;touch-action:pan-x pan-y}
@@ -205,7 +237,7 @@ body.perf .editOnly{display:none}
 #menu{position:fixed;top:calc(var(--barH,96px) + 6px);right:8px;background:var(--bg-soft);color:var(--text);border:1px solid var(--border);
    border-radius:8px;padding:10px 14px;z-index:25;overflow:auto;min-width:240px;box-sizing:border-box;
    max-height:calc(100dvh - var(--barH,96px) - 22px);
-   box-shadow:0 6px 20px rgba(0,0,0,.55)}
+   box-shadow:0 6px 20px var(--shadow)}
 #menu .msec{color:var(--info);font-size:12px;font-weight:600;margin:10px 0 4px;border-top:1px solid var(--border);padding-top:10px}
 /* 只对 #menu 的**直接**首个子元素免掉上方分隔线。编辑分区现在包在 .editOnly 里，
    用后代选择器的话每个分区里的第一个 .msec 也会被误判成 first-child、丢掉自己的分隔线 */
@@ -237,7 +269,7 @@ body.perf .editOnly{display:none}
    （#wrap / .page 都不产生层叠上下文），低了频谱上的点击会被小节线截走。
    取 5 是为了让 #panel（9，窄屏是底部抽屉）仍盖在它上面；#bar(20)、各弹层(25+)、#reh(32) 也都在上面。
    bottom 让开底部的排练胶囊（收起工具栏时才出现），--rehH 由 syncBarH 实时写入 */
-#specBox{display:none;flex-direction:column;background:#0b0d11;border-top:1px solid var(--border);
+#specBox{display:none;flex-direction:column;background:var(--canvas-bg);border-top:1px solid var(--border);
   position:fixed;left:0;right:0;bottom:var(--rehH,0px);z-index:5}
 #specBox.on{display:flex}
 #specHdr{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:3px 8px;background:var(--bg-soft);
@@ -270,7 +302,9 @@ body.perf .editOnly{display:none}
    谱面全贴在左边、右边空一截。把盒至少撑到视口宽，.page 的 margin:auto 才有余量可居中。
    页比视口宽时（手动放大）max-content 赢，这半条不起作用，左对齐照旧 */
 #pages{padding:calc(90dvh - 20px) calc(90vw - 20px);width:max-content;min-width:100%}
-.page{position:relative;margin:10px auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+/* 谱面永远是白纸，两个主题都不动它。影子在白天主题下要按浅灰算，
+   否则白底 + 白纸 + 纯黑影会显得脏；--shadow-soft 两套都给了合适的值 */
+.page{position:relative;margin:10px auto;background:#fff;box-shadow:0 1px 6px var(--shadow-soft)}
 .page canvas{position:absolute;inset:0;width:100%;height:100%}
 
 .mk{position:absolute;width:44px;background:transparent;transform:translateX(-50%);
@@ -327,7 +361,7 @@ body.perf .editOnly{display:none}
 #panel input{width:78px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px}
 #panel .ip{color:var(--accent)}
 
-#help{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:20;
+#help{position:fixed;inset:0;background:var(--scrim);display:none;z-index:20;
     align-items:center;justify-content:center}
 /* 这个浮层原来只有 max-width、没有 max-height 也没有 overflow，而 body{overflow:hidden}
    —— 屏幕一矮内容就够不着，全文件唯一一个不自我约束的浮层。
@@ -363,7 +397,7 @@ body.perf .editOnly{display:none}
 
 /* 安装到主屏幕：菜单里的入口 + 一张按浏览器分列的说明卡。
    已经装成 PWA（display-mode:standalone）就不显示入口——见 syncInstall() */
-#instPop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:22;
+#instPop{position:fixed;inset:0;background:var(--scrim);display:none;z-index:22;
     align-items:center;justify-content:center}
 #instPop>div{background:var(--bg-soft);color:var(--text);padding:18px 22px;border-radius:10px;
     width:520px;max-width:92vw;max-height:88dvh;overflow:auto;line-height:1.75;box-sizing:border-box}
@@ -375,11 +409,11 @@ body.perf .editOnly{display:none}
 #instPop .grow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
 #instPop button{background:var(--surface);color:var(--text);border:1px solid var(--border);
     padding:5px 12px;border-radius:6px;cursor:pointer}
-#instPop button.pri{background:var(--accent);color:#1a1408;border-color:var(--accent);font-weight:600}
+#instPop button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 
 /* 对话框永远盖在最上层（高于曲目库 40、ownCloud 面板 45、toast 50）——否则从面板里
    发起下载时，弹出的选模式对话框会被面板挡住点不到 */
-#dlg,#dlgMode,#dlgPick,#dlgProj{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:60;align-items:center;justify-content:center}
+#dlg,#dlgMode,#dlgPick,#dlgProj{position:fixed;inset:0;background:var(--scrim);display:none;z-index:60;align-items:center;justify-content:center}
 #dlg>div,#dlgMode>div,#dlgPick>div{background:var(--bg-soft);color:var(--text);padding:18px 22px;border-radius:10px;width:320px;max-width:90vw}
 #dlg button,#dlgMode button,#dlgPick button{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:5px 14px;border-radius:6px;cursor:pointer}
 /* 选项目弹窗比另外几个宽：名字是「ZG_中国人民志愿军战歌[线][TTBB+NA+Pn]」这种长串，
@@ -412,7 +446,7 @@ body.perf .editOnly{display:none}
 #dlgMode select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:15px;width:100%}
 #dlgMode input{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:15px;width:100%;box-sizing:border-box;margin-top:8px}
 /* ownCloud（WebDAV）只读浏览器：盖在曲目库之上，z-index 要高于 #lib(40) */
-#davPop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:45;
+#davPop{position:fixed;inset:0;background:var(--scrim);display:none;z-index:45;
      align-items:center;justify-content:center}
 #davPop>div{background:var(--bg-soft);color:var(--text);padding:14px 16px;border-radius:10px;
      width:680px;max-width:94vw;max-height:88vh;display:flex;flex-direction:column}
@@ -429,7 +463,7 @@ body.perf .editOnly{display:none}
 #davCfgBox input[type=text],#davCfgBox input[type=password]{width:230px}
 #davCfgBox button{background:var(--surface-2);color:var(--text);border:1px solid var(--border);
      padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap}
-#davCfgBox button.open{background:var(--accent);color:#1a1408;border-color:var(--accent);font-weight:600}
+#davCfgBox button.open{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 #davList{flex:1;min-height:120px;max-height:62vh;overflow:auto;border:1px solid var(--border);
      border-radius:8px;background:var(--bg)}
 #davList .dRow{display:flex;gap:10px;align-items:center;padding:9px 12px;cursor:pointer;font-size:14px}
@@ -451,7 +485,7 @@ body.perf .editOnly{display:none}
   #davList .dRow .sz{display:none}
 }
 #davTip{margin-top:8px;white-space:normal;line-height:1.6}
-#gen{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:21;
+#gen{position:fixed;inset:0;background:var(--scrim);display:none;z-index:21;
      align-items:center;justify-content:center}
 #gen>div{background:var(--bg-soft);color:var(--text);padding:18px 22px;border-radius:10px;width:660px;
      max-width:94vw;max-height:88vh;overflow:auto;line-height:1.7}
@@ -462,7 +496,7 @@ body.perf .editOnly{display:none}
 #gen input[type=number]{width:66px}
 #gen input.wide{width:100%;box-sizing:border-box}
 #gen button{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:5px 12px;border-radius:6px;cursor:pointer;margin-right:6px}
-#gen button.pri{background:var(--accent);color:#1a1408;border-color:var(--accent);font-weight:600}
+#gen button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 #gen .grow{margin:5px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #gen .ginfo{color:var(--text-dim);font-size:12px}
 #gen .gwarn{color:var(--accent);font-size:12px}
@@ -487,7 +521,7 @@ body.perf .editOnly{display:none}
 #gStrip .cell{display:inline-flex;flex-direction:column;align-items:center;min-width:36px;
    padding:2px 3px;border-radius:3px;font-size:10px;line-height:1.3;color:var(--text);opacity:.8}
 #gStrip .cell b{font-size:9px;font-weight:400;opacity:.65}
-#gStrip .cell.decl{outline:1.5px solid #fff;opacity:1}
+#gStrip .cell.decl{outline:1.5px solid var(--text);opacity:1}
 
 /* ---------- 曲目库 ---------- */
 #lib{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;color:var(--text);
@@ -544,14 +578,14 @@ body.perf .editOnly{display:none}
    而三列网格里卡片内宽只有 319px，「加入列表」就被挤到第二行、卡片白白高一截。
    触屏那 44px 的下限由 min-width 兜着，收到 10px 也够点（最窄的「打开」46px） */
 .libCard button{background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:13px}
-.libCard button.open{background:var(--accent);color:#1a1408;border-color:var(--accent);font-weight:600}
+.libCard button.open{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 .libCard button.del{background:transparent;color:var(--danger);border-color:transparent}
 .libEmpty{color:var(--text-dim);text-align:center;padding:46px 0;line-height:2.2;font-size:14px}
 #plPanel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:14px}
 #plHd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 #plHd label{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--text)}
 #plHd button{background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:13px}
-#plHd button.open{background:var(--accent);color:#1a1408;border-color:var(--accent);font-weight:600}
+#plHd button.open{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 /* 折叠开关就是「播放列表」这几个字本身：另挂一个小按钮只会多占一行宽度 */
 #plHd button.plTitle{display:inline-flex;align-items:center;gap:6px;background:transparent;border-color:transparent;padding:4px 6px 4px 4px;font-size:14px;font-weight:600;color:var(--text)}
 #plHd button.plTitle .caret{display:inline-block;transition:transform .15s;color:var(--text-dim);font-size:12px}
@@ -578,7 +612,7 @@ body.perf .editOnly{display:none}
    透上来（截图里「2」和「弹」叠在一起）。先用不透明的 --surface-2 打底，再用 inset 阴影罩一层 accent，
    合成出来才既不透字、又还是那个高亮色 */
 .plRow.dragging{background:var(--surface-2);outline:1px solid var(--accent);
-  box-shadow:inset 0 0 0 999px var(--accent-bg),0 6px 16px rgba(0,0,0,.45);
+  box-shadow:inset 0 0 0 999px var(--accent-bg),0 6px 16px var(--hover-lift);
   position:relative;z-index:3;cursor:grabbing;transition:none}
 .plRow .n{color:var(--text-dim);min-width:22px}
 /* 名字单行 + 省略号：换行排（break-all / min-width:120px）是手机端每首占三行的最后一根支柱。
@@ -606,11 +640,11 @@ body.perf .editOnly{display:none}
   background:var(--bg-soft);border:1px solid var(--border);border-radius:10px;padding:10px 12px;
   min-width:340px;max-width:min(92vw,540px);max-height:calc(100dvh - var(--barH,96px) - 22px);overflow:auto;
   box-sizing:border-box;
-  box-shadow:0 8px 24px rgba(0,0,0,.6)}
+  box-shadow:0 8px 24px var(--shadow)}
 #plPopHd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 #plPopHd b{font-size:14px}
 #plPopHd button{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap}
-#plPopHd button.open{background:var(--accent);color:#1a1408;border-color:var(--accent);font-weight:600}
+#plPopHd button.open{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 #plPopHd label{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--text);cursor:pointer;white-space:nowrap}
 #plPopList .plRow{cursor:pointer}
 #plPopList .plRow:hover{background:var(--surface-2)}
@@ -618,24 +652,24 @@ body.perf .editOnly{display:none}
 #loopPop{position:fixed;top:calc(var(--barH,96px) + 6px);right:8px;z-index:36;
   background:var(--bg-soft);border:1px solid var(--border);border-radius:10px;padding:10px 12px;
   min-width:250px;max-width:min(92vw,380px);max-height:calc(100dvh - var(--barH,96px) - 22px);overflow:auto;
-  box-sizing:border-box;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+  box-sizing:border-box;box-shadow:0 8px 24px var(--shadow)}
 #loopPopRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #loopPop button{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap}
 /* 待命高亮原来挂在 #bar #loopBox button.arm 上，起点/终点搬进弹层后要在这边补一条，
    否则「按了起点在等落点」这个状态在弹层里完全看不出来 */
-#loopPop button.arm{background:var(--accent);color:#1a1408;border-color:var(--accent)}
+#loopPop button.arm{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 /* 区间文字原来在行上跟按钮并排（min-width:130px 撑着不跳），进了弹层改成整行铺开 */
 #loopPop #loopTxt{display:block;margin-top:9px;min-width:0;font-size:12px;line-height:1.5}
 
 /* ---------- 排练模式（收起工具栏后的悬浮胶囊） ---------- */
 #reh,#reh *{box-sizing:border-box}
 #reh{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:32;display:none;
-  align-items:center;gap:12px;background:rgba(21,26,33,.94);backdrop-filter:blur(8px);
-  border:1px solid var(--border);border-radius:999px;padding:8px 16px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  align-items:center;gap:12px;background:var(--panel-bg);backdrop-filter:blur(8px);
+  border:1px solid var(--border);border-radius:999px;padding:8px 16px;box-shadow:0 8px 30px var(--shadow)}
 body.hidebar #reh{display:flex}
 #reh button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:transparent;
   color:var(--text);display:flex;align-items:center;justify-content:center;flex:none}
-#reh button.primary{background:var(--accent);border-color:var(--accent);color:#1a1408}
+#reh button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 #reh button:disabled{opacity:.35}
 #reh svg{width:22px;height:22px}
 /* 两块：控制组（上一首/播放/下一首/进度）+ 信息组（曲名/展开）。宽屏并排一行 */
@@ -718,7 +752,7 @@ body.hidebar #reh{display:flex}
 /* 新版本提示做成链接样子的文字：它只在真有新版本时出现，平时不占位置 */
 .libUpd{color:var(--accent);font-size:12px;cursor:pointer;text-decoration:underline}
 #libHd button.primary,#dlg button.primary,#dlgMode button.primary,#dlgProj button.primary{
-  background:var(--accent);border-color:var(--accent);color:#1a1408;font-weight:600}
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 #libMore[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
 #libQ{padding:10px 12px}
 #libList{gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
@@ -743,9 +777,9 @@ button:disabled{cursor:default}
 .beatMark.manual>b{border-left-style:solid;border-color:#159659}
 .beatMark.active>b{border-color:#f80;border-left-width:3px}
 .beatMark.conflict>b{border-color:#e33}
-#beatPanel{position:fixed;right:12px;top:calc(var(--barH,120px) + 12px);z-index:90;background:#20242b;color:#eee;padding:14px;border:1px solid #677;border-radius:10px;max-width:min(440px,calc(100vw - 24px));box-sizing:border-box;max-height:65vh;overflow:auto}
-#beatPanel button,#beatPanel input,#beatPanel select{font:inherit;color:inherit;background:#29323d;border:1px solid #4a596a;border-radius:5px;padding:5px 7px}
-#beatPanel button{cursor:pointer;min-height:32px}#beatPanel button:hover{background:#364558}
+#beatPanel{position:fixed;right:12px;top:calc(var(--barH,120px) + 12px);z-index:90;background:var(--bg-soft);color:var(--text);padding:14px;border:1px solid var(--border);border-radius:10px;max-width:min(440px,calc(100vw - 24px));box-sizing:border-box;max-height:65vh;overflow:auto}
+#beatPanel button,#beatPanel input,#beatPanel select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:5px 7px}
+#beatPanel button{cursor:pointer;min-height:32px}#beatPanel button:hover{background:var(--surface-2)}
 #beatPanel input{width:95px}#beatPanel .row{margin-top:10px;flex-wrap:wrap}#beatPanel small{display:block;margin-top:10px}
 body.perf .beatMark{touch-action:auto;cursor:pointer}
 /* Playback keeps the original hit areas; full-length strokes use lower opacity. */
@@ -765,18 +799,30 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 #currentTrackName:empty{display:none}
 #bar #rowPlay>#bPlay{width:44px;height:44px;min-width:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
 #bar .choiceButton{min-height:44px;max-width:160px;overflow:hidden;text-overflow:ellipsis}
-#choiceDialog{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center}
+#choiceDialog{position:fixed;inset:0;z-index:60;background:var(--scrim);display:none;align-items:center;justify-content:center}
 #choiceDialog>div{box-sizing:border-box;width:480px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;background:var(--bg-soft);color:var(--text);border-radius:12px}
 #choiceHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #choiceCurrent{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:12px 0;color:var(--text-dim)}
 #choiceItems{display:flex;flex-direction:column;gap:6px}
 .audioChoiceRow{display:flex;gap:8px}
 .audioChoiceRow>button:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
-#choiceItems .audioChoiceRow>button:last-child{flex-shrink:0;color:#ff8585}
+#choiceItems .audioChoiceRow>button:last-child{flex-shrink:0;color:var(--danger)}
 #choiceDialog button{min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;white-space:normal;overflow-wrap:anywhere;text-align:left}
 #choiceItems button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 @media(max-width:700px){#currentTrackName{max-width:120px}#bar .choiceButton{max-width:130px}}
 </style>
+<script>
+/* 主题必须在 body 渲染前落到 <html> 上，否则白天主题会先闪一帧深色（首屏就是一整块黑）。
+   所以这一小段单独放在 head 里，不依赖后面那 7000 行脚本里的任何东西。
+   localStorage 在隐私模式/禁用 Cookie 下会是 null，读写都包在 try 里；取不到就按夜晚走——
+   夜晚是原来那套配色，也跟系统深色偏好一致的大多数情况下不出错。
+   不跟随 prefers-color-scheme：这是用户手动选的，自动跟随会在白天把深色用户的界面翻白。 */
+(function(){
+  var t='dark';
+  try{ var v=localStorage.getItem('player:ui:theme'); if(v==='light'||v==='dark')t=v }catch(e){}
+  document.documentElement.dataset.theme=t;
+})();
+</script>
 </head>
 <body>
 <div id="bar">
@@ -823,7 +869,7 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <label title="播放时谱面自动跟着当前小节滚动"><input type="checkbox" id="chkFollow" checked>跟随滚动</label>
   <span class="sep"></span>
   <label id="lblBeats"><input type="checkbox" id="chkBeats">拍点</label>
-  <span id="chipWrap"><span style="color:#999;flex:none">段落</span><span id="chips"></span></span>
+  <span id="chipWrap"><span style="color:var(--text-dim);flex:none">段落</span><span id="chips"></span></span>
   <!-- A–B 循环：行内只留「开关 + 设置入口」两个按钮，起点/终点/清除/区间文字收进 #loopPop。
        原来五件套直接铺在行上，是压成一行最大的障碍；而那四件套是「设一次、之后只用开关」的操作 -->
   <span id="loopBox">
@@ -920,6 +966,13 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
       只重新加载（带 ?_fresh= 绕过缓存），**不**清缓存——新页面已经在缓存里，
       清掉它断网时就真没得用了 -->
  <div id="updTag" role="button" tabindex="0" style="display:none;color:var(--accent);font-size:12px;margin-top:2px;cursor:pointer;text-decoration:underline"></div>
+ <!-- 主题：夜晚是原来那套深色（默认），白天是新加的白底。
+      入口放在菜单「应用」组，跟安装/构建号同组——它们都是整页层面的事，与打开哪首曲子无关。
+      曲库管理面板那边也有一份（#libTheme），手机上进曲库就能直接切，不用先展开工具栏 -->
+ <div class="mrow" id="themeRow">
+  <label for="bTheme">主题</label>
+  <button id="bTheme" title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button>
+ </div>
  <!-- 原来在工具栏第一行，跟「曲目 / 工具」挤在一起。收进菜单——项目模型下
       日常是「打开已有项目」，随手导一份新谱子是少数时候才做的事。
       按文件名认领/新建的逻辑不变（见 importPdf 的认领链） -->
@@ -1109,6 +1162,7 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    <!-- 版本号 + 强制刷新原来只在曲目菜单里，可它讲的是「整个页面」的事，跟当前打开的是哪首曲子无关。
         手机上更新不到新版本时正要找的就是它，而找的时候往往还没打开任何曲子。
         这里复制一份，跟菜单里那行共用同一个 BUILD 和 forceReload -->
+   <div class="libManageGroup"><span class="libSectionLabel">外观</span><button id="libTheme" title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button><span class="libVer">换主题不影响谱面本身的白纸</span></div>
    <div class="libManageGroup"><span class="libSectionLabel">应用版本</span><span id="libBuild" class="libVer"></span><button id="libReload" title="点一下：清掉离线缓存并强制重新加载。手机上更新不到新版本时用它">清缓存并刷新</button><span id="libUpd" role="button" tabindex="0" style="display:none" class="libUpd"></span></div>
   </div>
   <div id="libTools">
@@ -1598,7 +1652,7 @@ function askPick(msg,options){
       const b=document.createElement('button');
       b.textContent=o.label;
       const c=o.danger?'var(--danger)':o.primary?'var(--accent)':null;
-      if(c)b.style.cssText='background:'+c+';border-color:'+c+';color:#1a1408;font-weight:600';
+      if(c)b.style.cssText='background:'+c+';border-color:'+c+';color:var(--on-accent);font-weight:600';
       b.onclick=()=>done(o.v);
       box.appendChild(b);
     }
@@ -4792,10 +4846,21 @@ function drawSpecNotes(ctx,H,range,axisX){
     ctx.beginPath();ctx.moveTo(axisX-4,tickY);ctx.lineTo(axisX+5,tickY);ctx.stroke();
     const textY=Math.max(10,Math.min(H-3,y+3));
     ctx.lineWidth=2;ctx.strokeStyle='rgba(8,12,18,.8)';ctx.strokeText(name,axisX+8,textY);
-    ctx.fillStyle='#edf4fa';ctx.fillText(name,axisX+8,textY);
+    ctx.fillStyle=canvasColor('--canvas-fg','#edf4fa');ctx.fillText(name,axisX+8,textY);
   }
   ctx.restore();
 }
+/* canvas 的 fillStyle 不认 var(--x)，只能把变量读成实际颜色再交给它。
+   缓存起来：频谱每帧都会画，getComputedStyle 每帧调好几次不划算。
+   主题切换时清一次缓存（setTheme 里调 canvasColorFlush） */
+let canvasVarCache={};
+function canvasColor(name,fallback){
+  if(name in canvasVarCache)return canvasVarCache[name];
+  let v='';
+  try{v=getComputedStyle(document.documentElement).getPropertyValue(name).trim()}catch(e){}
+  return canvasVarCache[name]=v||fallback;
+}
+function canvasColorFlush(){canvasVarCache={}}
 function drawSpec(){
   const cv=$('specCv'),ctx=cv.getContext('2d');
   const W=specW(),H=cv.clientHeight||SP_H;
@@ -4820,8 +4885,8 @@ function drawSpec(){
       ctx.drawImage($('specBright').checked?brightSpec(source,+$('specBrightLevel').value):source,sx0,range.top,sx1-sx0,range.bottom-range.top,dx0,0,dx1-dx0,H);
     }
   }else{
-    ctx.fillStyle='#151515';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#777';ctx.font='13px system-ui';ctx.textAlign='center';
+    ctx.fillStyle=canvasColor('--canvas-bg','#151515');ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=canvasColor('--canvas-empty','#777');ctx.font='13px system-ui';ctx.textAlign='center';
     ctx.fillText(aud.src?'正在分析音频…':'先在上面选一个音频文件',W/2,H/2);
     ctx.textAlign='left';
   }
@@ -4830,7 +4895,7 @@ function drawSpec(){
   const R=loop.on?loopRange():null;
   if(R){ctx.fillStyle='rgba(0,255,136,.10)';ctx.fillRect(X(R.t0),0,(R.t1-R.t0)*specPPS,H)}
   // 秒刻度
-  ctx.strokeStyle='rgba(255,255,255,.13)';ctx.fillStyle='#8a8a8a';ctx.font='10px system-ui';
+  ctx.strokeStyle='rgba(255,255,255,.13)';ctx.fillStyle=canvasColor('--canvas-dim','#8a8a8a');ctx.font='10px system-ui';
   const stepS=specPPS>=260?0.5:specPPS>=100?1:2;
   for(let s=Math.ceil(t0/stepS)*stepS;s<t1;s+=stepS){
     const x=Math.round(X(s))+.5;
@@ -5417,12 +5482,35 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v88';
+const BUILD='v89';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
 $('buildTag').textContent=BUILD_TEXT+' · ↻ 点此刷新';
 $('libBuild').textContent=BUILD_TEXT;
+
+/* ---------- 主题：夜晚（深色，原配色）/ 白天（白底） ---------- */
+// 真正的「在首屏之前生效」由 <head> 里那一小段做掉了；这里只管切换按钮和后续同步。
+// 两处按钮（菜单里 #bTheme、曲库管理面板里 #libTheme）共用同一个 setTheme，显示当前主题，
+// 而不是「点了会变成什么」——跟工具栏「编辑/演奏」键同一套说法
+const THEME_KEY='player:ui:theme';
+function curTheme(){return document.documentElement.dataset.theme==='light'?'light':'dark'}
+function setTheme(t,save){
+  const v=t==='light'?'light':'dark';
+  document.documentElement.dataset.theme=v;
+  // 浏览器自己的 UI（地址栏、滚动条）跟着变；meta 只影响部分浏览器，同步设一下没坏处
+  const meta=document.querySelector('meta[name=theme-color]');
+  if(meta)meta.setAttribute('content',v==='light'?'#f7f8fa':'#161616');
+  const txt=v==='light'?'☀ 白天':'🌙 夜晚';
+  for(const id of ['bTheme','libTheme']){const b=$(id);if(b)b.textContent=txt}
+  // 频谱画布读的是缓存过的 CSS 变量，换主题后要让它重新读一次
+  if(typeof canvasColorFlush==='function'){canvasColorFlush();if(typeof SPEC!=='undefined'&&SPEC)drawSpec()}
+  // 这里不能用 LS 那个常量：它定义在文件后面，const 有 TDZ，此刻引用会直接抛
+  if(save){try{localStorage.setItem(THEME_KEY,v)}catch(e){}}
+}
+function toggleTheme(){setTheme(curTheme()==='light'?'dark':'light',true)}
+for(const id of ['bTheme','libTheme']){const b=$(id);if(b)b.onclick=toggleTheme}
+setTheme(curTheme(),false);      // 把两个按钮的文案跟已生效的主题对齐
 async function forceReload(){
   msg('正在清缓存重新加载…');
   try{
