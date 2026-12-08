@@ -5417,7 +5417,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v87';
+const BUILD='v88';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -6999,9 +6999,13 @@ function bindPLDrag(box){
   }
   function follow(){
     if(!st||!st.long)return;
-    const eff=(st.lastY-st.y)+(box.scrollTop-st.baseScroll);
-    st.row.style.transform='translateY('+eff+'px)';
     const n=PL.items.length;
+    /* 被拖那行的位移要夹在「首行」和「末行」之间。目标位置虽然也算过 clamp，
+       但那只管别人让不让位、不管它自己飘不飘——不夹的话拖到末尾之后还能一路往下拖，
+       列表下方是空的，看着就像能无限拖，松手却又什么也没发生 */
+    const lo=-st.cur*st.pitch,hi=(n-1-st.cur)*st.pitch;
+    const eff=Math.max(lo,Math.min(hi,(st.lastY-st.y)+(box.scrollTop-st.baseScroll)));
+    st.row.style.transform='translateY('+eff+'px)';
     const t=Math.max(0,Math.min(n-1,st.cur+Math.round(eff/st.pitch)));
     if(t!==st.target){st.target=t;reflow()}                    // 只有跨过一行才动别人
   }

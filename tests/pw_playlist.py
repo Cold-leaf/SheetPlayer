@@ -85,6 +85,11 @@ async def main():
         mids=await pg.evaluate("[...document.querySelectorAll('#plList .plRow')].map(r=>r.style.transform||'-')")
         movedup=mids[1].startswith("translateY(-") and mids[0].startswith("translateY(")
         print(ok(movedup), f"拖动时下一行已经流上去了: {mids[:2]}")
+        # 拖到末尾之后不能再往下飘：列表下面没有行了，还跟着手指走就成了「能无限拖」
+        # 位移应停在最后一行——只有两首，所以最多一格
+        await pg.mouse.move(rows[0]["x"],rows[0]["y"]+600); await pg.wait_for_timeout(200)
+        far=await pg.evaluate("document.querySelector('#plList .dragging').style.transform")
+        print(ok(far=="translateY(56px)"), f"拖到末尾后不再继续跟手: {far}")
         await pg.mouse.up(); await pg.wait_for_timeout(400)
         names2=await pg.evaluate("[...document.querySelectorAll('#plList .plRow .nm')].map(e=>e.textContent)")
         print(ok(names2==names0), f"长按拖动排序换回原位: {names1} → {names2}")
