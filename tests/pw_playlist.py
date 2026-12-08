@@ -58,11 +58,17 @@ async def main():
         if await pg.evaluate("getComputedStyle($('lib')).display")=="none":
             await pg.evaluate("$('bLib').onclick()"); await pg.wait_for_timeout(400)
 
-        # 排序：把第 2 首上移
+        # 排序：把第 2 首上移。
+        # 行内 ↑↓ 按钮已去掉（手机上每首一行，三个按钮都占宽度），排序统一走 plMove——
+        # 现在没有可见入口调用它，将来的长按拖动也是落在这一个函数上，所以这里直接测语义
         names0=await pg.evaluate("[...document.querySelectorAll('#plList .plRow .nm')].map(e=>e.textContent)")
-        await pg.click('#plList .plRow [data-up="1"]'); await pg.wait_for_timeout(300)
+        await pg.evaluate("plMove(1,-1)"); await pg.wait_for_timeout(300)
         names1=await pg.evaluate("[...document.querySelectorAll('#plList .plRow .nm')].map(e=>e.textContent)")
         print(ok(names1==[names0[1],names0[0]]), f"上移生效: {names0} → {names1}")
+
+        # 行内只剩「移出列表」一个按钮，不再是四个（这是手机端能压成一行 52px 的前提）
+        btns=await pg.evaluate("document.querySelectorAll('#plList .plRow')[0].querySelectorAll('button').length")
+        print(ok(btns==1), f"每行只剩 {btns} 个按钮（移出列表）")
 
         # 开始播放 → 第 1 首
         # 菜单里这个是 #plStart（弹层里那个叫 #plPopStart，两处同一个动作）

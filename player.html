@@ -552,19 +552,41 @@ body.perf .editOnly{display:none}
 #plHd label{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--text)}
 #plHd button{background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:13px}
 #plHd button.open{background:var(--accent);color:#1a1408;border-color:var(--accent);font-weight:600}
+/* 折叠开关就是「播放列表」这几个字本身：另挂一个小按钮只会多占一行宽度 */
+#plHd button.plTitle{display:inline-flex;align-items:center;gap:6px;background:transparent;border-color:transparent;padding:4px 6px 4px 4px;font-size:14px;font-weight:600;color:var(--text)}
+#plHd button.plTitle .caret{display:inline-block;transition:transform .15s;color:var(--text-dim);font-size:12px}
+#plPanel.plCol #plCol .caret{transform:rotate(-90deg)}
+#plHd button.plTitle .mi{font-weight:400;color:var(--text-dim)}
+/* 折叠：这块面板在曲目库卡片列表的上方，展开时有多少首就长多高——30 首实测 3943px，
+   整个曲目库被顶到屏外。所以列表可以收起来，展开时也由它自己滚、不吃满屏。
+   display 必须两边都写死：只写收起侧（#plPanel.plCol #plList{display:none}）、展开侧靠默认值的话，
+   一旦别处给 #plList 写了 display，展开就再也顶不回来（实测展开后列表高 0） */
+#plPanel.plCol #plList{display:none}
+#plPanel:not(.plCol) #plList{display:block;max-height:min(45vh,360px);overflow:auto}
+/* 收起时两个勾选框也一起让位：留着它们，标题行凑不下两个按钮，开始播放/清空会掉到第二行。
+   状态没丢——展开就看得见，工具栏里那个弹层也各有一份 */
+#plPanel.plCol #plHd label{display:none}
 .plRow{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:5px;font-size:13px}
-/* 窄屏：播放列表每行换行排（名字一行、音频+按钮一行），别横向撑出面板 */
-@media (max-width:700px){
-  .plRow{flex-wrap:wrap;gap:6px}
-  .plRow .nm{min-width:0}
-  .plRow select{max-width:52vw}
-}
 .plRow:nth-child(odd){background:var(--surface-2)}
 .plRow.cur{background:var(--accent-bg);outline:1px solid var(--accent)}
 .plRow .n{color:var(--text-dim);min-width:22px}
-.plRow .nm{flex:1;min-width:120px;word-break:break-all}
+/* 名字单行 + 省略号：换行排（break-all / min-width:120px）是手机端每首占三行的最后一根支柱；
+   全名的出口是 title 属性和曲目库卡片 */
+.plRow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plRow select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:1px 3px;max-width:180px}
 .plRow button{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:3px 8px;border-radius:4px;cursor:pointer}
+/* 窄屏/触屏：一行一首。音频版本的下拉从 180px 收到 96px（开头几个字还看得出是哪一版，
+   全名在 option 的 title 里；44px 是触屏最小宽，再收就点不准了），名字吃剩下的宽度。
+   320px 屏上 22(序号)+96+44(删除)+3×6(间隙)=180，名字还剩 82px，整行 52px。
+   原来每首三行 128px 是三件事叠出来的：名字 break-all 折行、行常态 flex-wrap、下拉独占 180px。
+   这三条都得改；只改前两条时 390px 屏仍是两行。
+   注意这条必须排在上面 .plRow select{max-width:180px} 之后——同特异性，写在前面会被它盖掉（实测下拉还是 168px） */
+@media (max-width:700px),(pointer:coarse){
+  .plRow{flex-wrap:nowrap;gap:6px;padding:4px 6px}
+  /* 96px 放不下「钢琴版（标准）」这类版本名，原生下拉不会自己收尾——加 padding 收窄一点、
+     再用省略号截住，否则文字会顶在右边框上*/
+  .plRow select{max-width:96px;min-width:44px;padding:1px 3px;text-overflow:ellipsis}
+}
 .plEmpty{color:var(--text-dim);padding:10px 4px;font-size:13px}
 #plBox{display:inline-flex;gap:4px;align-items:center}
 #bar #plBox button{padding:3px 8px}
@@ -691,6 +713,9 @@ body.hidebar #reh{display:flex}
 #plPanel.empty{background:transparent;border-style:dashed;padding:10px 12px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 #plPanel.empty #plHd{margin:0;font-size:13px;color:var(--text-dim)}
 #plPanel.empty #plHd label,#plPanel.empty #plHd button,#plPanel.empty #plHd>span{display:none}
+/* 收起态碰上空列表：那句「从曲目卡片「加入列表」开始」在 #plList 里，
+   按收起规则藏在 display:none 后面就什么都不显示了，这里放开 */
+#plPanel.empty #plList{display:block;max-height:none;overflow:visible}
 #plPanel.empty .plEmpty{padding:0;font-size:12px}
 #dlg>div,#dlgMode>div,#dlgPick>div{box-sizing:border-box;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto}
 .uiIcon{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -1074,8 +1099,7 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   </div>
   <div id="plPanel">
    <div id="plHd">
-    <b>播放列表</b>
-    <span id="plCount" class="mi"></span>
+    <button id="plCol" class="plTitle" aria-expanded="true" aria-controls="plList" title="收起 / 展开播放列表"><span class="caret" aria-hidden="true">▾</span>播放列表<span id="plCount" class="mi"></span></button>
     <span style="flex:1"></span>
     <label title="放完一首自动进下一首；到末尾回到第一首"><input type="checkbox" id="plLoop" checked>循环</label>
     <label title="每首放完停在下一首开头，等你按播放"><input type="checkbox" id="plPause">每首后暂停</label>
@@ -5374,7 +5398,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v82';
+const BUILD='v83';
 $('buildTag').textContent='构建 '+BUILD+(isStandalone()?' · 已装成 App':'')+' · ↻ 点此刷新';
 async function forceReload(){
   msg('正在清缓存重新加载…');
@@ -6425,6 +6449,23 @@ async function openTrack(id){
    一条 = 一首曲子 + 指定的音频版本（音频绑着模式，选音频等于选那套时间点）。
    放完自动进下一首；「每首后暂停」勾上就停在下一首开头等你按播放。      */
 let PL={items:[],loop:true,pauseEach:false},plIdx=-1,plOn=false,plPre=null;
+/* 折叠状态。手机（粗指针）默认收起：这块面板压在曲目库卡片列表上方，展开时有多少首就多高，
+   30 首实测 3943px，把整个曲目库顶到屏外——手机上它先占地方、又不常用，先让它让路。
+   桌面默认展开，那里宽度和屏高都富裕，收着反而要多点一下。
+   不跟 PL 一起存 IndexedDB：那是跨设备同步的曲目数据，展现偏好是本机的事（同 chkNum 那几条） */
+// 键名带 ui: 段：别跟 KEY() 的 'player:'+pdfName 撞（那份是按文件名的标注存档）
+const PLCOL_KEY='player:ui:plCol';
+let plCol=null;                                  // null = 还没定过，等第一次 drawPL 按指针判定
+function plColDefault(){return matchMedia('(pointer:coarse)').matches}
+function loadPlCol(){
+  let v=null;
+  try{v=LS&&LS.getItem(PLCOL_KEY)}catch(err){}
+  plCol=v==='1'?true:v==='0'?false:plColDefault();
+  return plCol;
+}
+function savePlCol(){
+  try{if(LS)LS.setItem(PLCOL_KEY,plCol?'1':'0')}catch(err){}
+}
 async function loadPL(){
   if(!idb)return;
   const r=await idbGet(idb,'meta','playlist');
@@ -6846,9 +6887,6 @@ async function renderPL(box){                       // 渲染一份列表到指�
       '<span class="n">'+(i+1)+'</span>'+
       '<span class="nm"'+(tr?' title="'+esc(tr.name)+'"':'')+'>'+esc(tr?dispName(tr.name):'（项目不在库里）')+'</span>'+
       '<select data-aud="'+i+'">'+opts+'</select>'+
-      '<button data-up="'+i+'" title="上移">↑</button>'+
-      '<button data-down="'+i+'" title="下移">↓</button>'+
-      '<button data-play="'+i+'" title="从这首开始播">▶</button>'+
       '<button data-del="'+i+'" title="移出列表">✕</button></div>';
   }).join('');
   box.querySelectorAll('.plRow').forEach(r=>r.onclick=e=>{
@@ -6858,17 +6896,19 @@ async function renderPL(box){                       // 渲染一份列表到指�
   });
   box.querySelectorAll('[data-aud]').forEach(s=>s.onchange=()=>{
     PL.items[+s.dataset.aud].audioHash=s.value;savePL();plPre=null;syncPL()});
-  box.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>plMove(+b.dataset.up,-1));
-  box.querySelectorAll('[data-down]').forEach(b=>b.onclick=()=>plMove(+b.dataset.down,1));
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.del;PL.items.splice(i,1);
     if(plIdx>=i)plIdx--;
     if(!PL.items.length)plOn=false;
     savePL();syncPL()});
-  box.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>plPlay(+b.dataset.play,true,undefined,true));
 }
 function drawPL(){
-  $('plPanel').classList.toggle('empty',!PL.items.length);
+  const p=$('plPanel');
+  p.classList.toggle('empty',!PL.items.length);
+  if(plCol===null)loadPlCol();                  // 首帧才判指针类型，之后一律听用户的
+  p.classList.toggle('plCol',!!plCol);
+  const t=$('plCol');
+  if(t)t.setAttribute('aria-expanded',plCol?'false':'true');
   renderPL($('plList'));renderPL($('plPopList'));
 }
 function plMove(i,d){
@@ -6903,6 +6943,13 @@ async function renTrack(id){
   drawLib();syncTrackSel();syncReh();
   msg('已改名《'+nn+'》（原名「'+(tr.aka[tr.aka.length-1]||'')+'」保留为别名，重新导入谱子仍能认回）');
 }
+// 折叠开关：「播放列表」那行字本身就是按钮。收起时也把 aria-expanded 反过来，读屏能听出状态
+$('plCol').onclick=()=>{
+  plCol=!plCol;savePlCol();
+  drawPL();
+  if(!plCol)setTimeout(()=>{const first=$('plList').querySelector('.plRow.cur')||$('plList').querySelector('.plRow');
+    if(first&&first.scrollIntoView)first.scrollIntoView({block:'nearest'})},0);   // 展开后滚到当前这首
+};
 $('plLoop').onchange=()=>{PL.loop=$('plLoop').checked;savePL();syncPL()};
 $('plPause').onchange=()=>{PL.pauseEach=$('plPause').checked;savePL();syncPL()};
 $('plClear').onclick=()=>{
