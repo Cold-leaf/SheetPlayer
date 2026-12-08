@@ -70,6 +70,14 @@ async def main():
         btns=await pg.evaluate("document.querySelectorAll('#plList .plRow')[0].querySelectorAll('button').length")
         print(ok(btns==1), f"每行只剩 {btns} 个按钮（移出列表）")
 
+        # 音频版本那一列必须齐：<select> 默认按选中项的文字收缩，宽度交给内容的话
+        # 「T（标准）」会比「T11（标准）」窄几像素，右边又都贴着固定的 ✕，左边缘就参差不齐
+        cols=await pg.evaluate("""()=>[...document.querySelectorAll('#plList .plRow select')].map(s=>{
+            const r=s.getBoundingClientRect();return{len:s.options[s.selectedIndex].text.length,
+              x:Math.round(r.left),w:Math.round(r.width)}})""")
+        xs={c["x"] for c in cols}; ws_={c["w"] for c in cols}
+        print(ok(len(xs)==1 and len(ws_)==1), f"下拉宽度不随内容变: 左边缘{xs} 宽度{ws_}")
+
         # 长按拖动排序：行内按钮去掉之后，这是唯一的排序入口。
         # 按住要过 420ms 才算「长按」（短于系统长按菜单），松手那一下的 click 会被压掉——
         # 所以拖完不该顺带播起来。这里把它拖回原位，顺带验证落位后顺序确实换回来了

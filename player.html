@@ -618,7 +618,10 @@ body.perf .editOnly{display:none}
 /* 名字单行 + 省略号：换行排（break-all / min-width:120px）是手机端每首占三行的最后一根支柱。
    这里只显示曲名（不带 [线][TTBB+NA+WO] 那类标记），完整文件名留在行的 title 属性里 */
 .plRow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plRow select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:1px 3px;max-width:180px}
+/* 宽度写死、不靠内容撑：<select> 默认按当前选中项的文字收缩，于是「T（标准）」比
+   「T11（标准）」窄 6px，右边又都贴着固定的 ✕，整列下拉的左边缘就参差不齐。
+   这一列是对齐的一栏，宽度不该由内容决定 */
+.plRow select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:1px 3px;width:180px;box-sizing:border-box;text-overflow:ellipsis}
 .plRow button{background:var(--surface);color:var(--text);border:1px solid var(--border);padding:3px 8px;border-radius:4px;cursor:pointer}
 /* 窄屏/触屏：一行一首。音频版本的下拉从 180px 收到 96px（开头几个字还看得出是哪一版，
    全名在 option 的 title 里；44px 是触屏最小宽，再收就点不准了），名字吃剩下的宽度。
@@ -629,8 +632,10 @@ body.perf .editOnly{display:none}
 @media (max-width:700px),(pointer:coarse){
   .plRow{flex-wrap:nowrap;gap:6px;padding:4px 6px}
   /* 96px 放不下「钢琴版（标准）」这类版本名，原生下拉不会自己收尾——加 padding 收窄一点、
-     再用省略号截住，否则文字会顶在右边框上*/
-  .plRow select{max-width:96px;min-width:44px;padding:1px 3px;text-overflow:ellipsis}
+     再用省略号截住，否则文字会顶在右边框上。
+     width 也要一起写：上面那条已经把它定成 180px 了，只给 max-width 会输给 width
+     （同特异性下 width 优先于 max-width 的"撑开"，实测下来是 180px 不收缩）*/
+  .plRow select{width:96px;max-width:96px;min-width:44px;padding:1px 3px;text-overflow:ellipsis}
 }
 .plEmpty{color:var(--text-dim);padding:10px 4px;font-size:13px}
 #plBox{display:inline-flex;gap:4px;align-items:center}
@@ -5482,7 +5487,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v89';
+const BUILD='v90';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
