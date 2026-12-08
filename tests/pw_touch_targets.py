@@ -23,7 +23,7 @@ PANELS=[
   ("工具栏",   "#bar",     "button,label,select,input[type=checkbox]"),
   ("菜单",     "#menu",    "button,.mbtn,input,select,label"),
   ("播放列表", "#plPop",   "#plPopHd button,#plPopHd label,.plRow button,.plRow select"),
-  ("曲目库",   "#lib",     "#libHd button,#libManage button,#libManage label.libBtn,#libTools button,#libTools input,.libCard button,#plHd button,.plRow button,.plRow select"),
+  ("曲目库",   "#lib",       "#libHd button,#libManage button,#libManage label.libBtn,#libTools button,#libTools input,.libCard button"),
   ("生成面板", "#gen",     "button,input,select,label"),
   ("频谱头",   "#specHdr", "button,input,select,label"),
   ("ownCloud", "#davPop",  "#davHd button,#davCfgBox button,#davCfgBox input,#davCfgBox select"),
@@ -32,6 +32,10 @@ PANELS=[
   ("模式对话框","#dlgMode","button,input,select"),
   ("安装卡片", "#instPop", "button"),
   ("选项目弹窗","#dlgProj","button,input,.pjRow"),
+  # 播放列表面板单独量：#plPanel 就在曲目库卡片列表上方，和 .libCard 按钮塞进同一次扫描既会重复
+  # 也会互相报命中区交叠，所以从「曲目库」那条里拆出来。
+  # 新条目只能往末尾加——前面那些是按 PANELS[n] 下标取的，插在中间会把后面全部推错
+  ("播放列表面板","#plPanel","#plHd button,#plHd label,.plRow button,.plRow select"),
 ]
 
 JS = r"""
@@ -344,6 +348,20 @@ async def main():
         cards=await pgl.evaluate("document.querySelectorAll('.libCard').length")
         print(ok(cards>0), f"曲目库里有 {cards} 张卡片（.libCard button 才有得量）")
         await scan("曲目库（有卡片）",PANELS[3][1],PANELS[3][2],pgl)
+        # 播放列表默认收起（粗指针），空列表时整块 #plHd 又只剩一行提示——
+        # 这两种状态下 .plRow 与折叠开关是 0 尺寸，scan 会静默跳过，等于没量。
+        # 所以先加一首进列表、再把面板展开，按用户真会看到的样子量一遍
+        await pgl.click(".libCard .pladd"); await pgl.wait_for_timeout(600)
+        if await pgl.evaluate("getComputedStyle($('lib')).display")=="none":
+            await pgl.evaluate("$('bLib').onclick()"); await pgl.wait_for_timeout(400)
+        await pgl.evaluate("plCol=false;savePlCol();drawPL()"); await pgl.wait_for_timeout(400)
+        plrows=await pgl.evaluate("document.querySelectorAll('#plList .plRow').length")
+        print(ok(plrows>0), f"播放列表里有 {plrows} 行（行内控件才有得量）")
+        await scan("播放列表（展开）",PANELS[12][1],PANELS[12][2],pgl)
+        # 收起态只留标题行：折叠开关和「开始播放 / 清空」仍要够大
+        await pgl.evaluate("plCol=true;savePlCol();drawPL()"); await pgl.wait_for_timeout(400)
+        print(ok(await pgl.evaluate("getComputedStyle($('plList')).display")=="none"), "收起后列表不占高度")
+        await scan("播放列表（收起）",PANELS[12][1],PANELS[12][2],pgl)
         await pgl.click("#libMore")
         await scan("曲目库（管理展开）",PANELS[3][1],PANELS[3][2],pgl)
         # ownCloud 面板：管理区的入口

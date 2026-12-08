@@ -569,6 +569,16 @@ body.perf .editOnly{display:none}
 .plRow{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:5px;font-size:13px}
 .plRow:nth-child(odd){background:var(--surface-2)}
 .plRow.cur{background:var(--accent-bg);outline:1px solid var(--accent)}
+/* 长按拖动排序。关掉长按选中文字和 iOS 的呼出菜单，否则按住 420ms 先弹的是「拷贝/查询」；
+   .dragging 是抬起来的那一行：只它自己位移，别的行等松手才重排——拖动中重绘 DOM 会打断指针序列。
+   transition:none 是必须的，带过渡的话 transform 会追不上手指、也拖不到相邻位置 */
+.plRow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* 抬起的那行必须不透光：--accent-bg 是 rgba(...,.14)，直接拿来当背景会把底下那行的序号和曲名
+   透上来（截图里「2」和「弹」叠在一起）。先用不透明的 --surface-2 打底，再用 inset 阴影罩一层 accent，
+   合成出来才既不透字、又还是那个高亮色 */
+.plRow.dragging{background:var(--surface-2);outline:1px solid var(--accent);
+  box-shadow:inset 0 0 0 999px var(--accent-bg),0 6px 16px rgba(0,0,0,.45);
+  position:relative;z-index:3;cursor:grabbing;transition:none}
 .plRow .n{color:var(--text-dim);min-width:22px}
 /* 名字单行 + 省略号：换行排（break-all / min-width:120px）是手机端每首占三行的最后一根支柱；
    全名的出口是 title 属性和曲目库卡片 */
@@ -5398,7 +5408,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v83';
+const BUILD='v84';
 $('buildTag').textContent='构建 '+BUILD+(isStandalone()?' · 已装成 App':'')+' · ↻ 点此刷新';
 async function forceReload(){
   msg('正在清缓存重新加载…');
@@ -6911,11 +6921,86 @@ function drawPL(){
   if(t)t.setAttribute('aria-expanded',plCol?'false':'true');
   renderPL($('plList'));renderPL($('plPopList'));
 }
-function plMove(i,d){
-  const j=i+d;if(j<0||j>=PL.items.length)return;
-  const t=PL.items[i];PL.items[i]=PL.items[j];PL.items[j]=t;
-  if(plIdx===i)plIdx=j;else if(plIdx===j)plIdx=i;
+/* 把第 from 首挪到第 to 位。拖动排序走这里：splice 出来的顺序对任意距离都成立，
+   写成「交换」的话跨好几格的拖动会错。plIdx 有两种角色要跟着搬：
+   拖的就是正在放的那首 → 索引直接跟过去；拖的是它前面的某首 → 它被顶开一格、索引 +1（往后拖则 -1） */
+function plMoveTo(from,to){
+  const n=PL.items.length;
+  if(from===to||from<0||from>=n||to<0||to>=n)return;
+  PL.items.splice(to,0,PL.items.splice(from,1)[0]);
+  if(plIdx===from)plIdx=to;
+  else if(from<plIdx&&to>=plIdx)plIdx--;
+  else if(from>plIdx&&to<=plIdx)plIdx++;
   savePL();syncPL();plPre=null;
+}
+function plMove(i,d){plMoveTo(i,i+d)}
+
+/* 长按拖动排序。曲目库面板和工具栏弹层是同一个 renderPL 渲染的两份列表，各自绑一次。
+   三个坑都是实测踩出来的，改的时候别绕回去：
+   1) 长按之后必须有一个非 passive 的 touchmove 监听去 preventDefault()，否则手指一动浏览器就接管滚动，
+      我们收到 pointercancel，拖动还没开始就结束了；
+   2) 拖动过程中**不能重绘 DOM**——只算目标位置，手指抬起才落位。中途重排会让指针序列断掉，
+      表现为「拖了一大段只挪了一格」；
+   3) 自动滚动的 raf 要门控在 st.drag 上，否则长按不动也会一路滚到底。 */
+let plSuppressUntil=0;                            // 拖动/长按松手后压掉那一下 click，别把「拖」当「点」播了
+function bindPLDrag(box){
+  if(!box||box.dataset.plDrag)return;
+  box.dataset.plDrag='1';
+  const rows=()=>box.querySelectorAll('.plRow');
+  // 行距必须在 pointerdown 时就量好并记住：拖动那行带 transform，量的时候它会把自己的位移算进去，
+  // 算出负值（实测被 clamp 成 1px），于是「拖了 4 格」变成「拖到列表末尾」
+  const pitch=()=>{const rs=rows();return rs.length>1?Math.max(1,Math.round(rs[1].getBoundingClientRect().top-rs[0].getBoundingClientRect().top)):52};
+  let st=null;
+  function stopScroll(){if(st&&st.raf){cancelAnimationFrame(st.raf);st.raf=0}}
+  function follow(){
+    if(!st||!st.long)return;
+    const eff=(st.lastY-st.y)+(box.scrollTop-st.baseScroll);
+    st.row.style.transform='translateY('+eff+'px)';
+    const n=PL.items.length;
+    st.target=Math.max(0,Math.min(n-1,st.cur+Math.round(eff/st.pitch)));
+  }
+  function tick(){
+    if(!st||!st.long)return;
+    if(!st.drag){st.raf=requestAnimationFrame(tick);return}   // 还没真的拖：只等着，别滚（但要继续排下一帧）
+    const r=box.getBoundingClientRect(),EDGE=48,y=st.lastY;let v=0;
+    if(y<r.top+EDGE)v=-Math.min(14,(r.top+EDGE-y)/3);
+    else if(y>r.bottom-EDGE)v=Math.min(14,(y-(r.bottom-EDGE))/3);
+    if(v){const b=box.scrollTop;box.scrollTop=b+v;if(box.scrollTop!==b)follow()}
+    st.raf=requestAnimationFrame(tick);
+  }
+  function reset(){ if(st){clearTimeout(st.timer);stopScroll();st.row.style.transform='';st.row.classList.remove('dragging')} st=null }
+  box.addEventListener('pointerdown',e=>{
+    const row=e.target.closest('.plRow');
+    if(!row||e.target.closest('select,button'))return;
+    st={id:e.pointerId,row,y:e.clientY,lastY:e.clientY,long:false,drag:false,pitch:pitch(),
+        cur:+row.dataset.row,target:+row.dataset.row,baseScroll:box.scrollTop,raf:0};
+    st.timer=setTimeout(()=>{                          // 420ms：短于系统的长按菜单，长于一次轻点
+      if(!st)return;
+      st.long=true;st.row.classList.add('dragging');
+      st.raf=requestAnimationFrame(tick);
+    },420);
+  },{passive:true});
+  box.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.id)return;
+    st.lastY=e.clientY;
+    const dy=e.clientY-st.y;
+    if(!st.long){ if(Math.abs(dy)>8){clearTimeout(st.timer);st=null} return }   // 先动了 = 想滚列表
+    if(!st.drag&&Math.abs(dy)>10)st.drag=true;
+    if(st.drag)follow();
+  },{passive:true});
+  box.addEventListener('pointerup',e=>{
+    if(!st||e.pointerId!==st.id)return;
+    const {cur,target,long,drag}=st;
+    reset();
+    if(drag){plSuppressUntil=Date.now()+400;plMoveTo(cur,target)}      // 松手才落位、才重绘
+    else if(long)plSuppressUntil=Date.now()+400;                       // 长按没拖：也不当成点击播放
+  });
+  box.addEventListener('pointercancel',()=>reset());
+  box.addEventListener('touchmove',e=>{if(st&&st.long&&st.drag)e.preventDefault()},{passive:false});
+  box.addEventListener('contextmenu',e=>{if(st)e.preventDefault()});
+  box.addEventListener('click',e=>{                                    // 捕获阶段先拦，行上的播放不进
+    if(Date.now()<plSuppressUntil){e.stopPropagation();e.preventDefault()}
+  },true);
 }
 async function plAdd(id){
   const tr=await idbGet(idb,'projects',id);if(!tr)return;
@@ -6943,6 +7028,7 @@ async function renTrack(id){
   drawLib();syncTrackSel();syncReh();
   msg('已改名《'+nn+'》（原名「'+(tr.aka[tr.aka.length-1]||'')+'」保留为别名，重新导入谱子仍能认回）');
 }
+bindPLDrag($('plList'));bindPLDrag($('plPopList'));   // 两份列表各绑一次（事件委托，重绘不影响）
 // 折叠开关：「播放列表」那行字本身就是按钮。收起时也把 aria-expanded 反过来，读屏能听出状态
 $('plCol').onclick=()=>{
   plCol=!plCol;savePlCol();

@@ -59,8 +59,8 @@ async def main():
             await pg.evaluate("$('bLib').onclick()"); await pg.wait_for_timeout(400)
 
         # 排序：把第 2 首上移。
-        # 行内 ↑↓ 按钮已去掉（手机上每首一行，三个按钮都占宽度），排序统一走 plMove——
-        # 现在没有可见入口调用它，将来的长按拖动也是落在这一个函数上，所以这里直接测语义
+        # 行内 ↑↓ 按钮已去掉（手机上每首一行，三个按钮都占宽度），排序统一走 plMoveTo——
+        # 长按拖动（下面那条）和相邻交换殊途同归，所以这里直接测语义
         names0=await pg.evaluate("[...document.querySelectorAll('#plList .plRow .nm')].map(e=>e.textContent)")
         await pg.evaluate("plMove(1,-1)"); await pg.wait_for_timeout(300)
         names1=await pg.evaluate("[...document.querySelectorAll('#plList .plRow .nm')].map(e=>e.textContent)")
@@ -69,6 +69,21 @@ async def main():
         # 行内只剩「移出列表」一个按钮，不再是四个（这是手机端能压成一行 52px 的前提）
         btns=await pg.evaluate("document.querySelectorAll('#plList .plRow')[0].querySelectorAll('button').length")
         print(ok(btns==1), f"每行只剩 {btns} 个按钮（移出列表）")
+
+        # 长按拖动排序：行内按钮去掉之后，这是唯一的排序入口。
+        # 按住要过 420ms 才算「长按」（短于系统长按菜单），松手那一下的 click 会被压掉——
+        # 所以拖完不该顺带播起来。这里把它拖回原位，顺带验证落位后顺序确实换回来了
+        rows=await pg.evaluate("""()=>[...document.querySelectorAll('#plList .plRow .nm')].map(e=>{
+            const r=e.getBoundingClientRect();return{x:Math.round(r.left+40),y:Math.round(r.top+r.height/2)}})""")
+        await pg.mouse.move(rows[0]["x"],rows[0]["y"]); await pg.mouse.down()
+        await pg.wait_for_timeout(600)
+        for i in range(1,9):
+            await pg.mouse.move(rows[0]["x"],round(rows[0]["y"]+(rows[1]["y"]-rows[0]["y"])*i/8))
+            await pg.wait_for_timeout(25)
+        await pg.mouse.up(); await pg.wait_for_timeout(400)
+        names2=await pg.evaluate("[...document.querySelectorAll('#plList .plRow .nm')].map(e=>e.textContent)")
+        print(ok(names2==names0), f"长按拖动排序换回原位: {names1} → {names2}")
+        print(ok(await pg.evaluate("plOn")==False), "拖动松手不会被当成点击播放")
 
         # 开始播放 → 第 1 首
         # 菜单里这个是 #plStart（弹层里那个叫 #plPopStart，两处同一个动作）
