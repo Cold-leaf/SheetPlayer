@@ -1584,6 +1584,18 @@ const spanOf=mk=>mk.span||1;                    // 这根竖线覆盖几个小�
 let drag=null,curM=null,lastCur=null,lastSeek=null,tapM=null;
 let hist=[],dirty=true,lastT=-1,userScrollUntil=0,audUrl=null,loadedAudioHash='';
 const pagesEl=$('pages'),wrap=$('wrap'),aud=$('aud'),panel=$('panel');
+// 清空 <audio> 的源：必须用 removeAttribute('src')，不能写 aud.src=''。
+// 赋空串会让浏览器把 src **解析成文档 URL**（player.html 自己），随即发起一次加载、
+// 失败、抛 error（MediaError code 4），于是每次换音频、每打开一首曲目都弹一次
+// 「这个音频文件打不开（可能损坏或格式不支持）」的红字——而文件本身好好的。
+// 实测（390 触控档，Chromium）：aud.src='' + load() → emptied → loadstart → error(4)；
+// removeAttribute('src') + load() → 只有 emptied，无 error。
+// 而且 removeAttribute 之后 aud.src 读回来是空串，下面那些 if(aud.src) 的判断也才正确
+//（赋空串时 aud.src 读回来是文档 URL、恒真；restoreLastAudio 上面那段注释记的就是这个坑）。
+function clearAudSrc(){
+  if(audUrl){URL.revokeObjectURL(audUrl);audUrl=null}
+  aud.removeAttribute('src');aud.load();aud.pause();
+}
 
 /* ---------- 小工具 ---------- */
 let msgT=null;
@@ -2442,9 +2454,10 @@ async function loadPdfBlob(blob,name,pId,pH,pre){
 const audMissMsg=n=>'《'+n+'》不在这台设备上——同步只搬标注，音频要在本机用「＋ 添加音频…」选一次（标注不受影响）';
 // 把「上次在听的那个音频变体」接回播放器，并切到它所属的模式。
 // 打开曲目和换谱都得走这一条：两边都会 resetPdfDerived/resetTrack 把播放器清空
-// （audUrl 撤销、aud.src=''）。只换 PDF 不接音频回来，audUrl 就是空的，而 aud.src 读回来是
-// **文档 URL**，所有 if(aud.src) 的播放键都会照常按下、然后 NotSupportedError ——
-// 表现就是「按播放没反应」。返回「文件不在本机」的那个音频名，都在本机（或没有 lastAudio）时返回 null
+// （audUrl 撤销、源属性摘掉）。只换 PDF 不接音频回来，audUrl 就是空的、也没有源，
+// 播放键按下去毫无反应——v95 之前更糟：那时清源写 aud.src=''，读回来是文档 URL 恒真，
+// 播放键会真去播 HTML 页面再抛 NotSupportedError。
+// 返回「文件不在本机」的那个音频名，都在本机（或没有 lastAudio）时返回 null
 async function restoreLastAudio(){
   if(!idb||!track||!track.lastAudio)return null;
   const r=await idbGet(idb,'files',track.lastAudio);
@@ -2475,8 +2488,7 @@ function resetPdfDerived(keepAudio=false){
   rowEdgeCache.clear();
   if(!keepAudio){
     loadedAudioHash='';
-    if(audUrl){URL.revokeObjectURL(audUrl);audUrl=null}
-    aud.src='';aud.load();aud.pause();
+    clearAudSrc();
     SPEC=null;specSeq++;specDirty=true;specDrag=null;specMsg('');
   }
   pagesEl.innerHTML='';
@@ -4681,7 +4693,11 @@ aud.onratechange=()=>{
   if([...$('rate').options].some(o=>o.value===v))$('rate').value=v;
   syncRate()};
 // 音频解码/加载失败（文件损坏、格式不支持）：给出明确提示，而不是只留个 0:00 灰三角
-aud.addEventListener('error',()=>{if(aud.src)msg('这个音频文件打不开（可能损坏或格式不支持），换一个试试',1)});
+// 判据看 src 属性而不是 aud.src：后者在属性为空时读回来是文档 URL（恒真）。
+// 换音频时 clearAudSrc() 会先清掉 src，那次 error（如果有）不该报给用户
+aud.addEventListener('error',()=>{
+  if(!aud.getAttribute('src'))return;
+  msg('这个音频文件打不开（可能损坏或格式不支持），换一个试试',1)});
 // 胶囊的播放图标和时长跟着音频事件走（进度本身由 tick 每帧刷）
 for(const ev of ['play','pause','loadedmetadata','durationchange','emptied'])aud.addEventListener(ev,syncReh);
 $('bPlay').onclick=()=>{if(aud.src)aud.paused?aud.play():aud.pause()};
@@ -5679,7 +5695,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v94';
+const BUILD='v95';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -6376,8 +6392,7 @@ async function sweepOrphans(){
 let specMem=new Map();                       // 会话内缓存：同一次使用里切音频变体零等待
 function resetAudio(){                       // 只清音频侧，标注一根都不动
   loadedAudioHash='';
-  if(audUrl){URL.revokeObjectURL(audUrl);audUrl=null}
-  aud.src='';aud.load();aud.pause();
+  clearAudSrc();
   SPEC=null;specSeq++;specDirty=true;specDrag=null;specMsg('');
 }
 async function switchAudio(blob,hash){

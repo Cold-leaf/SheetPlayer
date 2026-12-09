@@ -236,6 +236,24 @@ async def main():
         print(ok("XH_雪花的快乐" in lbl["title"]),
               f"完整曲名留在 title 里，鼠标停一下还看得到: 「{lbl['title']}」")
 
+        # --- 4c. 清空播放器不许冒红字 ---
+        # 旧代码用 aud.src='' 清源：空串会被按文档 URL 解析（aud.src 读回来是 player.html
+        # 自己、非空为真），浏览器还会真去加载一次、失败、抛 MediaError 4，于是每次
+        # 换音频 / 打开曲目都弹一条「这个音频文件打不开（可能损坏或格式不支持）」——
+        # 而文件本身好好的（m4a 就是这样报的）。现在统一走 clearAudSrc()：摘属性、不赋值
+        off=await pg.evaluate("""()=>{const m=$('msg');
+          msg('占位',0);                       // 先确保提示区是活的，下面读到的变化才算数
+          window.__msgErr=null;
+          const real=msg;msg=function(s,e){if(e)window.__msgErr=s;return real.apply(this,arguments)};
+          clearAudSrc();
+          return {attr:aud.getAttribute('src'),src:aud.src,truthy:!!aud.src}}""")
+        await pg.wait_for_timeout(800)
+        err=await pg.evaluate("()=>({e:window.__msgErr,msg:$('msg').textContent,cls:$('msg').className})")
+        print(ok(off["attr"] is None and off["src"]=="" and not off["truthy"]),
+              f"清空播放器后 aud.src 是空串、属性被摘掉: {off}")
+        print(ok(err["e"] is None and err["cls"]!="err"),
+              f"清空播放器不冒红字（原来每次换音频都弹「这个音频文件打不开」）: {err}")
+
         # 最后一行卡片不能被底条压住：滚到底看间隙
         await pg.evaluate("()=>{$('lib').scrollTop=$('lib').scrollHeight}")
         await pg.wait_for_timeout(400)

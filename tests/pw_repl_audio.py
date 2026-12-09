@@ -1,10 +1,14 @@
 # 换谱要把音频一起接回来。
-# 换谱只换 PDF 这个附件，而 resetPdfDerived 会把播放器整个清空（audUrl 撤销、aud.src=''）。
+# 换谱只换 PDF 这个附件，而 resetPdfDerived 会把播放器整个清空（audUrl 撤销、源属性摘掉）。
 # 原来的 replacePdf 漏了「打开曲目」里那段「把上次在听的音频变体接回来」，于是换完谱：
-# audUrl 是空的，但 aud.src 读回来是**文档 URL**（空 src 按 base 解析，非空为真），
-# 所有 if(aud.src) 的播放键守卫照常放行 → aud.play() 抛 NotSupportedError，
-# 界面上还列着那个音频、没有任何 ⚠ —— 表现就是「按播放没反应」。
-# 断言里因此**绝不能用 if(aud.src)** 判有没有音频，只有 audUrl / blob: 前缀能信。
+# audUrl 是空的、却没有源，界面上还列着那个音频、没有任何 ⚠ —— 表现就是「按播放没反应」。
+#
+# 清空播放器现在统一走 clearAudSrc()（player.html 里那个），它用 removeAttribute('src')：
+# 旧写法 aud.src='' 会让浏览器把空串**按文档 URL 解析**（于是 aud.src 读回来是 player.html
+# 自己、非空为真），还会真去加载一次、失败、抛 MediaError 4 —— 每换一次音频/每打开一首
+# 曲目都弹一条「这个音频文件打不开」的红字（v94 之前的用户报障就是这个）。
+# 改成摘属性之后 aud.src 读回来是空串，if(aud.src) 才真的表示「没有音频」；
+# 断言仍可以用 audUrl 作更强的判据（blob: 前缀只在真的载入了文件时才有）。
 import asyncio, http.server, socketserver, threading, functools, wave, struct, math
 from playwright.async_api import async_playwright
 ROOT="/home/xiaoyuanzhu/my-life-db/data/assets"
@@ -138,7 +142,7 @@ async def main():
               "提示先讲换谱结果、再追加音频缺失: "+m)
         st=await pg.evaluate(AUDST)
         print(ok(not st["u"]), "文件确实不在本机：播放器没有源（audUrl 为空）")
-        print(ok(st["s"].startswith("http")), "（aud.src 这时候是文档 URL，不能拿它当'有音频'的判据）")
+        print(ok(st["s"]==""), "（没有音频时 aud.src 是空串，不再被解析成文档 URL）")
         print(ok(await pg.evaluate("M.length")==3), "音频缺失不影响标注：3 个小节还在")
 
         # --- ④ 换别人的谱子、在确认框上点「取消」：一个字节的状态都不许动 ---

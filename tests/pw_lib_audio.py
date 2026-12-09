@@ -66,6 +66,16 @@ async def main():
         print(ok((await pg.evaluate("$('specMsg').textContent")).find("缓存")>=0), "频谱跨会话从 IndexedDB 恢复，无重算",
               "msg: "+await pg.evaluate("$('specMsg').textContent"))
 
+        # 换音频、清播放器都不许冒「这个音频文件打不开」的红字（v95 修的误报）。
+        # 旧代码用 aud.src='' 清源：空串按文档 URL 解析，浏览器真去加载一次、失败、
+        # 抛 MediaError 4 —— 每换一次音频就弹一条，而文件本身完好（m4a 就这样报的）
+        red=await pg.evaluate("""()=>{const log=[];
+          const real=msg;msg=function(s,e){if(e)log.push(String(s));return real.apply(this,arguments)};
+          clearAudSrc();
+          return new Promise(r=>setTimeout(()=>r({log,attr:aud.getAttribute('src'),src:aud.src}),700))}""")
+        print(ok(not red["log"] and red["attr"] is None and red["src"]==""),
+              f"清空播放器不冒红字、aud.src 真的是空串: {red}")
+
         print("\npage errors:",errs or "(none)")
         await b.close()
 asyncio.run(main())

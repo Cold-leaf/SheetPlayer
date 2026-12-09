@@ -73,9 +73,10 @@ async def main():
         print(ok(await pgm.evaluate("$('plPop').style.display")=="none"), "[390 触摸] 点谱面关掉列表")
         # 列表开着时点胶囊上的按钮：列表该关，但**这一下要生效**
         # （关列表那个监听在 capture 阶段，不把 #reh 放行就会把点击整个吞掉）
-        # 用「展开工具栏」而不是播放键：播放键在没音频时会走 aud.src —— 而 aud.src='' 取到的
-        # 其实是**文档 URL**（非空），于是去播 HTML 页面、冒出 "no supported sources"。
-        # 那是另一个既有问题，别混进这条测试里
+        # 用「展开工具栏」而不是播放键：这条测的是「列表开着时点按钮还生效」，
+        # 换成播放键会额外搅进音频状态（有没有源、能不能 decode），失败了分不清是哪个原因。
+        # 顺带记一下：那种「没音频却去播」的老毛病已经修了——清空播放器改成
+        # clearAudSrc()（removeAttribute('src')），aud.src 不会再被解析成文档 URL
         await pgm.evaluate("$('rehLbl').click();$('rehUp').addEventListener('click',()=>window.__hit=1)")
         await pgm.wait_for_timeout(300)
         await pgm.click("#rehUp"); await pgm.wait_for_timeout(400)
