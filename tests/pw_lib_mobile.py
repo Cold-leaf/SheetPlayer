@@ -63,23 +63,36 @@ async def main():
         print(ok(lay["h"]<=110), f"卡片压到 {lay['h']}px（旧版 232px，一屏 2.8 首）")
 
         # 五个动作一个没少，但只露一个 ⋯；「打开」摊成整张卡的透明热区
+        # 覆盖判定给 2px 容差：卡片有 1px 边框，absolute inset:0 盖的是卡片自己的盒子
         acts=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
           const bs=[...c.querySelectorAll('.acts button')];
           const o=c.querySelector('.open'),o2=o.getBoundingClientRect(),cr=c.getBoundingClientRect();
           const d=c.querySelector('.dots'),dr=d.getBoundingClientRect();
+          const dv=getComputedStyle(d,'::before');
           return {n:bs.length,
                   hidden:bs.filter(x=>getComputedStyle(x).display==='none').map(x=>x.className),
                   openOpacity:getComputedStyle(o).opacity,
-                  # 容差 2：卡片有 1px 边框，absolute inset:0 盖的是 padding 盒
                   covers:Math.abs(o2.width-cr.width)<=2&&Math.abs(o2.height-cr.height)<=2,
                   dots:[Math.round(dr.width),Math.round(dr.height)],
-                  dotsDisp:getComputedStyle(d).display}}""")
+                  dotsDisp:getComputedStyle(d).display,
+                  dotsDrawn:[parseFloat(dv.width),parseFloat(dv.height)],
+                  dotsFont:parseFloat(getComputedStyle(d).fontSize),
+                  dotsBg:dv.backgroundColor, dotsBorder:dv.borderWidth,
+                  titleFont:parseFloat(getComputedStyle(c.querySelector('.nm .t')).fontSize)}}""")
         print(ok(acts["n"]==5 and sorted(acts["hidden"])==sorted(["del","pladd","ren","repl"])),
               f"五个按钮都在，四个收进 ⋯（藏起来的: {acts['hidden']}）")
         print(ok(acts["openOpacity"]=="0" and acts["covers"]),
               f"「打开」变成透明热区、铺满整张卡（opacity={acts['openOpacity']}，覆盖={acts['covers']}）")
         print(ok(acts["dots"]==[44,44] and acts["dotsDisp"]!="none"),
-              f"⋯ 是 {acts['dots'][0]}×{acts['dots'][1]} 的可点按钮")
+              f"⋯ 的可点盒子仍是 {acts['dots'][0]}×{acts['dots'][1]}（44px 下限是硬的）")
+        # 用户要的是「跟曲名的一个字差不多大」：画出来的框 22px 上下、圆心，
+        # 不是原来那个占满 44px 的大方块。文字（三个点）也必须真的画出来——
+        # ::before 若没挪到 z-index:-1，会把字整个埋掉（实测踩过）
+        print(ok(acts["dotsDrawn"][0]<=acts["titleFont"]*1.6 and acts["dotsDrawn"][0]>=14
+                 and acts["dotsBg"]!="rgba(0, 0, 0, 0)" and acts["dotsBorder"]!="0px"),
+              f"⋯ 画出来的框只有 {acts['dotsDrawn'][0]}×{acts['dotsDrawn'][1]}px（曲名 {acts['titleFont']}px 一个字），有底有边")
+        dotsTxt=await pg.evaluate("()=>document.querySelector('.libCard .dots').textContent.trim()")
+        print(ok(dotsTxt=="⋯"), f"框里那三个点仍然看得见（DOM 文本 {dotsTxt!r}，靠 z-index:-1 才没被盖住）")
 
         # 命中归属：点名字落在热区上，点 ⋯ 落在 ⋯ 上
         hit=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
@@ -183,6 +196,49 @@ async def main():
               f"834px（iPad 竖屏）：两列、五个按钮仍排一行、没有 ⋯（{ipad['n']} 个占 {ipad['rows']} 行）")
         print(ok(ipad["share"]!="none" and ipad["h"]==232),
               f"834px 仍是完整卡片（{ipad['h']}px，含「导出本曲标注」那一行）")
+
+        # --- 6. 「选择曲目」弹层只显示曲名 ---
+        # 库里 12 首有 10 首叫「XX_曲名[线][SATB+T+Pn]标注」。整串铺在按钮上，
+        # 曲名只占中间一小截，得先跳过前缀和方括号才找得到歌
+        # 再造几条「文件名那套约定」的项目：这个测试原来只有一条「触屏测试曲」，
+        # 名字干净得像手写的，看不出拆不拆的区别
+        await pg.evaluate("""async()=>{
+          for(const [i,nm] of ['TQ_弹起我心爱的土琵琶[线][TTBB+T+Pn][刘燕平]',
+                               'ZS_在水一方[线][SATB+NA+Pn][金巍].pdf',
+                               'SH_松花江上[线][SATB+T+Pn]标注.pdf'].entries()){
+            const p={id:'px'+i,name:nm,audios:[],updatedAt:Date.now()-i*1000,
+                     mediaUpdatedAt:Date.now(),pdf:{hash:'hx'+i,bytes:9},
+                     sheets:[{id:'default',name:'默认',pdf:{hash:'hx'+i,bytes:9},pdfHistory:[]}],lastSheet:'default'};
+            await idbPut(idb,'projects',p);
+          }
+          drawLib();
+        }""")
+        # syncTrackSel 是 async（要 await 取项目名才填 options），不等它填完就开弹层
+        # 只能看到「＋ 从本机导入谱子…」这两项，拆名的断言会假红
+        await pg.evaluate("""async()=>{showLib(false);document.body.classList.remove('hidebar');
+          pdfName='牵手.pdf';await syncTrackSel();openChoice('trackSel','曲目')}""")
+        await pg.wait_for_selector("#choiceDialog",state="visible")
+        await pg.wait_for_timeout(300)
+        pick=await pg.evaluate("""()=>{const bs=[...document.querySelectorAll('#choiceItems button')];
+          return {items:bs.map(b=>b.textContent),n:bs.length}}""")
+        names=[t for t in pick["items"] if not t.startswith("＋")]
+        print(ok("弹起我心爱的土琵琶" in names and "在水一方" in names and "松花江上" in names),
+              f"选择曲目只留曲名（「TQ_弹起我心爱的土琵琶[线][TTBB+T+Pn][刘燕平]」→「弹起我心爱的土琵琶」）: {names}")
+        print(ok(not any("[" in t or "_" in t for t in names)),
+              "既没有 [线][TTBB+T+Pn] 这类标记，也没有 ZS_/TQ_/SH_ 这类来源前缀")
+        print(ok(all(t.startswith("＋") for t in pick["items"] if t not in names)),
+              "两个导入入口仍是原文案（没有方括号，拆不出也拆不坏）")
+        # 音频选择不做这套拆解：音频名不是那套文件名约定，剪了只会白丢字
+        # hash 也不能写成 '__xxx'：openChoice 认定「当前」时会跳过 __ 开头的那几项
+        # （那是「＋ 添加音频…」这类动作项），打成 __ 就永远没有 ✓，断言会假红
+        aud=await pg.evaluate("""()=>{hideModal('choiceDialog');
+          track={id:pid,name:'ZS_在水一方[线][SATB+NA+Pn].pdf',
+                 audios:[{hash:'zz1',name:'ZS_在水一方_钢琴版.mp3',mode:'标准'}],lastAudio:'zz1'};
+          activeMode='标准';syncAudSel();openChoice('audSel','音频');
+          const r=[...document.querySelectorAll('#choiceItems button')].map(b=>b.textContent);
+          hideModal('choiceDialog');return r}""")
+        print(ok("✓ ZS_在水一方_钢琴版.mp3" in aud),
+              f"音频名保持原样（不是曲名那套约定，不该跟着剪）: {aud}")
 
         print("\npage errors:",errs or "(none)")
         await b.close()

@@ -808,9 +808,24 @@ body.hidebar #reh{display:flex}
   .libCard .acts>.open{position:absolute;inset:0;opacity:0;z-index:1;
     width:100%;height:100%;margin:0;padding:0;border:0;font-size:0}
   .libCard .acts>button:not(.open){display:none}
+  /* ⋯ 的视觉只有一个字那么大：20px 圆角框 + 13px 的三个点，跟旁边 15px 的曲名等量级。
+     按钮自己的盒子仍是 44×44 —— 触摸目标的下限是硬的（pw_touch_targets 逐面板量），
+     能缩的只有画出来的那一层。框画在 ::before 上、文字仍在按钮中心，两者同心 */
   .libCard .dots{position:absolute;right:4px;top:4px;z-index:3;
     display:flex;width:44px;height:44px;min-height:44px;padding:0;
-    align-items:center;justify-content:center;border-radius:8px;font-size:16px;line-height:1}
+    align-items:center;justify-content:center;
+    background:transparent;border:0;border-radius:0;
+    font-size:15px;line-height:1;color:var(--text)}
+  /* z-index:-1 是必须的：绝对定位的 ::before 会盖在按钮自己的文字上面
+     （定位元素画在行内内容之后），不挪到下面，「⋯」三个点就被这层底框整个埋掉 */
+  /* 居中用 inset:0 + margin:auto，不用 left/top:50% + translate：pw_touch_targets 的
+     __hit() 会按 ::before 的 left/top/width 把命中区往外扩，百分比那套会让它算错边。
+     inset 全 0 时算出来还是 44×44 的盒子本身 */
+  .libCard .dots::before{content:'';position:absolute;inset:0;margin:auto;width:22px;height:22px;
+    background:var(--surface-2);z-index:-1;border:1px solid var(--border);border-radius:7px}
+  /* 全局 button:active 是整体降透明度，这里换成压深底框——那个小框淡下去更像"没点中" */
+  .libCard .dots:active{opacity:1}
+  .libCard .dots:active::before{background:var(--border)}
   .libCard .libShare{display:none}
   /* 谱面下拉要压在透明热区上面：热区是 position:absolute;z-index:1，
      不抬这一层的话「切谱面」那个下拉会被它整块盖住，点不动（只剩视觉） */
@@ -1638,15 +1653,23 @@ function syncChoiceButtons(){
   $('pickAudio').textContent='音频'+(selected?.textContent.includes('不在本机')?'·本机缺失':
     !selected?.value||selected.value.startsWith('__')?'·未添加':'')+' ▾';
 }
+// 弹层里那一长串名字只留曲名：库里 12 首有 10 首叫「XX_曲名[线][SATB+T+Pn]标注」，
+// 整串铺在按钮上，曲名只占中间一小截，得先跳过前缀和方括号才找得到歌。跟曲目卡片同一套拆法。
+// 只对曲目生效：谱面名、音频名、模式名都不是"文件名那套约定"，套上去只会白丢字。
+// 导入入口那两项（＋ 从本机导入谱子…）不含方括号、没有前缀，splitName 原样返回。
+function choiceLabel(selectId,option){
+  const raw=option.title||option.textContent||'';
+  return selectId==='trackSel'?splitName(dispName(raw)).title:raw;
+}
 function openChoice(selectId,title){
   const sel=$(selectId),current=selectId==='trackSel'?pid:sel.value;
   $('choiceTitle').textContent='选择'+title;
   const opts=[...sel.options],chosen=opts.find(o=>o.value===current&&!o.value.startsWith('__'));
-  $('choiceCurrent').textContent='当前：'+(chosen?(chosen.title||chosen.textContent):'未选择');
+  $('choiceCurrent').textContent='当前：'+(chosen?choiceLabel(selectId,chosen):'未选择');
   $('choiceItems').replaceChildren();
   for(const option of opts){
     const button=document.createElement('button'),isCurrent=option===chosen;
-    button.type='button';button.textContent=(isCurrent?'✓ ':'')+(option.title||option.textContent);
+    button.type='button';button.textContent=(isCurrent?'✓ ':'')+choiceLabel(selectId,option);
     button.disabled=option.disabled;button.setAttribute('aria-pressed',String(isCurrent));
     button.onclick=()=>{
       hideModal('choiceDialog');
@@ -5623,7 +5646,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v91';
+const BUILD='v92';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
