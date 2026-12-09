@@ -119,6 +119,10 @@ window.__overlaps=root=>{
   for(let i=0;i<raw.length;i++)for(let j=i+1;j<raw.length;j++){
     const A=raw[i],B=raw[j];
     if(A.contains(B)||B.contains(A))continue;
+    // 透明热区不算交叠：曲目库窄屏那套版式里「打开」被拉成整张卡的透明热区（opacity:0），
+    // 它盖住同卡里的名字/统计/⋯ 是设计本身，不是谁偷谁——谁在上由 z-index 决定，
+    // 命中归属另有断言（tests/pw_lib_mobile.py 用 elementFromPoint 量）
+    if(getComputedStyle(A).opacity==='0'||getComputedStyle(B).opacity==='0')continue;
     const a=window.__target(A).el,b=window.__target(B).el;
     if(a===b||a.contains(b)||b.contains(a))continue;
     const x=window.__clip(window.__hit(a),a),y=window.__clip(window.__hit(b),b);

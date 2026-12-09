@@ -27,7 +27,10 @@ async def main():
         page.on('pageerror', lambda error: errors.append(str(error)))
         await page.goto(URL)
         await page.wait_for_function("()=>idb && $('lib').style.display==='flex'")
-        await page.click('#libClose')
+        # 曲目库右上角那个键是「往上一层」，不是「关掉这一层」：没开过曲目时它整个收起
+        # （写死成 ✕ 的旧版在这里点一下会进一片空白，见 pw_lib_mobile.py）。
+        # 这一条只需要离开曲目库，直接调 showLib
+        await page.evaluate("showLib(false)")
         await page.evaluate("()=>{M=[{page:1,nx:.2,ny:.3,m:1,h:.06}];E=[];syncNext();$('mode').value='time';syncMode()}")
         await page.click('#bMenu')
         await page.click('#bHelp')
@@ -105,7 +108,12 @@ async def main():
         for width in [320, 390, 820, 1440]:
             await page.set_viewport_size({'width':width,'height':900})
             check(await page.evaluate("$('lib').scrollWidth<=innerWidth"), f'{width}px 曲目库无横向溢出')
-            check(await page.evaluate("Math.abs($('libNew').getBoundingClientRect().top-$('libClose').getBoundingClientRect().top)<2"), f'{width}px 主操作与关闭键保持同行')
+            # 这时还没开过曲目，「回到谱面」是收起的（没有谱面可回）。同行断言
+            # 要先把它显出来——它跟「＋ 新建项目」的关系是版式，不是可用性
+            await page.evaluate("$('libClose').style.display='block'")
+            same=await page.evaluate("Math.abs($('libNew').getBoundingClientRect().top-$('libClose').getBoundingClientRect().top)<2")
+            await page.evaluate("$('libClose').style.display='none'")
+            check(same, f'{width}px 主操作与关闭键保持同行')
         check(not errors, '无浏览器运行错误: ' + str(errors))
         await browser.close()
     server.shutdown()

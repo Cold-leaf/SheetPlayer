@@ -160,8 +160,10 @@ async def main():
         await search("")
         print(ok(await ncards()==3), f"清空搜索后 {await ncards()} 张卡片全回来")
 
-        # --- 6. 网格列数随宽度变。300px 的下限是照着「5 个按钮排一行」定的（桌面 288px、
-        #        触屏 44px 下 298px），所以顺带钉住每列不窄于 300、手机上一列也不横向溢出 ---
+        # --- 6. 网格列数随宽度变。桌面那套 300px 的下限是照着「5 个按钮排一行」定的
+        #        （桌面 288px、触屏 44px 下 298px）。
+        #        手机（≤700px）换了另一套版式：两列小卡、五个动作收进 ⋯，
+        #        宽度由两列均分决定，不再受那个 300px 下限约束——见 pw_lib_mobile.py ---
         w=await pg.evaluate("()=>Math.round(document.querySelector('.libCard').getBoundingClientRect().width)")
         print(ok(await cols()==3 and w>=300), f"1500px：{await cols()} 列，卡片 {w}px 宽")
         await pg.set_viewport_size({"width":834,"height":1194}); await pg.wait_for_timeout(300)
@@ -170,7 +172,7 @@ async def main():
         await pg.set_viewport_size({"width":390,"height":844}); await pg.wait_for_timeout(300)
         over=await pg.evaluate("""()=>{const l=$('libList').getBoundingClientRect();
             return [...document.querySelectorAll('.libCard')].some(c=>c.getBoundingClientRect().right>l.right+1)}""")
-        print(ok(await cols()==1 and not over), f"iPhone 竖屏 390px：{await cols()} 列、不横向溢出")
+        print(ok(await cols()==2 and not over), f"iPhone 竖屏 390px：{await cols()} 列、不横向溢出")
 
         print("\npage errors:",errs or "(none)")
         await b.close()

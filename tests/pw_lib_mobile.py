@@ -1,0 +1,189 @@
+# 手机端曲目库：两列小卡 / 整卡可点 / ⋯ 菜单 / 底部「正在播放」条 / 右上角「回到谱面」。
+#
+# 起因：一屏只有 2.8 首（卡片 232px：两行标题 36 + 统计 15 + 时间戳 15 + 按钮 44 + 导出 44 +
+# 内边距 32 + 5 段 gap 50），歌一多就翻不动。窄屏改成两列小卡后一屏 14 首。
+#
+# 这套版式只在 max-width:700px 生效。**刻意不带 pointer:coarse**：iPad 竖屏 834px 两列每列
+# 387px，五个按钮排得下一行，不该也把按钮收进 ⋯——所以 834 那条断言专门钉住「桌面板式没变」。
+import asyncio, http.server, socketserver, threading, functools
+from playwright.async_api import async_playwright
+ROOT="/home/xiaoyuanzhu/my-life-db/data/assets"
+PDF=ROOT+"/线谱合集/SK_斯卡布罗集市[线][TTBB+NA+WO].pdf"
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+H=functools.partial(Quiet,directory=ROOT+"/SheetPlayer")
+socketserver.TCPServer.allow_reuse_address=True
+srv=socketserver.TCPServer(("127.0.0.1",8894),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
+URL="http://127.0.0.1:8894/player.html"
+def ok(c): return "OK   " if c else "FAIL "
+
+async def main():
+    errs=[]
+    async with async_playwright() as p:
+        b=await p.chromium.launch()
+        pg=await b.new_page(viewport={"width":390,"height":844},has_touch=True,device_scale_factor=2)
+        pg.on("pageerror",lambda e:errs.append(str(e)))
+        await pg.goto(URL)
+        await pg.wait_for_function("()=>idb!==null",timeout=15000)
+        await pg.wait_for_function("()=>$('lib').style.display==='flex'",timeout=15000)
+
+        # --- 0. 冷启动没开过曲目：右上角那个键要收起来 ---
+        # 原来写死成 ✕，点下去 #lib 直接 display:none，而曲库界面下 #bar 是 display:none，
+        # 屏上连一个能点的东西都不剩（只剩 ▲ 和底部播放条），只能靠系统返回键捞回来
+        st=await pg.evaluate("()=>{const b=$('libClose');return {txt:b.textContent.trim(),disp:getComputedStyle(b).display}}")
+        print(ok(st["disp"]=="none"), f"没有谱面时「回到谱面」收起: {st}")
+        n=await pg.evaluate("()=>{showLib(false);const k=document.querySelectorAll('.page').length;showLib(true);return k}")
+        print(ok(n==0), f"空库时屏上没有谱面画布（{n} 个 .page），所以那个键本来也无处可去")
+
+        # --- 1. 建一个项目、导入谱子，回库看版式 ---
+        await pg.click("#libNew")
+        await pg.wait_for_selector("#dlg",state="visible")
+        await pg.fill("#dlgInp","触屏测试曲"); await pg.click("#dlgOk")
+        await pg.wait_for_function("()=>document.querySelectorAll('.libCard').length===1",timeout=8000)
+        card=pg.locator(".libCard",has_text="触屏测试曲").first
+        await card.locator("button.open").click()          # 空项目 → 先问来源
+        async with pg.expect_file_chooser() as fc:
+            await pg.click("#dlgPickBtns button >> nth=0")
+        await (await fc.value).set_files(PDF)
+        await pg.wait_for_function("()=>$('lib').style.display==='none'",timeout=40000)
+        await pg.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
+        # 进了谱面之后它才该露面
+        st=await pg.evaluate("()=>{const b=$('libClose');return {txt:b.textContent.trim(),disp:getComputedStyle(b).display}}")
+        print(ok(st["disp"]!="none" and "回到谱面" in st["txt"]), f"开着谱面时露出「▸ 回到谱面」: {st}")
+        await pg.evaluate("$('bLib').onclick()")
+        await pg.wait_for_function("()=>$('lib').style.display==='flex'",timeout=10000)
+        await pg.wait_for_timeout(500)
+
+        lay=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
+          const l=$('libList');
+          return {cols:getComputedStyle(l).gridTemplateColumns.split(' ').filter(Boolean).length,
+                  w:Math.round(c.getBoundingClientRect().width),
+                  h:Math.round(c.getBoundingClientRect().height)}}""")
+        print(ok(lay["cols"]==2), f"390px 两列（卡片 {lay['w']}px 宽）")
+        print(ok(lay["h"]<=110), f"卡片压到 {lay['h']}px（旧版 232px，一屏 2.8 首）")
+
+        # 五个动作一个没少，但只露一个 ⋯；「打开」摊成整张卡的透明热区
+        acts=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
+          const bs=[...c.querySelectorAll('.acts button')];
+          const o=c.querySelector('.open'),o2=o.getBoundingClientRect(),cr=c.getBoundingClientRect();
+          const d=c.querySelector('.dots'),dr=d.getBoundingClientRect();
+          return {n:bs.length,
+                  hidden:bs.filter(x=>getComputedStyle(x).display==='none').map(x=>x.className),
+                  openOpacity:getComputedStyle(o).opacity,
+                  # 容差 2：卡片有 1px 边框，absolute inset:0 盖的是 padding 盒
+                  covers:Math.abs(o2.width-cr.width)<=2&&Math.abs(o2.height-cr.height)<=2,
+                  dots:[Math.round(dr.width),Math.round(dr.height)],
+                  dotsDisp:getComputedStyle(d).display}}""")
+        print(ok(acts["n"]==5 and sorted(acts["hidden"])==sorted(["del","pladd","ren","repl"])),
+              f"五个按钮都在，四个收进 ⋯（藏起来的: {acts['hidden']}）")
+        print(ok(acts["openOpacity"]=="0" and acts["covers"]),
+              f"「打开」变成透明热区、铺满整张卡（opacity={acts['openOpacity']}，覆盖={acts['covers']}）")
+        print(ok(acts["dots"]==[44,44] and acts["dotsDisp"]!="none"),
+              f"⋯ 是 {acts['dots'][0]}×{acts['dots'][1]} 的可点按钮")
+
+        # 命中归属：点名字落在热区上，点 ⋯ 落在 ⋯ 上
+        hit=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
+          const at=(el,dx,dy)=>{const r=el.getBoundingClientRect();
+            const t=document.elementFromPoint(r.left+dx,r.top+dy);return t?t.className+'/'+t.tagName:''};
+          return {name:at(c.querySelector('.nm .t'),8,6),dots:at(c.querySelector('.dots'),20,20)}}""")
+        print(ok("open" in hit["name"]), f"点曲名落到的就是透明热区: {hit['name']}")
+        print(ok("dots" in hit["dots"]), f"点 ⋯ 落在 ⋯ 自己身上（不被热区吃掉）: {hit['dots']}")
+
+        # --- 2. ⋯ 菜单：五项 + 导出 + 改名/删除，全 ≥44 高、不出屏 ---
+        await pg.click(".libCard .dots")
+        await pg.wait_for_timeout(250)
+        menu=await pg.evaluate("""()=>{const p=$('libPop'),r=p.getBoundingClientRect();
+          const bs=[...p.querySelectorAll('button')];
+          return {disp:getComputedStyle(p).display,
+                  items:bs.map(x=>x.textContent),
+                  minH:Math.min(...bs.map(x=>Math.round(x.getBoundingClientRect().height))),
+                  inView:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,
+                  aria:document.querySelector('.libCard .dots').getAttribute('aria-expanded')}}""")
+        print(ok(menu["disp"]=="flex" and len(menu["items"])==6 and menu["minH"]>=44 and menu["inView"]),
+              f"⋯ 菜单 {len(menu['items'])} 项、每项 ≥{menu['minH']}px、整块在屏内: {menu['items']}")
+        print(ok(menu["aria"]=="true"), "展开时 aria-expanded=true")
+
+        # 点外面只关菜单，不顺手把那一首打开
+        before=await pg.evaluate("()=>$('lib').style.display")
+        await pg.mouse.click(200,700)          # 卡片下方空白
+        await pg.wait_for_timeout(250)
+        after=await pg.evaluate("()=>({pop:getComputedStyle($('libPop')).display,lib:$('lib').style.display})")
+        print(ok(after["pop"]=="none" and after["lib"]==before),
+              f"点外面只收起菜单、不触发卡片: 菜单={after['pop']} 库={after['lib']}")
+
+        # 菜单里的动作真的生效：「加入播放列表」
+        await pg.evaluate("()=>{PL.items.length&&(PL.items=[]);savePL();syncPL()}")
+        await pg.click(".libCard .dots")
+        await pg.wait_for_timeout(200)
+        await pg.click("#libPop button:has-text('加入播放列表')")
+        await pg.wait_for_timeout(400)
+        npl=await pg.evaluate("()=>PL.items.length")
+        print(ok(npl==1), f"⋯ 里「加入播放列表」真的加进去（列表 {npl} 首）")
+
+        # --- 3. 整卡可点：点曲名就进这一首 ---
+        # 只验「点下去有没有调 openTrack」：这一页没有真的 PDF，走完 openTrack 会停在
+        # 「这份谱子不在本机」那一层，靠 $('lib') 的显隐判断不了。桩掉它，看参数
+        await pg.evaluate("()=>{window.__opened=null;window.__want=pid;window.__realOpen=openTrack;"
+                          "openTrack=id=>{window.__opened=id;return Promise.resolve()}}")
+        await pg.evaluate("()=>{const r=document.querySelector('.libCard .nm .t').getBoundingClientRect();window.__pt=[r.left+8,r.top+6]}")
+        pt=await pg.evaluate("()=>window.__pt")
+        await pg.mouse.click(pt[0],pt[1])
+        await pg.wait_for_timeout(400)
+        opened=await pg.evaluate("()=>({got:window.__opened,want:window.__want})")
+        print(ok(opened["got"]=="p" and opened["got"]==opened["want"]),
+              f"点曲名（即整卡）直接打开这一首（openTrack 收到 {opened['got']}，就是当前项目）")
+        await pg.evaluate("()=>{openTrack=window.__realOpen}")
+
+        # --- 4. 底部「正在播放」条 ---
+        # 曲库一盖上来工具栏就是 display:none，暂停/上一首/下一首全都没有入口
+        st=await pg.evaluate("()=>getComputedStyle($('libNow')).display")
+        print(ok(st=="none"), f"不播的时候整条不占位: {st}")
+        # 伪造一个已载入的音频：只校验这条的版式与联动，不依赖真实解码
+        await pg.evaluate("""()=>{
+          const b=new Blob([new Uint8Array([1])],{type:'audio/mpeg'});
+          aud.src=URL.createObjectURL(b);
+          PL={items:[{pid:pid,audioHash:'x'}],loop:true,pauseEach:false};plOn=true;plIdx=0;
+          savePL();drawLib();syncPL();syncReh();
+        }""")
+        await pg.wait_for_timeout(600)
+        bar=await pg.evaluate("""()=>{const b=$('libNow'),r=b.getBoundingClientRect();
+          const bs=[...b.querySelectorAll('button')].map(x=>{const q=x.getBoundingClientRect();
+            return {id:x.id,w:Math.round(q.width),h:Math.round(q.height)}});
+          return {disp:getComputedStyle(b).display,h:Math.round(r.height),
+                  name:$('libNowName').textContent,meta:$('libNowMeta').textContent,
+                  bs:bs,
+                  playing:document.querySelectorAll('.libCard.playing').length,
+                  closeDisp:getComputedStyle($('libClose')).display}}""")
+        print(ok(bar["disp"]=="flex" and bar["h"]<=70), f"载着音频时露出底条（高 {bar['h']}px）")
+        print(ok(all(x["w"]>=44 and x["h"]>=44 for x in bar["bs"])),
+              f"底条四个控件都不小于 44: {[(x['id'],x['w'],x['h']) for x in bar['bs']]}")
+        print(ok(bar["name"]=="触屏测试曲" and "列表" in bar["meta"]),
+              f"条上写的是曲名和列表位置: 「{bar['name']}」/「{bar['meta']}」")
+        print(ok(bar["playing"]==1), f"正在播的那张卡挂了 .playing 标记（{bar['playing']} 张）")
+
+        # 最后一行卡片不能被底条压住：滚到底看间隙
+        await pg.evaluate("()=>{$('lib').scrollTop=$('lib').scrollHeight}")
+        await pg.wait_for_timeout(400)
+        gap=await pg.evaluate("""()=>{const cs=[...document.querySelectorAll('.libCard')];
+          const last=cs[cs.length-1].getBoundingClientRect();
+          return Math.round($('libNow').getBoundingClientRect().top-last.bottom)}""")
+        print(ok(gap>=0), f"滚到底时最后一行卡片与底条不重叠（留 {gap}px）")
+
+        # --- 5. 平板/桌面不该跟着变：834px 仍是桌面那套（五按钮一行、没有 ⋯）---
+        await pg.evaluate("()=>{aud.removeAttribute('src');aud.load();plOn=false;syncReh()}")
+        await pg.set_viewport_size({"width":834,"height":1194}); await pg.wait_for_timeout(500)
+        ipad=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
+          const bs=[...c.querySelectorAll('.acts button')];
+          return {cols:getComputedStyle($('libList')).gridTemplateColumns.split(' ').filter(Boolean).length,
+                  n:bs.length,rows:new Set(bs.map(x=>Math.round(x.getBoundingClientRect().top))).size,
+                  dots:getComputedStyle(c.querySelector('.dots')).display,
+                  share:getComputedStyle(c.querySelector('.libShare')).display,
+                  h:Math.round(c.getBoundingClientRect().height)}}""")
+        print(ok(ipad["cols"]==2 and ipad["n"]==5 and ipad["rows"]==1 and ipad["dots"]=="none"),
+              f"834px（iPad 竖屏）：两列、五个按钮仍排一行、没有 ⋯（{ipad['n']} 个占 {ipad['rows']} 行）")
+        print(ok(ipad["share"]!="none" and ipad["h"]==232),
+              f"834px 仍是完整卡片（{ipad['h']}px，含「导出本曲标注」那一行）")
+
+        print("\npage errors:",errs or "(none)")
+        await b.close()
+asyncio.run(main())

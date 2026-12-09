@@ -574,6 +574,9 @@ body.perf .editOnly{display:none}
    哪怕那是在「更」和「新」之间）。日期这一小截锁成整体，让它整体挪到下一行 */
 .libCard .meta .upd{white-space:nowrap}
 .libCard .acts{display:flex;flex-wrap:wrap;gap:8px}
+/* ⋯ 只在手机那套版式里露面（见下面 max-width:700px 那段）。桌面上五个按钮排得下，
+   多一个 ⋯ 只是多一个没用的入口 */
+.libCard .dots{display:none}
 /* 横向 padding 收到 10px（原来 14px）：一行 5 个按钮才排得下——14px 时总宽 328px，
    而三列网格里卡片内宽只有 319px，「加入列表」就被挤到第二行、卡片白白高一截。
    触屏那 44px 的下限由 min-width 兜着，收到 10px 也够点（最窄的「打开」46px） */
@@ -771,6 +774,122 @@ body.hidebar #reh{display:flex}
    按收起规则藏在 display:none 后面就什么都不显示了，这里放开 */
 #plPanel.empty #plList{display:block;max-height:none;overflow:visible}
 #plPanel.empty .plEmpty{padding:0;font-size:12px}
+
+/* ---------- 手机端曲目库：两列小卡 + 整卡可点 + ⋯ 菜单 ----------
+   桌面那张卡是竖排三段（两行标题 / 三行元信息 / 五个按钮），1440px 三列时正好；
+   压到手机单列 358px 宽还是同一套竖排，高度 232px——一屏只剩 2.8 首。
+   手机改成两列（175px）后按「两行标题 → 一行统计 → 整卡就是打开」重排，
+   五个按钮全收进右上角 ⋯，一屏 9~14 首。
+   175px 放不下 5 个 44px 按钮（合计 272px），这不是取舍问题——不收进去，
+   按钮会被挤成竖排字（「打」「开」各占一行），卡片反而更高。 */
+/* 只按宽度切，不带 pointer:coarse：iPad 竖屏 834px 上两列每列 400px，
+   五个按钮排得下，没有必要也把按钮收进 ⋯。只有真窄（≤700）才换成小卡 */
+@media (max-width:700px){
+  #libList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+  /* stretch + margin-top:auto：同一行两张卡标题一行/两行不同高时，
+     ⋯ 和内容各行仍然对齐，不会一张高一张矮 */
+  .libCard{padding:8px 10px;gap:3px;position:relative;cursor:pointer;min-height:0}
+  .libCard:active{background:var(--surface-2)}
+  /* 右边留出 ⋯ 的位置（44 + 4），否则标题会钻到按钮底下 */
+  .libCard .nm{padding-right:48px;gap:2px}
+  .libCard .nm .t{font-size:15px;line-height:1.3;word-break:normal;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .libCard .nm .tags{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .libCard .meta{font-size:10px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .libCard .updateTimes{display:none}
+  /* 统计行必须留着：8 个回归脚本靠 .libCard 里的「已标 N 小节」判断状态（见 pw_libgrid） */
+  /* 操作行整块脱离文档流（本身零高），里面：
+     · 「打开」摊成整张卡那么大、完全透明——它就是这个可点区域本身。
+       不用 JS 接管整卡点击，是因为 onboard 的辅助技术和 Playwright 都还得能
+       「点 .libCard button.open」；用真按钮当热区，两边都不用改。
+     · 其余四个动作 display:none，全部搬进 ⋯ 。
+     透明而不是 display:none：display:none 的按钮拿不到命中区，也不能被 .click() 触发 */
+  .libCard .acts{position:static;margin:0;padding:0;display:block}
+  .libCard .acts>.open{position:absolute;inset:0;opacity:0;z-index:1;
+    width:100%;height:100%;margin:0;padding:0;border:0;font-size:0}
+  .libCard .acts>button:not(.open){display:none}
+  .libCard .dots{position:absolute;right:4px;top:4px;z-index:3;
+    display:flex;width:44px;height:44px;min-height:44px;padding:0;
+    align-items:center;justify-content:center;border-radius:8px;font-size:16px;line-height:1}
+  .libCard .libShare{display:none}
+  /* 谱面下拉要压在透明热区上面：热区是 position:absolute;z-index:1，
+     不抬这一层的话「切谱面」那个下拉会被它整块盖住，点不动（只剩视觉） */
+  .libCard .libSheet{position:relative;z-index:2;margin-top:2px}
+  .libCard .libSheet select{min-height:36px;font-size:12px}
+  /* 库头一行：标题可收缩，按钮不缩。320px 下四件套（曲目库 / 新建 / 管理 / 回到谱面）
+     本来排不下，标题让位比把按钮压成两行好——按钮的 44px 下限是硬的，
+     而标题只是一个提示（这本来就是曲目库这一屏） */
+  /* 一行排不下就换行，而不是把「回到谱面」截成「面」——390px 上四件套合计约 420px，
+     硬挤的结果是右边那个按钮只剩一个"面"字 */
+  #libHd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+  #libHd b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+  #libHd>button{flex:none}
+  #libHd #libNew{padding-left:10px;padding-right:10px}
+  #libBox{padding:10px}
+}
+
+/* 320px 上库头四件套再让也挤不进一行（三个按钮合计约 265，加上「曲目库」标题就超）。
+   这一屏本来就叫曲目库，标题让掉最不心疼——按钮全留在一行 */
+@media (max-width:340px){#libHd b{display:none}}
+
+/* 卡片上的「正在播」三根小竖条。放在 .nm 里，默认不显示——只有 syncLibChrome
+   给卡片加上 .playing 才露出来（长列表里一眼看到播的是哪首） */
+/* 只在窄屏那套版式里显示：桌面三列时一旦显示，正在播的那张卡会比同排的高 11px，
+   整排就参差了——桌面靠 .cur 的边框已经够醒目 */
+.libCard .nowbar{display:none;gap:2px;align-items:flex-end;height:11px;margin-bottom:3px}
+@media (max-width:700px){.libCard.playing .nowbar{display:inline-flex}}
+.libCard .nowbar i{width:2px;background:var(--accent);border-radius:1px;animation:nowp 1s ease-in-out infinite}
+.libCard .nowbar i:nth-child(1){height:5px}
+.libCard .nowbar i:nth-child(2){height:11px;animation-delay:.2s}
+.libCard .nowbar i:nth-child(3){height:7px;animation-delay:.4s}
+@keyframes nowp{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1)}}
+/* 暂停时保留标记、停住跳动：那首仍是"在播的那首"，只是没在响 */
+.libCard.paused .nowbar i{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.libCard .nowbar i{animation:none}}
+
+/* ---------- 曲目库底部的「正在播放」条 ----------
+   曲库盖住谱面之后（#lib 的 z-index 40 高于 #bar 的 20），播放/暂停、上一首/下一首、
+   当前曲名就全都够不到了：#bar 是 display:none，#reh 被整幅 #lib 盖住。
+   只在曲库界面 + 真的有音频时出现，不播就完全不占位。
+   z-index 41：压过 #lib(40)，但低于 ownCloud 面板(45) 和对话框(60)——那两层盖上来时
+   它不该浮在最上面。背景必须是不透明实色：--panel-bg 是 rgba(...,.94)，
+   拿它当底会把下面卡片的字透上来。 */
+#libNow{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));
+  z-index:41;display:none;align-items:center;gap:6px;padding:6px 8px;border-radius:14px;
+  background:var(--surface);border:1px solid var(--border);box-shadow:0 6px 20px var(--shadow)}
+#libNow button{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
+  display:flex;align-items:center;justify-content:center;border-radius:50%;
+  background:transparent;color:var(--text);border:1px solid var(--border);
+  font-size:15px;line-height:1;cursor:pointer}
+#libNow button:disabled{opacity:.35;cursor:default}
+#libNow #libNowPlay{width:48px;height:48px;min-width:48px;min-height:48px;
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:17px}
+#libNow #libNowGo{flex:1;min-width:0;width:auto;height:auto;min-height:44px;
+  flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;
+  padding:4px 6px;border:none;border-radius:10px;background:transparent;text-align:left}
+#libNow #libNowGo:active{background:var(--surface-2)}
+#libNowName,#libNowMeta{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#libNowName{font-size:13px;font-weight:600}
+#libNowMeta{font-size:11px;color:var(--text-dim)}
+/* 迷你条占着底部 62px，最后一行卡片不能被它压住 */
+#lib.hasNow #libBox{padding-bottom:96px}
+/* ⋯ 弹层：卡片上的五个动作全收在这里。position:fixed 由 JS 按按钮位置摆，
+   所以滚动时要关掉它（JS 里挂 scroll 监听），不然会浮在半空 */
+#libPop{position:fixed;z-index:42;display:none;flex-direction:column;gap:2px;padding:6px;
+  min-width:180px;max-width:calc(100vw - 24px);border-radius:12px;
+  background:var(--surface);border:1px solid var(--border);box-shadow:0 10px 28px var(--shadow);
+  /* 菜单压在卡片上时，卡片自己的边框会从菜单边缘透出来一点，看着像两层叠错。
+     一道内描边把它按住（--shadow 是纯色，两个主题下都够用） */
+  outline:1px solid var(--shadow);outline-offset:-1px}
+#libPop button{width:100%;min-height:44px;padding:0 12px;justify-content:flex-start;
+  background:transparent;border:none;border-radius:8px;text-align:left;
+  color:var(--text);font-size:14px;cursor:pointer}
+#libPop button:active,#libPop button:hover{background:var(--surface-2)}
+#libPop button.danger{color:var(--danger)}
+#libPop .popTtl{padding:6px 12px 4px;font-size:11px;color:var(--text-dim);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#libPop hr{margin:4px 6px;border:0;border-top:1px solid var(--border)}
+
 #dlg>div,#dlgMode>div,#dlgPick>div{box-sizing:border-box;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto}
 .uiIcon{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button:disabled{cursor:default}
@@ -1158,7 +1277,11 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    <span style="flex:1"></span>
    <button id="libNew" class="primary" title="先给项目起个名字，然后在它那一行点「导入谱子」选文件。项目才是身份，谱子只是挂在它下面的附件">＋ 新建项目</button>
    <button id="libMore" aria-expanded="false" aria-controls="libManage">管理</button>
-   <button id="libClose" title="回到谱面" aria-label="回到谱面">✕</button>
+   <!-- 这按钮不再写死成 ✕：曲目库是根层（见 syncView 那段注释），它做的是「往上一层」，
+        不是「关掉这一层」。有曲目开着才是「▸ 回到谱面」，没开就整个收起来——
+        没有谱面可回时摆个 ✕ 只会把人带进一片空白（工具栏 #bar 在曲目库里是 display:none，
+        退出去之后连「曲目库」按钮都够不到，只能靠系统返回键捞回来） -->
+   <button id="libClose" title="回到谱面" aria-label="回到谱面">▸ 回到谱面</button>
   </div>
   <div id="libManage" hidden>
    <div class="libManageGroup"><span class="libSectionLabel">云端曲库</span><button id="libDav" title="从 ownCloud（WebDAV）浏览并下载谱子/音频，只读"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> ownCloud</button><button id="bSync" title="获取共享曲库的逐曲更新；本机修改会保留，同曲目双方修改时提示冲突">从 GitHub 同步</button></div>
@@ -1187,6 +1310,18 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    <div id="plList"></div>
   </div>
   <div id="libList"></div>
+ </div>
+ <!-- 卡片上 ⋯ 的菜单。内容由 openLibPop 按当前那张卡现填（每张卡的可用动作不同：
+      没谱子的项目没有「换谱」，有一份谱子才谈得上换） -->
+ <div id="libPop" role="menu" aria-label="曲目操作" style="display:none"></div>
+ <!-- 曲库里的「正在播放」条。曲库一盖上来，工具栏和排练胶囊就都够不到了
+      （#lib z-index 40 > #bar 20，而且曲库界面下 #bar 干脆是 display:none），
+      播放/暂停、上一首/下一首、当前曲名全在这里补上。不播的时候不占位 -->
+ <div id="libNow" role="group" aria-label="正在播放">
+  <button id="libNowPlay" title="播放 / 暂停" aria-label="播放">▶</button>
+  <button id="libNowGo" title="回到正在演奏的谱面"><span id="libNowName"></span><span id="libNowMeta"></span></button>
+  <button id="libNowPrev" title="上一首" aria-label="上一首">⏮</button>
+  <button id="libNowNext" title="下一首" aria-label="下一首">⏭</button>
  </div>
 </div>
 <!-- 四段用 order 排（不隐藏）：粗指针设备把手势提到最前、键盘表沉底，
@@ -1611,7 +1746,7 @@ function hideModal(id){
 // 捕获阶段记住按键来自弹层：Enter 关闭窗口后，冒泡阶段也不能变成一次打点。
 window.addEventListener('keydown',e=>{
   const top=topModal();
-  const pop=['menu','plPop','loopPop','panel','beatPanel'].some(id=>visibleUI($(id)));
+  const pop=['menu','plPop','loopPop','panel','beatPanel','libPop'].some(id=>visibleUI($(id)));
   if(top||pop)e.uiLayer=true;
   if(e.key==='Escape'&&(top||pop||!$('libManage').hidden)){
     e.preventDefault();e.stopImmediatePropagation();closeTopLayer();return;
@@ -2633,6 +2768,7 @@ function syncReh(){
   $('icPlay').style.display=playing?'none':'';
   $('icPause').style.display=playing?'':'none';
   syncSeek();
+  syncLibChrome();          // 曲库界面下那条「正在播放」条也在同一批状态变化里刷新
 }
 function syncSeek(){                             // 只更新时间显示（进度条已删）
   $('tTxt').textContent=fmt(aud.currentTime)+' / '+fmt(isFinite(aud.duration)?aud.duration:0);
@@ -5487,7 +5623,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v90';
+const BUILD='v91';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -6349,6 +6485,7 @@ function closeTopLayer(){
   for(const id of ['menu','plPop','loopPop','panel']){
     if(visibleUI($(id))){$(id).style.display='none';return true}
   }
+  if(closeLibPop())return true;
   if(!$('libManage').hidden){setLibManage(false);$('libMore').focus();return true}
   return false;
 }
@@ -6363,6 +6500,7 @@ addEventListener('popstate',e=>{
 function showLib(v){
   $('lib').style.display=v?'flex':'none';
   setLibManage(false);
+  if(!v)closeLibPop();
   if(v){
     drawLib();
     // 桌面上一进库就能直接敲字过滤。触屏不抢焦点：一进库就弹软键盘，列表被顶掉半屏
@@ -6370,8 +6508,13 @@ function showLib(v){
     if(q&&matchMedia('(pointer:fine)').matches)q.focus();
   }
   syncView(v?'lib':'score');
+  syncLibChrome();
 }
-$('libClose').onclick=()=>showLib(false);
+/* 右上角那个按钮是「往上一层」，不是「关掉这一层」。
+   曲目库是根层（见 syncView 那段注释），冷启动没开过曲目时它无处可去——
+   原来写死成 ✕，点下去 #lib 直接 display:none，而 #bar 在曲库界面里是 display:none，
+   屏上连一个能点的东西都不剩（只剩 ▲ 和底部播放条）。没有谱面就把它收起来。 */
+$('libClose').onclick=()=>{if(pdf)showLib(false);else msg('先打开一曲，才有谱面可回',1)};
 function setLibManage(open){
   $('libManage').hidden=!open;$('libMore').setAttribute('aria-expanded',String(open));
 }
@@ -6479,9 +6622,13 @@ function renderLib(rows){
     const total=ms.reduce((a,x)=>a+x[1],0);
     const neTxt=ms.length>1?ms.map(([n,c])=>esc(n)+' '+c).join(' / '):String(total);
     const nm=splitName(dispName(p.name)),annTs=tsShort(d?.ts),mediaTs=tsShort(p.mediaUpdatedAt);
-    return '<div class="libCard'+(p.pdf?'':' legacy')+(p.id===pid?' cur':'')+'">'+
+    return '<div class="libCard'+(p.pdf?'':' legacy')+(p.id===pid?' cur':'')+'"'+
+      ' data-track="'+esc(p.id)+'"'+(p.pdf?'':' data-nopdf=1')+'>'+
       // 完整名字留在 title 和匹配键里，卡片上只铺「曲名 + 一行标记」
       '<div class="nm" title="'+esc(p.name)+'">'+
+        // 「正在播」三根小竖条：手机那套版式里一屏十几张卡，光靠 .cur 的边框
+        // 在长列表里不够显眼。空着不占位（display:none），playing 类由 syncLibChrome 挂
+        '<span class="nowbar" aria-hidden="true"><i></i><i></i><i></i></span>'+
         '<span class="t">'+esc(nm.title)+'</span>'+
         (nm.tags.length?'<span class="tags">'+esc(nm.tags.join(' · '))+'</span>':'')+
         (p.pdf?'':'<small>等待导入谱子</small>')+
@@ -6501,7 +6648,13 @@ function renderLib(rows){
         (p.pdf?'<button class="repl" data-h="'+esc(p.id)+'" title="换一份谱子（比如加完笔记重新导出的那份）。标注原样保留，旧谱子进历史">换谱</button>':'')+
         '<button class="ren" data-h="'+esc(p.id)+'">改名</button>'+
         '<button class="del" data-h="'+esc(p.id)+'">删除</button>'+
-      '</div><div class="libShare"><button class="share" data-h="'+esc(p.id)+'" title="导出后直接上传到 GitHub annotations 文件夹">导出本曲标注</button></div></div>';
+      '</div><div class="libShare"><button class="share" data-h="'+esc(p.id)+'" title="导出后直接上传到 GitHub annotations 文件夹">导出本曲标注</button></div>'+
+      // 窄屏那套版式里这是唯一露在外面的按钮，另外五个动作全在它肚子里。
+      // 挂在卡片上而不是 .acts 里：pw_libgrid 钉着「.acts 正好 5 个按钮、排一行」，
+      // 多塞一个就破了这条例；它自己是 absolute，挂哪儿都摆得一样
+      '<button class="dots" data-h="'+esc(p.id)+'" aria-haspopup="menu" aria-expanded="false"'+
+        ' title="更多操作" aria-label="《'+esc(nm.title)+'》的更多操作">⋯</button>'+
+    '</div>';
   }).join('');
   list.querySelectorAll('[data-sheet-project]').forEach(sel=>sel.onchange=async()=>{
     const p=await idbGet(idb,'projects',sel.dataset.sheetProject);if(!p)return;
@@ -6512,17 +6665,134 @@ function renderLib(rows){
   list.querySelectorAll('.open').forEach(b=>b.onclick=()=>openTrack(b.dataset.h));
   list.querySelectorAll('.pladd').forEach(b=>b.onclick=()=>plAdd(b.dataset.h));
   // 换谱也问一句来源（同上：卡片行塞不下第六个按钮）。取消 = 什么都不做
-  list.querySelectorAll('.repl').forEach(b=>b.onclick=async()=>{
-    const p=await idbGet(idb,'projects',b.dataset.h);if(!p)return;
-    const how=await askSource('《'+dispName(p.name)+'》换一份谱子。从哪来？\n（标注原样保留，旧谱子进历史）');
-    if(how==='dav'){ensureSheets(p);return davOpenFor(p.id,{kind:'replace',sheetId:p.lastSheet})}
-    if(how!=='local')return;
-    ensureSheets(p);pendPid=p.id;pendSheet={kind:'replace',sheetId:p.lastSheet};$('fPdf').click();
-  });
+  list.querySelectorAll('.repl').forEach(b=>b.onclick=()=>replSheet(b.dataset.h));
   list.querySelectorAll('.share').forEach(b=>b.onclick=()=>exportSharedSong(b.dataset.h));
   list.querySelectorAll('.ren').forEach(b=>b.onclick=()=>renTrack(b.dataset.h));
   list.querySelectorAll('.del').forEach(b=>b.onclick=()=>delTrack(b.dataset.h));
+  // 整卡就是「打开」：窄屏那套版式把「打开」摊成了整张卡的透明热区（见 CSS），
+  // 点哪儿都进这一首；⋯ 压在上面，点它走自己的菜单（e.stopPropagation 也在这里）
+  list.querySelectorAll('.dots').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    openLibPop(b.closest('.libCard'));
+  });
+  syncLibChrome();
 }
+// 换一份谱子。卡片上的「换谱」和 ⋯ 里那一项走同一条路：
+// 先问来源（卡片操作行只有一行五个按钮的预算，塞不下独立的「☁」）
+async function replSheet(id){
+  const p=await idbGet(idb,'projects',id);if(!p)return;
+  const how=await askSource('《'+dispName(p.name)+'》换一份谱子。从哪来？\n（标注原样保留，旧谱子进历史）');
+  if(how==='dav'){ensureSheets(p);return davOpenFor(p.id,{kind:'replace',sheetId:p.lastSheet})}
+  if(how!=='local')return;
+  ensureSheets(p);pendPid=p.id;pendSheet={kind:'replace',sheetId:p.lastSheet};$('fPdf').click();
+}
+
+/* ---------- 卡片上的 ⋯ 菜单 ----------
+   手机两列版式里卡片只有 175px 宽，五个 44px 按钮要 272px——排不下。
+   硬塞的后果实测过：按钮文字被压成竖排（「打」「开」各占一行），卡片反而从 235px 涨到 335px。
+   所以窄屏只留一个 ⋯，五个动作全进它肚子里；桌面上一行排得下，⋯ 直接 display:none。
+   菜单项按当前那张卡现填：没谱子的项目没有「换谱」可谈。 */
+let libPopFor=null;
+function closeLibPop(){
+  const pop=$('libPop');if(!pop||pop.style.display==='none')return false;
+  pop.style.display='none';pop.innerHTML='';
+  if(libPopFor)libPopFor.querySelector('.dots')?.setAttribute('aria-expanded','false');
+  libPopFor=null;
+  return true;
+}
+function libPopItem(label,fn,danger){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=label;
+  if(danger)b.className='danger';
+  b.onclick=()=>{closeLibPop();fn()};
+  return b;
+}
+function openLibPop(card){
+  const pop=$('libPop'),btn=card?.querySelector('.dots');
+  if(!pop||!btn||!card.dataset.track)return;
+  // 同一个 ⋯ 再点一下 = 收起（否则它只会原地重画一次，看着没反应）
+  if(libPopFor===card&&pop.style.display!=='none'){closeLibPop();return}
+  closeLibPop();
+  const id=card.dataset.track,noPdf=!!card.dataset.nopdf;
+  const nm=card.querySelector('.nm .t')?.textContent||'';
+  const ttl=document.createElement('div');
+  ttl.className='popTtl';ttl.textContent=nm;         // 名字来自同步文件，只当文本用
+  pop.appendChild(ttl);
+  pop.appendChild(libPopItem(noPdf?'＋ 导入谱子':'打开',()=>openTrack(id)));
+  pop.appendChild(libPopItem('加入播放列表',()=>plAdd(id)));
+  if(!noPdf)pop.appendChild(libPopItem('换一份谱子…',()=>replSheet(id)));
+  pop.appendChild(libPopItem('导出本曲标注',()=>exportSharedSong(id)));
+  pop.appendChild(document.createElement('hr'));
+  pop.appendChild(libPopItem('改名…',()=>renTrack(id)));
+  pop.appendChild(libPopItem('删除',()=>delTrack(id),true));
+  // 先露出来再量尺寸：display:none 时 offsetWidth/offsetHeight 都是 0，
+  // 量出 0 就永远判不出"下方放不下"，弹层会直接伸到屏幕外
+  pop.style.display='flex';
+  libPopFor=card;
+  btn.setAttribute('aria-expanded','true');
+  // 贴住按钮右上角；下面是屏底就翻到按钮上方，右边出界就往左挪。
+  // 用 fixed 定位，所以滚动时必须关掉（见下面的 scroll 监听），否则它会浮在半空
+  const r=btn.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  let top=r.bottom+6;
+  if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);
+  pop.style.top=Math.round(top)+'px';
+  pop.style.left=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.right-w)))+'px';
+  pop.querySelector('button')?.focus({preventScroll:true});
+}
+
+/* ---------- 曲库里的「正在播放」 ----------
+   曲库是盖满整屏的（#lib z-index 40），一盖上来工具栏和排练胶囊就都够不到了：
+   曲库界面下 #bar 干脆是 display:none，#reh 也被盖在下面。于是暂停、上一首、下一首、
+   当前曲名全都没有入口。底部那条就是补这个缺口——只在真载着音频时出现，不播不占位。 */
+function syncLibChrome(){
+  const bar=$('libNow'),lib=$('lib');
+  if(!bar||!lib)return;
+  // 没有谱面就没有「上一层」可回：这个按钮整个收起来（见 libClose.onclick 那段注释）
+  $('libClose').style.display=pdf?'':'none';
+  const live=!!(aud.src&&track);
+  lib.classList.toggle('hasNow',live);
+  bar.style.display=live?'flex':'none';
+  // 卡片上的三根小竖条：只挂当前这首（长列表里一眼定位）。
+  // 暂停时不摘标记、只停动画——那首还是"在播的那首"，摘了就找不到了
+  const onCard=live&&pid?pid:null;
+  document.querySelectorAll('#libList .libCard').forEach(c=>{
+    const mine=!!onCard&&c.dataset.track===onCard;
+    c.classList.toggle('playing',mine);
+    c.classList.toggle('paused',mine&&aud.paused);
+  });
+  if(!live)return;
+  const playing=!aud.paused;
+  const pb=$('libNowPlay');
+  pb.textContent=playing?'❚❚':'▶';
+  pb.setAttribute('aria-label',playing?'暂停':'播放');
+  pb.title=playing?'暂停':'播放';
+  // 跟卡片一样只铺曲名：完整名字（带 _前缀[线][TTBB]）在 44px 高的条里太长了
+  $('libNowName').textContent=splitName(dispName(track.name)).title;
+  // 三段都可能空（不在播放列表 / 只有一个模式 / 还没读到时长），拼完再收掉空段，
+  // 否则会剩下「列表 3/3 · 」这种挂着一根分隔符的尾巴
+  const bits=[];
+  if(plOn&&PL.items.length)bits.push('列表 '+(plIdx+1)+'/'+PL.items.length);
+  if(Object.keys(MODES).length>1)bits.push(activeMode);
+  if(isFinite(aud.duration)&&aud.duration>0)bits.push(fmt(aud.duration));
+  $('libNowMeta').textContent=bits.join(' · ');
+  const hasPL=!!(plOn&&PL.items.length);
+  $('libNowPrev').disabled=!hasPL;
+  $('libNowNext').disabled=!hasPL;
+}
+$('libNowPlay').onclick=()=>{if(aud.src)aud.paused?aud.play():aud.pause()};
+$('libNowPrev').onclick=()=>{if(plOn)plPlay(plIdx-1,!aud.paused)};
+$('libNowNext').onclick=()=>{if(plOn)plPlay(plIdx+1,!aud.paused)};
+$('libNowGo').onclick=()=>{if(pdf)showLib(false);else msg('这一首的谱子还没载入',1)};
+// 点外面 / 滚动 / 转屏都收起 ⋯：它按按钮位置算的 fixed 坐标，位置一变就该收
+// 跟菜单/播放列表弹层一个规矩：点外面关掉，而且**这一下只用来关**，不落到卡片上——
+// ⋯ 还开着时点旁边那张卡，本意是"先把菜单收起来"，不该顺带把那一首打开
+document.addEventListener('click',e=>{
+  if(libPopFor&&!e.target.closest('#libPop')&&!e.target.closest('.dots')){
+    closeLibPop();e.stopPropagation();
+  }
+},true);
+addEventListener('scroll',()=>closeLibPop(),{capture:true,passive:true});
+addEventListener('resize',()=>closeLibPop());
 async function drawLib(){
   if(!idb)return;
   libRows=await loadLibRows();
