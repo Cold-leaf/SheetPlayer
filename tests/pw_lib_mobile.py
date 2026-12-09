@@ -206,6 +206,36 @@ async def main():
               f"条上写的是曲名和列表位置: 「{bar['name']}」/「{bar['meta']}」")
         print(ok(bar["playing"]==1), f"正在播的那张卡挂了 .playing 标记（{bar['playing']} 张）")
 
+        # 条上除了模式还要报音频名：同一模式下常有好几轨，光看「标准」不知道在放哪一条。
+        # 模式在前、音频名在后，中间仍用 · 隔开
+        print(ok("标准" in bar["meta"]),
+              f"底条报了模式（不管库里有几种模式都要报）: 「{bar['meta']}」")
+
+        # --- 4b. 名字只留曲名 ---
+        # 「XH_雪花的快乐[线][SATB+NA+Pn]」这种文件名铺上去，前面的来源前缀和后面的
+        # 方括号全是废话，200px 的胶囊里只剩「XH_雪花的快…」。四处铺曲名的地方统一走
+        # trackTitle（卡片 / 选择弹层 / 悬浮胶囊 / 底条 / 工具栏），完整名留在 title 里
+        nm=await pg.evaluate("""()=>{
+          const t='XH_雪花的快乐[线][SATB+NA+Pn]';
+          return {t1:trackTitle(t), t2:trackTitle('牵手'), t3:trackTitle('四海[线]'),
+                  a1:shortAudioName({name:t},{name:t+'_钢琴版.mp3',mode:'标准'}),
+                  a2:shortAudioName({name:'牵手'},{name:'牵手_伴奏.mp3',mode:'标准'}),
+                  a3:shortAudioName(null,{name:'ZS_在水一方[线][SATB+NA+Pn].mp3'})}}""")
+        print(ok(nm["t1"]=="雪花的快乐" and nm["t2"]=="牵手" and nm["t3"]=="四海"),
+              f"曲名只留曲名: {nm['t1']} / {nm['t2']} / {nm['t3']}")
+        print(ok(nm["a1"]=="钢琴版" and nm["a2"]=="伴奏" and nm["a3"]=="在水一方"),
+              f"音频名剪掉重复曲名: {nm['a1']} / {nm['a2']} / {nm['a3']}")
+
+        # 悬浮胶囊（谱面态那个）同样只铺曲名——原来它是全串，用户看到「XH_雪花的快…」
+        lbl=await pg.evaluate("""()=>{const keep=track;
+          track={name:'XH_雪花的快乐[线][SATB+NA+Pn]',audios:[]};syncReh();
+          const r={txt:$('rehLblTxt').textContent,title:$('rehLbl').title};
+          track=keep;syncReh();return r}""")
+        print(ok(lbl["txt"].startswith("雪花的快乐") and "XH_" not in lbl["txt"]),
+              f"悬浮胶囊只铺曲名: 「{lbl['txt']}」")
+        print(ok("XH_雪花的快乐" in lbl["title"]),
+              f"完整曲名留在 title 里，鼠标停一下还看得到: 「{lbl['title']}」")
+
         # 最后一行卡片不能被底条压住：滚到底看间隙
         await pg.evaluate("()=>{$('lib').scrollTop=$('lib').scrollHeight}")
         await pg.wait_for_timeout(400)

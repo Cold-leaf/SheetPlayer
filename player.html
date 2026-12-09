@@ -910,6 +910,11 @@ body.hidebar #reh{display:flex}
   padding:4px 6px;border:none;border-radius:10px;background:transparent;text-align:left}
 #libNow #libNowGo:active{background:var(--surface-2)}
 #libNowName,#libNowMeta{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 曲名一行截断，元信息（列表位置 · 模式 · 音频名）给两行：音频名长短不一，
+   「交响乐现场实况录音版」这类 10 个字的名字单行放不下、被剪成「交响乐现场实…」就白报了。
+   两行仍在 48px 的播放键高度之内，底条不会长高 */
+#libNowMeta{white-space:normal;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #libNowName{font-size:13px;font-weight:600}
 #libNowMeta{font-size:11px;color:var(--text-dim)}
 /* 迷你条占着底部 62px，最后一行卡片不能被它压住 */
@@ -1672,7 +1677,9 @@ async function syncTrackSel(){
 // 选项和切换逻辑仍由原 select 管理；按钮只负责展示，避免同步/导入出现两套状态。
 function syncChoiceButtons(){
   const name=track?.name||pdfName||'';
-  $('currentTrackName').textContent=dispName(name);$('currentTrackName').title=name;
+  // 工具栏这一格也只有 180px，完整名字铺上去只剩「XH_雪花的快…」。同一个 trackTitle 拆法，
+  // 完整名字留在 title 里（都属「曲目界面」上铺曲名的地方，和胶囊/底条保持一致）
+  $('currentTrackName').textContent=name?trackTitle(name):'';$('currentTrackName').title=name;
   $('pickMode').textContent='模式·'+activeMode+' ▾';$('pickMode').title=activeMode;
   $('pickSheet').disabled=$('sheetSel').disabled;
   const selected=$('audSel').selectedOptions[0];
@@ -1685,7 +1692,7 @@ function syncChoiceButtons(){
 // 导入入口那两项（＋ 从本机导入谱子…）不含方括号、没有前缀，splitName 原样返回。
 function choiceLabel(selectId,option){
   const raw=option.title||option.textContent||'';
-  return selectId==='trackSel'?splitName(dispName(raw)).title:raw;
+  return selectId==='trackSel'?trackTitle(raw):raw;
 }
 function openChoice(selectId,title){
   const sel=$(selectId),current=selectId==='trackSel'?pid:sel.value;
@@ -2805,7 +2812,7 @@ function syncReh(){
   $('rehPrev').disabled=!hasPL;
   $('rehNext').disabled=!hasPL;
   const modeTxt=track&&Object.keys(MODES).length>1?' · '+activeMode:'';
-  $('rehLblTxt').innerHTML=track?esc(dispName(track.name))+(modeTxt?'<small>'+esc(modeTxt)+'</small>':''):'';
+  $('rehLblTxt').innerHTML=track?esc(trackTitle(track.name))+(modeTxt?'<small>'+esc(modeTxt)+'</small>':''):'';
   $('rehLbl').title=track?track.name+'（点一下看播放列表）':'';
   // 没曲目时整个按钮收掉：文字和 ▾ 都是空的，留着就是个 16px 宽的隐形命中区
   //（触屏上点不准，pw_touch_targets 的「控件 ≥44px」那条也会把它揪出来）
@@ -5672,7 +5679,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v93';
+const BUILD='v94';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -6078,6 +6085,18 @@ function splitName(s){
   const rest=raw.replace(/\[([^\[\]]*)\]/g,(m,g)=>{const t=g.trim();if(t)tags.push(t);return''});
   const title=rest.replace(/^[A-Z]{2}_/,'').replace(/\s*(?:标注|校对)+$/,'').trim();
   return {title:title||raw.trim(),tags};
+}
+// 界面上铺曲名的地方（卡片、选择弹层、悬浮胶囊、曲库底条、工具栏）统一走这一条：
+// 「XH_雪花的快乐[线][SATB+NA+Pn]」→「雪花的快乐」。只拆显示，数据里的原名一个字节不动
+function trackTitle(n){return splitName(dispName(n)).title}
+// 音频版本名同样是文件名：拆掉前缀和方括号，再剪掉开头重复的曲名——
+// 「志愿军战歌_钢琴版」铺在一行里，前半截左边就写着，重复一遍纯占地方
+function shortAudioName(tr,a){
+  if(!a)return '';
+  let an=splitName(dispName(a.name)).title;
+  const t=tr?trackTitle(tr.name):'';
+  if(t&&an.startsWith(t))an=an.slice(t.length).replace(/^[\s_\-·—]+/,'')||an;
+  return an;
 }
 // 一个名字的匹配键集合：原名 + 去掉扩展名/尾缀后的显示名。
 // annotations.json 里的名字带不带 .pdf 两种都有（手动改过名的没有后缀），只比原名会对不上。
@@ -6816,12 +6835,22 @@ function syncLibChrome(){
   pb.setAttribute('aria-label',playing?'暂停':'播放');
   pb.title=playing?'暂停':'播放';
   // 跟卡片一样只铺曲名：完整名字（带 _前缀[线][TTBB]）在 44px 高的条里太长了
-  $('libNowName').textContent=splitName(dispName(track.name)).title;
+  $('libNowName').textContent=trackTitle(track.name);
   // 三段都可能空（不在播放列表 / 只有一个模式 / 还没读到时长），拼完再收掉空段，
   // 否则会剩下「列表 3/3 · 」这种挂着一根分隔符的尾巴
+  // 播放的是哪一轨要看**实际在播的文件**（loadedAudioHash），不是 lastAudio——
+  // 播放列表可能指定了同一模式里的另一个音频，那时 lastAudio 还是旧值（:6432 才纠正过来）。
+  const curHash=loadedAudioHash||track.lastAudio||'';
+  const curAud=(track.audios||[]).find(a=>a.hash===curHash)||null;
   const bits=[];
   if(plOn&&PL.items.length)bits.push('列表 '+(plIdx+1)+'/'+PL.items.length);
-  if(Object.keys(MODES).length>1)bits.push(activeMode);
+  // 模式一直报（哪怕库只有「标准」一种）：音频名单独看不懂是哪个版本的，
+  // 「标准 · 钢琴」连起来才是一句完整的话。用户明确要求这里除了模式还要有音频名
+  if(activeMode)bits.push(activeMode);
+  // 模式之外还要报音频名：同一模式下常有好几轨（标准/现场/排练是模式，钢琴版/伴奏版是音频），
+  // 光看「标准」不知道在放哪一条。名字剪掉重复曲名后一般只剩「钢琴版」这种两三个字
+  const an=shortAudioName(track,curAud);
+  if(an&&an!==activeMode)bits.push(an);
   if(isFinite(aud.duration)&&aud.duration>0)bits.push(fmt(aud.duration));
   $('libNowMeta').textContent=bits.join(' · ');
   const hasPL=!!(plOn&&PL.items.length);
@@ -7320,10 +7349,8 @@ async function renderPL(box){                       // 渲染一份列表到指�
     // 音频版本名同样是文件名，也照曲名那套拆：去掉 ZS_ 前缀和 [线][伴奏] 这类方括号标记。
     // 再剪掉开头重复的曲名——「志愿军战歌_钢琴版」在这一行里前半截是废话（左边就写着），
     // 96px 的下拉根本放不下，剪完只剩「钢琴版（标准）」
-    const trTitle=tr?splitName(dispName(tr.name)).title:'';
     const opts=auds.length?auds.map(a=>{
-        let an=splitName(dispName(a.name)).title;
-        if(trTitle&&an.startsWith(trTitle))an=an.slice(trTitle.length).replace(/^[\s_\-·—]+/,'')||an;
+        const an=shortAudioName(tr,a);
         // 版本名里已经写着模式就不再补括号：「伴奏（伴奏）」白占一个字的位置
         const md=audioModeOf(a);
         return '<option value="'+esc(a.hash)+'"'+(a.hash===it.audioHash?' selected':'')+' title="'+esc(a.name)+'">'+
@@ -7332,7 +7359,7 @@ async function renderPL(box){                       // 渲染一份列表到指�
     // 名字用曲目库卡片同一套拆法，但只取曲名：ZS_ 前缀和 [线][SATB+NA+WO] 这些标记是文件名的成分，
     // 不是曲名。库里它们还占着第二行，这一行只有 52px 高、宽度要留给音频下拉和删除键，
     // 铺上去会把「斯卡布罗集市」挤成「斯卡布罗集…」。完整文件名仍在 title 属性里
-    const nmTxt=tr?esc(splitName(dispName(tr.name)).title):'（项目不在库里）';
+    const nmTxt=tr?esc(trackTitle(tr.name)):'（项目不在库里）';
     return '<div class="plRow'+(plOn&&i===plIdx?' cur':'')+'" data-row="'+i+'">'+
       '<span class="n">'+(i+1)+'</span>'+
       '<span class="nm"'+(tr?' title="'+esc(tr.name)+'"':'')+'>'+nmTxt+'</span>'+
