@@ -1,0 +1,65 @@
+{
+  "app": "sheetplayer-song",
+  "v": 1,
+  "baseRevision": null,
+  "item": {
+    "id": "p6e39f11a-ade5-42e1-9cd8-dcb399b607ce",
+    "name": "两地曲",
+    "aka": [],
+    "sheets": [
+      {
+        "id": "default",
+        "name": "两地曲[钢伴]",
+        "pdf": {
+          "hash": "a8254419f1d463f71bfcca3b08f1d31faa32ca03d562c3311d6f9510cc6de2b6",
+          "name": "两地曲[钢伴].pdf"
+        },
+        "pdfHistory": []
+      }
+    ],
+    "pdf": "a8254419f1d463f71bfcca3b08f1d31faa32ca03d562c3311d6f9510cc6de2b6",
+    "pdfHistory": [],
+    "data": {
+      "v": 7,
+      "M": [],
+      "modes": {
+        "标准": {
+          "E": [],
+          "BEATS": {},
+          "TEMPO": [
+            {
+              "m": 1,
+              "bpm": null
+            }
+          ],
+          "METER": [
+            {
+              "sig": [
+                4,
+                4
+              ],
+              "ranges": []
+            }
+          ],
+          "FORM": [],
+          "offset": 0
+        }
+      },
+      "activeMode": "标准",
+      "ts": 1796807323667,
+      "activeSheet": "default",
+      "sheets": {
+        "default": {
+          "id": "default",
+          "name": "两地曲[钢伴]",
+          "pdf": {
+            "hash": "a8254419f1d463f71bfcca3b08f1d31faa32ca03d562c3311d6f9510cc6de2b6",
+            "name": "两地曲[钢伴].pdf"
+          },
+          "pdfHistory": [],
+          "M": []
+        }
+      }
+    }
+  }
+}
