@@ -785,18 +785,27 @@ body.hidebar #reh{display:flex}
 /* 只按宽度切，不带 pointer:coarse：iPad 竖屏 834px 上两列每列 400px，
    五个按钮排得下，没有必要也把按钮收进 ⋯。只有真窄（≤700）才换成小卡 */
 @media (max-width:700px){
-  #libList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
-  /* stretch + margin-top:auto：同一行两张卡标题一行/两行不同高时，
-     ⋯ 和内容各行仍然对齐，不会一张高一张矮 */
-  .libCard{padding:8px 10px;gap:3px;position:relative;cursor:pointer;min-height:0}
+  /* grid-auto-rows:1fr = 整张网格所有行等高（auto 高度容器里 1fr 解析成最高那一行的
+     max-content），不是只让同一行两张卡齐——曲名一行/两行的卡、带谱面选择器的卡、
+     模式名超长的卡，从此全长一个样。这才是"统一标准化"，也是参差的根因：
+     之前靠 align-items:stretch 只能拉齐同一行，换一行又不一样 */
+  #libList{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px;align-items:stretch}
+  /* 小字全都露出来之后，卡片自身要收一点才不至于一屏只剩 4 首：内边距 8/10 → 5/8，
+     段间距 3 → 2。省下的都留给信息，不留给留白 */
+  .libCard{padding:5px 8px;gap:2px;position:relative;cursor:pointer;min-height:0}
   .libCard:active{background:var(--surface-2)}
   /* 右边留出 ⋯ 的位置（44 + 4），否则标题会钻到按钮底下 */
-  .libCard .nm{padding-right:48px;gap:2px}
-  .libCard .nm .t{font-size:15px;line-height:1.3;word-break:normal;
+  .libCard .nm{padding-right:44px;gap:1px}
+  .libCard .nm .t{font-size:14.5px;line-height:1.24;word-break:break-word;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .libCard .nm .tags{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .libCard .meta{font-size:10px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .libCard .updateTimes{display:none}
+  /* 小字不再用省略号截一半：一屏 4~6 首之后空间没原来那么紧，「音频 2 · 标准 137/现场 12」
+     这类信息截掉后半截反而看不出差别。改成折行显示，每段最多两行——
+     不设上限的话，一段 40 字的模式名会把整张网格的行高顶起来（grid-auto-rows:1fr
+     是"所有行等高"，最高的那张决定全部），一屏就从 8 首掉到 4 首。
+     两行是折中：常见的「标准 137 / 现场 12 / 排练 3」够放下，超长的才省略 */
+  .libCard .nm .tags,.libCard .meta,.libCard .updateTimes{
+    font-size:10px;line-height:1.28;white-space:normal;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   /* 统计行必须留着：8 个回归脚本靠 .libCard 里的「已标 N 小节」判断状态（见 pw_libgrid） */
   /* 操作行整块脱离文档流（本身零高），里面：
      · 「打开」摊成整张卡那么大、完全透明——它就是这个可点区域本身。
@@ -808,29 +817,46 @@ body.hidebar #reh{display:flex}
   .libCard .acts>.open{position:absolute;inset:0;opacity:0;z-index:1;
     width:100%;height:100%;margin:0;padding:0;border:0;font-size:0}
   .libCard .acts>button:not(.open){display:none}
-  /* ⋯ 的视觉只有一个字那么大：20px 圆角框 + 13px 的三个点，跟旁边 15px 的曲名等量级。
+  /* ⋯ 的视觉只有一个字那么大：20px 圆角框 + 15px 的三个点，跟 14.5px 的曲名等量级。
      按钮自己的盒子仍是 44×44 —— 触摸目标的下限是硬的（pw_touch_targets 逐面板量），
-     能缩的只有画出来的那一层。框画在 ::before 上、文字仍在按钮中心，两者同心 */
-  .libCard .dots{position:absolute;right:4px;top:4px;z-index:3;
-    display:flex;width:44px;height:44px;min-height:44px;padding:0;
-    align-items:center;justify-content:center;
+     能缩的只有画出来的那一层。框画在 ::before 上，两者同心。
+     盒子整体压在卡内（top:2px → 占 2..46）：44px 的盒子比 20px 的框大 24px，
+     一旦往上越出卡片上沿，就会伸进卡片之间那 8px 的缝、压到上一张卡
+     （实测 top:-11 时，点上一张卡底部 3px 会开出下面这张的菜单——命中归属被偷）。
+     原来 top:4 且框居中时框落在 9..31，压住「已标 N 小节…」那截小字——用户报的遮挡 */
+  .libCard .dots{position:absolute;right:4px;top:2px;z-index:3;
+    display:flex;width:44px;height:44px;min-height:44px;padding:3px 0 0;
+    align-items:flex-start;justify-content:center;
     background:transparent;border:0;border-radius:0;
-    font-size:15px;line-height:1;color:var(--text)}
+    font-size:15px;line-height:15px;color:var(--text)}
   /* z-index:-1 是必须的：绝对定位的 ::before 会盖在按钮自己的文字上面
      （定位元素画在行内内容之后），不挪到下面，「⋯」三个点就被这层底框整个埋掉 */
-  /* 居中用 inset:0 + margin:auto，不用 left/top:50% + translate：pw_touch_targets 的
-     __hit() 会按 ::before 的 left/top/width 把命中区往外扩，百分比那套会让它算错边。
-     inset 全 0 时算出来还是 44×44 的盒子本身 */
-  .libCard .dots::before{content:'';position:absolute;inset:0;margin:auto;width:22px;height:22px;
-    background:var(--surface-2);z-index:-1;border:1px solid var(--border);border-radius:7px}
+  /* 横向居中、纵向贴顶（top:0）：框于是落在卡片内 y=3..25 —— 正是第一行曲名
+     （6..24）那一段，底边 25 与小字起始的 25 只相接不相交。居中会把框推到 11..33，
+     又压住下面那行小字。三个点靠按钮的 padding-top:3px + line-height:15px 对到框心。
+     pw_touch_targets 的 __hit() 按 left/right 算横向、按 top+height 算纵向，
+     这两种写法它都算得对；不能用的只有 left/top:50% + translate 那套
+     （百分比会让它把命中区算偏） */
+  .libCard .dots::before{content:'';position:absolute;top:0;left:0;right:0;margin:0 auto;
+    width:20px;height:20px;background:var(--surface-2);z-index:-1;
+    border:1px solid var(--border);border-radius:7px}
   /* 全局 button:active 是整体降透明度，这里换成压深底框——那个小框淡下去更像"没点中" */
   .libCard .dots:active{opacity:1}
   .libCard .dots:active::before{background:var(--border)}
   .libCard .libShare{display:none}
   /* 谱面下拉要压在透明热区上面：热区是 position:absolute;z-index:1，
      不抬这一层的话「切谱面」那个下拉会被它整块盖住，点不动（只剩视觉） */
-  .libCard .libSheet{position:relative;z-index:2;margin-top:2px}
-  .libCard .libSheet select{min-height:36px;font-size:12px}
+  /* 谱面选择器在窄屏不再单独占一整行（36px 高，比它上面所有小字加起来还高，
+     于是有第二份谱面的卡片永远比同排高一截）。改成一行小胶囊：「谱面 ▾」，
+     高 20px，跟在小字底下——多一份谱面只多 11px，不再破坏整齐 */
+  .libCard .libSheet{position:relative;z-index:2;margin-top:0;align-self:flex-start;
+    display:inline-flex;align-items:center;gap:4px;font-size:10px;line-height:1;max-width:100%}
+  .libCard .libSheet select{flex:0 1 auto;min-height:0;height:20px;max-width:118px;
+    padding:0 2px;font-size:10px;border-radius:4px}
+  /* 胶囊只有 20px 高，手指按下去偏小。加一层透明 ::after 把可点范围上下各撑 6px
+     （32px 高）——它不改布局，所以卡片高度不受影响；点它等于点 label，
+     浏览器照样把 select 弹开。左右不扩：两个胶囊会贴到同排另一张卡上 */
+  .libCard .libSheet::after{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px}
   /* 库头一行：标题可收缩，按钮不缩。320px 下四件套（曲目库 / 新建 / 管理 / 回到谱面）
      本来排不下，标题让位比把按钮压成两行好——按钮的 44px 下限是硬的，
      而标题只是一个提示（这本来就是曲目库这一屏） */
@@ -5646,7 +5672,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v92';
+const BUILD='v93';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');

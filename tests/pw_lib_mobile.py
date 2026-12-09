@@ -60,7 +60,39 @@ async def main():
                   w:Math.round(c.getBoundingClientRect().width),
                   h:Math.round(c.getBoundingClientRect().height)}}""")
         print(ok(lay["cols"]==2), f"390px 两列（卡片 {lay['w']}px 宽）")
-        print(ok(lay["h"]<=110), f"卡片压到 {lay['h']}px（旧版 232px，一屏 2.8 首）")
+        print(ok(lay["h"]<=125), f"卡片压到 {lay['h']}px（旧版 232px，一屏 2.8 首）")
+
+        # 小字全都露出来：时间戳行原来窄屏是 display:none，统计行被省略号截一半。
+        # 现在两行折完就停（line-clamp:2），高度由 grid-auto-rows 统一，不再各长各样
+        small=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
+          const g=s=>{const e=c.querySelector(s);if(!e)return null;
+            const cs=getComputedStyle(e);
+            return {disp:cs.display,h:Math.round(e.getBoundingClientRect().height),
+                    cut:e.scrollHeight>e.clientHeight+2}};
+          return {meta:g('.meta'),upd:g('.updateTimes'),tags:g('.nm .tags')}}""")
+        print(ok(small["upd"] and small["upd"]["disp"]!="none" and small["upd"]["h"]>0),
+              f"时间戳行在窄屏也露出来（原来 display:none）: {small['upd']}")
+        print(ok(not small["meta"]["cut"] and not (small["upd"] or {}).get("cut")),
+              f"统计行与时间戳行都没被裁掉一半: 统计{small['meta']} 时间{small['upd']}")
+
+        # ⋯ 画出来的框必须整个待在第一行曲名里：落到第二行就会盖住
+        #「已标 N 小节 …」那行小字（用户报的就是这个遮挡）
+        box=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
+          const d=c.querySelector('.dots'),r=c.getBoundingClientRect();
+          const b=d.getBoundingClientRect(),pb=getComputedStyle(d,'::before');
+          const fh=parseFloat(pb.height)+2*parseFloat(pb.borderTopWidth);
+          const ft=b.top-r.top,fb=ft+fh;
+          const t=c.querySelector('.nm .t').getBoundingClientRect();
+          const m=c.querySelector('.meta').getBoundingClientRect();
+          return {ft:Math.round(ft),fb:Math.round(fb),
+                  titleTop:Math.round(t.top-r.top),metaTop:Math.round(m.top-r.top)}}""")
+        print(ok(box["fb"]<=box["metaTop"]),
+              f"⋯ 的框没压到统计行（框 {box['ft']}..{box['fb']}，统计行从 {box['metaTop']} 开始）")
+        # 框只有 22px、第一行曲名 18px，二者差 2px，不可能整块塞进行盒里；
+        # 判据取「框的中心落在第一行曲名里」——那才是"跟曲名同排"的意思
+        print(ok(abs((box["ft"]+box["fb"])/2-(box["titleTop"]+9))<=9),
+              f"⋯ 的框与第一行曲名同排（框 {box['ft']}..{box['fb']} 中心 {(box['ft']+box['fb'])/2:.1f}，"
+              f"标题行 {box['titleTop']}..{box['titleTop']+18}）")
 
         # 五个动作一个没少，但只露一个 ⋯；「打开」摊成整张卡的透明热区
         # 覆盖判定给 2px 容差：卡片有 1px 边框，absolute inset:0 盖的是卡片自己的盒子
@@ -68,7 +100,7 @@ async def main():
           const bs=[...c.querySelectorAll('.acts button')];
           const o=c.querySelector('.open'),o2=o.getBoundingClientRect(),cr=c.getBoundingClientRect();
           const d=c.querySelector('.dots'),dr=d.getBoundingClientRect();
-          const dv=getComputedStyle(d,'::before');
+          const dv=getComputedStyle(d,'::before'); // 画出来的框，不是 44×44 的命中盒
           return {n:bs.length,
                   hidden:bs.filter(x=>getComputedStyle(x).display==='none').map(x=>x.className),
                   openOpacity:getComputedStyle(o).opacity,
@@ -239,6 +271,23 @@ async def main():
           hideModal('choiceDialog');return r}""")
         print(ok("✓ ZS_在水一方_钢琴版.mp3" in aud),
               f"音频名保持原样（不是曲名那套约定，不该跟着剪）: {aud}")
+
+        # --- 7. 卡片高度统一 ---
+        # 原来参差来自两处：有第二份谱面的卡多一行 36px 的谱面选择器；曲名一行的卡比
+        # 两行的矮 19px。用户要的是"统一标准化"，所以谱面选择器收成 20px 小胶囊，
+        # 行高交给 #libList 的 grid-auto-rows:1fr（整张网格所有行等高，不只是同一行）
+        await pg.evaluate("()=>{showLib(true);hideModal('choiceDialog')}")
+        await pg.set_viewport_size({"width":390,"height":844}); await pg.wait_for_timeout(500)
+        uni=await pg.evaluate("""()=>{const cs=[...document.querySelectorAll('.libCard')];
+          const hs=cs.map(c=>Math.round(c.getBoundingClientRect().height));
+          const sh=[...document.querySelectorAll('.libCard .libSheet')];
+          return {n:cs.length,hs:hs,uniq:[...new Set(hs)],
+                  sheets:sh.map(x=>Math.round(x.getBoundingClientRect().height)),
+                  rows:getComputedStyle($('libList')).gridAutoRows}}""")
+        print(ok(len(uni["uniq"])==1),
+              f"{uni['n']} 张卡高度全部相同: {uni['hs']}（grid-auto-rows={uni['rows']}）")
+        print(ok(not uni["sheets"] or all(h<=24 for h in uni["sheets"])),
+              f"谱面选择器收成一行小胶囊、不再单独占一行: {uni['sheets']}")
 
         print("\npage errors:",errs or "(none)")
         await b.close()
