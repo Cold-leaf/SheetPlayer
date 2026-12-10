@@ -19,9 +19,18 @@ async def main():
   async with pg.expect_file_chooser(): await pg.get_by_role('button',name='＋ 添加音频…',exact=True).click()
   await pg.click('#pickTrack');await pg.get_by_role('button',name='＋ 从 ownCloud 导入谱子…',exact=True).wait_for(state='visible')
   await pg.click('#choiceClose')
+  # v97：窄屏放不下时 syncPlaySlot() 会把音频/模式这些搬进菜单的「播放」分区。
+  # 判据因此要看「在哪儿就按哪儿量」：留在行里的必须 ≤160 宽、≥44 高；
+  # 搬进菜单的，先开菜单再量同一条——不能拿 display:none 下的 0×0 当尺寸
   for w in [320,390,700,1440]:
-   await pg.set_viewport_size({'width':w,'height':900})
-   assert await pg.evaluate("['pickTrack','pickAudio','pickMode'].every(id=>$(id).getBoundingClientRect().width<=160&&$(id).getBoundingClientRect().height>=44)")
+   await pg.set_viewport_size({'width':w,'height':900}); await pg.wait_for_timeout(250)
+   await pg.evaluate("$('menu').style.display='block'"); await pg.wait_for_timeout(200)
+   bad=await pg.evaluate("""()=>['pickTrack','pickAudio','pickMode'].map(id=>{
+       const e=$(id),r=e.getBoundingClientRect();
+       return {id,w:Math.round(r.width),h:Math.round(r.height),inMenu:!!e.closest('#menu')}})
+       .filter(o=>!(o.w<=160&&o.h>=44))""")
+   assert not bad, (w,bad)
+   await pg.evaluate("$('menu').style.display='none'")
   await pg.screenshot(path='/tmp/sheetplayer-choices.png')
   assert not errors,errors
   print('PASS mode selection/checkmark, long names, Escape, file chooser, import entries, four viewport widths')

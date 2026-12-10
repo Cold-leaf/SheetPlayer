@@ -241,7 +241,7 @@ body.perf .editOnly{display:none}
 #menu .msec{color:var(--info);font-size:12px;font-weight:600;margin:10px 0 4px;border-top:1px solid var(--border);padding-top:10px}
 /* 只对 #menu 的**直接**首个子元素免掉上方分隔线。编辑分区现在包在 .editOnly 里，
    用后代选择器的话每个分区里的第一个 .msec 也会被误判成 first-child、丢掉自己的分隔线 */
-#menu > .msec:first-child{margin-top:0;border-top:0;padding-top:0}
+#menu > .msec:first-child,#menu > .editOnly:first-child > .msec:first-child{margin-top:0;border-top:0;padding-top:0}
 #menu label{display:flex;gap:6px;align-items:center;margin:4px 0;white-space:nowrap;cursor:pointer}
 /* 窄屏：菜单从右边收缩 + min-width:240px + label 又 nowrap → 长行会往左伸出屏幕。
    必须排在上面两条之后（同特异性靠源码顺序取胜），否则 min-width 和 white-space 都会被压回去 */
@@ -255,6 +255,10 @@ body.perf .editOnly{display:none}
    margin:3px 5px 3px 0;display:inline-block}     /* 文件选择的 label 也做成按钮样子，跟导出本曲标注一致 */
 /* 带上 type=text：新建/重命名模式那两个输入框原来没样式，暗色主题里露出白色系统外观 */
 #menu input[type=number],#menu input[type=text]{width:58px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px}
+/* 菜单里的下拉（速度 / 音频 / 谱面 / 模式——手机上是 #playExtra 搬过来的）。
+   原来菜单里一个 select 都没有，所以没有基础外观；不补这条会露出系统白色控件 */
+#menu select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px;max-width:52vw}
+#menu .choiceButton{max-width:100%}
 /* safe center：一行宽得装不下时退回 start（跟随翻页要的是"整页贴左"，居中会让第一页
    滚不到）；只有一行比视口还窄时才居中——单页谱子横向铺开就是这种几何 */
 #pages.horiz{display:flex;flex-direction:row;align-items:flex-start;width:max-content;
@@ -361,7 +365,7 @@ body.perf .editOnly{display:none}
 #panel input{width:78px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px}
 #panel .ip{color:var(--accent)}
 
-#help{position:fixed;inset:0;background:var(--scrim);display:none;z-index:20;
+#help{position:fixed;inset:0;background:var(--scrim);display:none;z-index:46;
     align-items:center;justify-content:center}
 /* 这个浮层原来只有 max-width、没有 max-height 也没有 overflow，而 body{overflow:hidden}
    —— 屏幕一矮内容就够不着，全文件唯一一个不自我约束的浮层。
@@ -395,9 +399,9 @@ body.perf .editOnly{display:none}
   #helpKeys{order:4}
 }
 
-/* 安装到主屏幕：菜单里的入口 + 一张按浏览器分列的说明卡。
+/* 安装到主屏幕：曲库「管理 → 应用」里的入口 + 一张按浏览器分列的说明卡。
    已经装成 PWA（display-mode:standalone）就不显示入口——见 syncInstall() */
-#instPop{position:fixed;inset:0;background:var(--scrim);display:none;z-index:22;
+#instPop{position:fixed;inset:0;background:var(--scrim);display:none;z-index:46;
     align-items:center;justify-content:center}
 #instPop>div{background:var(--bg-soft);color:var(--text);padding:18px 22px;border-radius:10px;
     width:520px;max-width:92vw;max-height:88dvh;overflow:auto;line-height:1.75;box-sizing:border-box}
@@ -982,6 +986,18 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 #currentTrackName:empty{display:none}
 #bar #rowPlay>#bPlay{width:44px;height:44px;min-width:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
 #bar .choiceButton{min-height:44px;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+/* 放音参数那一坨：在演奏行里不占自己的盒子（display:contents），子元素直接当 flex 项，
+   桌面版式跟拆块之前一模一样；手机整块搬进菜单时由 #playSlot 接手排布 */
+#playExtra{display:contents}
+#playSlot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* 搬进来的选择类按钮沿用行里的手感：44px 高、最宽 160（#bar .choiceButton 那条管不到 #menu） */
+#playSlot .choiceButton{min-height:44px;max-width:160px}
+#playSlot:empty{display:none}
+#playSlot .sep{display:none}
+/* 段落 chips 在菜单里要能折行铺开：行里那条 nowrap 是给横滑容器用的，菜单是竖着长的 */
+#playSlot #chips{flex-wrap:wrap}
+#playSlot #chipWrap{flex:1 1 100%;min-width:0;flex-wrap:wrap}
+#playSlot label{white-space:nowrap}
 #choiceDialog{position:fixed;inset:0;z-index:60;background:var(--scrim);display:none;align-items:center;justify-content:center}
 #choiceDialog>div{box-sizing:border-box;width:480px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;background:var(--bg-soft);color:var(--text);border-radius:12px}
 #choiceHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -992,7 +1008,17 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 #choiceItems .audioChoiceRow>button:last-child{flex-shrink:0;color:var(--danger)}
 #choiceDialog button{min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;white-space:normal;overflow-wrap:anywhere;text-align:left}
 #choiceItems button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-@media(max-width:700px){#currentTrackName{max-width:120px}#bar .choiceButton{max-width:130px}}
+@media(max-width:700px),(pointer:coarse){
+  /* 手机上一条横条要装下：播放键 / 曲目 / 模式 / 时间 / 菜单 / 收起键。
+     总时长在窄屏让掉——收起工具栏时排练胶囊上有完整的「当前 / 总长」，
+     而展开工具栏时更该省的是横向空间 */
+  #tDur{display:none}
+  /* 一条横条要装下 播放键 / 曲目 / 模式 / 时间 / 菜单 / 收起键：
+     · 曲名长短不一，允许缩（缩不下就省略号，别把整条顶宽）
+     · 内边距从 12px 收到 8px——高度仍是 44，只省宽度 */
+  #bar .choiceButton{max-width:130px;flex:0 1 auto;min-width:56px;padding-left:8px;padding-right:8px}
+  #bar #rowPlay .rowScroll{gap:4px}
+}
 </style>
 <script>
 /* 主题必须在 body 渲染前落到 <html> 上，否则白天主题会先闪一帧深色（首屏就是一整块黑）。
@@ -1011,7 +1037,8 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 <div id="bar">
  <!-- ============ 第 1 行：演奏行 ============
       演奏态（body.perf）下工具栏只剩这一行，见 setPerf()。能留在这一行的判据是
-      「放音时需要、且不写数据」：选曲、选音频版本、走带、速度、跟随、段落跳段、A–B 循环。
+      「放音时需要、且不写数据」：选曲、走带。手机上连放音参数（模式/音频版本/速度/跟随/
+      拍点/段落/A–B 循环）都放不下，整块 #playExtra 搬进菜单的「播放」分区（syncPlaySlot）。
       编辑才用得上的东西一律去第 2 行——不是收纳洁癖，是为了让「锁上就真的没有编辑入口」
       在结构上成立，而不是靠逐个 display:none 去补（那种做法漏一个就是数据被改） -->
  <div class="row" id="rowPlay">
@@ -1023,26 +1050,17 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <input type="file" id="fAud" hidden accept="audio/*">
   <span id="currentTrackName" title=""></span>
   <button id="pickTrack" class="choiceButton" aria-haspopup="dialog">曲目 ▾</button><select id="trackSel" hidden></select>
+  <span id="modeAnchor" hidden></span>
+  <span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span>
+  <!-- ===== 放音参数（音频版本 / 速度 / 跟随 / 拍点 / 段落）。
+        手机上一次放不下这么多，整块会被 syncPlaySlot() 搬进菜单的「播放」分区；
+        桌面上它原样留在行里。搬的是**同一个节点**，不是复制一份——复制就得写一套同步，
+        迟早有一处忘了同步（主题按钮那份复制品就是这么来的，v97 才收掉）。
+        display:contents 让它在行里不占盒子：子元素直接当 flex 项，桌面版式跟搬家前一致 -->
+  <span id="playAnchor" hidden></span>
+  <span id="playExtra">
   <span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog">谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span>
   <span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog">音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span>
-  <span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span>
-  <!-- 原生控件整个收掉，只留自制精简条：播放键 + 时间。点小节/频谱走带是粗定位，
-       精细定位在排练胶囊那条进度条上（触屏没有 ←/→）；音量 iPad 有实体键、桌面用系统音量，不再重复 -->
-  <audio id="aud" style="display:none"></audio>
-  <span id="transport">
-   <button id="bPlay" class="primary" aria-label="播放" aria-pressed="false" title="播放/暂停">
-    <svg id="icPlay" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-    <svg id="icPause" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-   </button>
-   <span id="tTxt">0:00 / 0:00</span>
-  </span>
-  <span id="plBox" style="display:none">
-   <button id="plPrev" title="上一首">⏮</button>
-   <button id="plNow" title="显示/管理播放列表"></button>
-   <button id="plNext" title="下一首">⏭</button>
-   <button id="plStop" title="退出播放列表">✕</button>
-  </span>
-  <span class="sep"></span>
   <label>速度<select id="rate">
     <option>0.1</option><option>0.2</option><option>0.3</option><option>0.4</option>
     <option>0.5</option><option>0.6</option><option>0.7</option><option>0.8</option>
@@ -1053,11 +1071,29 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <span class="sep"></span>
   <label id="lblBeats"><input type="checkbox" id="chkBeats">拍点</label>
   <span id="chipWrap"><span style="color:var(--text-dim);flex:none">段落</span><span id="chips"></span></span>
-  <!-- A–B 循环：行内只留「开关 + 设置入口」两个按钮，起点/终点/清除/区间文字收进 #loopPop。
-       原来五件套直接铺在行上，是压成一行最大的障碍；而那四件套是「设一次、之后只用开关」的操作 -->
+  <!-- A–B 循环：开关 + 设置入口两个按钮，起点/终点/清除/区间文字收进 #loopPop。
+       它跟速度/跟随一样是「设一次、之后只用开关」，所以跟着 #playExtra 走——
+       手机上进菜单的「播放」分区，桌面留在行上 -->
   <span id="loopBox">
    <button id="bLoop" title="开/关 A–B 练习循环">循环</button>
    <button id="bLoopMore" title="设置循环区间：起点 / 终点 / 清除">▾</button>
+  </span>
+  </span>
+  <!-- 原生控件整个收掉，只留自制精简条：播放键 + 时间。点小节/频谱走带是粗定位，
+       精细定位在排练胶囊那条进度条上（触屏没有 ←/→）；音量 iPad 有实体键、桌面用系统音量，不再重复 -->
+  <audio id="aud" style="display:none"></audio>
+  <span id="transport">
+   <button id="bPlay" class="primary" aria-label="播放" aria-pressed="false" title="播放/暂停">
+    <svg id="icPlay" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    <svg id="icPause" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+   </button>
+   <span id="tTxt"><span id="tCur">0:00</span><span id="tDur"> / 0:00</span></span>
+  </span>
+  <span id="plBox" style="display:none">
+   <button id="plPrev" title="上一首">⏮</button>
+   <button id="plNow" title="显示/管理播放列表"></button>
+   <button id="plNext" title="下一首">⏭</button>
+   <button id="plStop" title="退出播放列表">✕</button>
   </span>
   </div>
   <!-- sysBox：演奏·编辑 锁 + 菜单入口。在 .rowScroll 之外，所以行内容怎么滑它都在。
@@ -1133,29 +1169,10 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
  </div>
 </div>
 <div id="menu" style="display:none">
- <!-- 帮助 / 安装放最上面：菜单在手机上内容高 ~1190px、可视只有 ~660px，
-      放最后那栏等于要滚半屏才看得到——而这俩恰恰是手机上最该先看到的 -->
- <div class="msec">应用</div>
- <button id="bHelp">? 快捷键</button>
- <button id="bInstall" title="装成 PWA：独立图标、全屏、离线可用"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5"/></svg> 安装到主屏幕</button>
- <!-- 构建号 + 强制刷新：浏览器/Service Worker 缓存没刷掉时，页面和仓库对不上。
-      这一行既让人一眼看出手上跑的是哪一版，点一下还能把缓存清掉重新拉
-      （跟 sw.js 的 VER 一起 bump） -->
- <div id="buildTag" role="button" tabindex="0"
-      title="点一下：清掉离线缓存并强制重新加载。手机上更新不到新版本时用它"
-      style="color:var(--info);font-size:12px;margin-top:2px;cursor:pointer;text-decoration:underline"></div>
- <!-- 新版本就绪：页面现在是缓存优先启动，所以「页面旧、缓存新」会先跑一会儿旧页面。
-      Service Worker 换上新缓存后发消息过来，这里给一个明确的刷新入口。
-      只重新加载（带 ?_fresh= 绕过缓存），**不**清缓存——新页面已经在缓存里，
-      清掉它断网时就真没得用了 -->
- <div id="updTag" role="button" tabindex="0" style="display:none;color:var(--accent);font-size:12px;margin-top:2px;cursor:pointer;text-decoration:underline"></div>
- <!-- 主题：夜晚是原来那套深色（默认），白天是新加的白底。
-      入口放在菜单「应用」组，跟安装/构建号同组——它们都是整页层面的事，与打开哪首曲子无关。
-      曲库管理面板那边也有一份（#libTheme），手机上进曲库就能直接切，不用先展开工具栏 -->
- <div class="mrow" id="themeRow">
-  <label for="bTheme">主题</label>
-  <button id="bTheme" title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button>
- </div>
+ <!-- 手机上演奏行放不下这些放音参数，syncPlaySlot() 会把 #playExtra 整块搬到这里；
+      桌面上 #playExtra 留在行里，这一节整块收起。搬的是同一个节点，不是复制品 -->
+ <div class="msec" id="playSecHd" style="display:none">播放</div>
+ <div id="playSlot"></div>
  <!-- 原来在工具栏第一行，跟「曲目 / 工具」挤在一起。收进菜单——项目模型下
       日常是「打开已有项目」，随手导一份新谱子是少数时候才做的事。
       按文件名认领/新建的逻辑不变（见 importPdf 的认领链） -->
@@ -1346,11 +1363,11 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    <div class="libManageGroup"><span class="libSectionLabel">云端曲库</span><button id="libDav" title="从 ownCloud（WebDAV）浏览并下载谱子/音频，只读"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> ownCloud</button><button id="bSync" title="获取共享曲库的逐曲更新；本机修改会保留，同曲目双方修改时提示冲突">从 GitHub 同步</button></div>
    <div class="libManageGroup"><span class="libSectionLabel">标注备份</span><button id="libConflictBackup">导出冲突备份</button><button id="libExpAll" title="导出 annotations.zip，每首曲目一个 JSON，解压后可上传仓库">导出全部标注</button><label class="libBtn" role="button" tabindex="0" title="导入 annotations ZIP、整仓库 ZIP 或旧版 JSON，预览后合并">导入全部标注<input type="file" id="libImpAll" hidden accept=".zip,.json,application/zip,application/json"></label></div>
    <div class="libManageGroup"><span class="libSectionLabel">本机存储</span><button id="libGcHist" title="把换谱时留下的历史谱子文件删掉（只删文件，不删项目）。删完就换不回更早的谱子了">清理历史谱子</button><span id="libInfo"></span></div>
-   <!-- 版本号 + 强制刷新原来只在曲目菜单里，可它讲的是「整个页面」的事，跟当前打开的是哪首曲子无关。
-        手机上更新不到新版本时正要找的就是它，而找的时候往往还没打开任何曲子。
-        这里复制一份，跟菜单里那行共用同一个 BUILD 和 forceReload -->
-   <div class="libManageGroup"><span class="libSectionLabel">外观</span><button id="libTheme" title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button><span class="libVer">换主题不影响谱面本身的白纸</span></div>
-   <div class="libManageGroup"><span class="libSectionLabel">应用版本</span><span id="libBuild" class="libVer"></span><button id="libReload" title="点一下：清掉离线缓存并强制重新加载。手机上更新不到新版本时用它">清缓存并刷新</button><span id="libUpd" role="button" tabindex="0" style="display:none" class="libUpd"></span></div>
+   <!-- 应用：帮助 / 安装 / 主题 / 构建号 / 新版本提示。
+        这几件讲的都是「整个页面」的事，跟打开的是哪首曲子无关，所以不放进曲目菜单——
+        那边是「这一首」的编辑与统计。手机上没打开曲子时（最常见）也能直接够到。
+        #buildTag 点一下就是清缓存强制重载（forceReload），不再单独放一个刷新按钮 -->
+   <div class="libManageGroup"><span class="libSectionLabel">应用</span><button id="bHelp">? 快捷键</button><button id="bInstall" title="装成 PWA：独立图标、全屏、离线可用"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5"/></svg> 安装到主屏幕</button><button id="libTheme" title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button><button id="buildTag" title="点一下：清掉离线缓存并强制重新加载。手机上更新不到新版本时用它"></button><span id="libUpd" role="button" tabindex="0" style="display:none" class="libUpd"></span></div>
   </div>
   <div id="libTools">
    <input id="libQ" type="search" placeholder="搜曲名 / 别名" autocomplete="off" aria-label="搜曲名或别名">
@@ -1700,16 +1717,26 @@ async function syncTrackSel(){
   };
 }
 // 选项和切换逻辑仍由原 select 管理；按钮只负责展示，避免同步/导入出现两套状态。
+// 「一条横条装不下」的那一档：跟版式媒体查询一字不差（窄屏窗口或触屏）。
+// 曲名挪进按钮、时间只留当前、放音参数进菜单，都用它一个判据
+const narrowBarQuery=matchMedia('(max-width:700px), (pointer:coarse)');
+narrowBarQuery.addEventListener('change',()=>syncChoiceButtons());
 function syncChoiceButtons(){
   const name=track?.name||pdfName||'';
   // 工具栏这一格也只有 180px，完整名字铺上去只剩「XH_雪花的快…」。同一个 trackTitle 拆法，
   // 完整名字留在 title 里（都属「曲目界面」上铺曲名的地方，和胶囊/底条保持一致）
   $('currentTrackName').textContent=name?trackTitle(name):'';$('currentTrackName').title=name;
-  $('pickMode').textContent='模式·'+activeMode+' ▾';$('pickMode').title=activeMode;
+  // 窄屏（手机/触屏）省字：「模式·标准」→「标准」，「曲目 ▾」→ 曲名 ▾。
+  // 曲名本来就写在按钮上，那个 180px 的 #currentTrackName 只在桌面出现（那里地方够）
+  const narrow=narrowBarQuery.matches;
+  $('pickMode').textContent=(narrow?activeMode:'模式·'+activeMode)+' ▾';$('pickMode').title=activeMode;
+  $('pickTrack').textContent=(narrow&&name?trackTitle(name):'曲目')+' ▾';$('pickTrack').title=name||'';
+  $('currentTrackName').style.display=narrow?'none':'';
   $('pickSheet').disabled=$('sheetSel').disabled;
   const selected=$('audSel').selectedOptions[0];
   $('pickAudio').textContent='音频'+(selected?.textContent.includes('不在本机')?'·本机缺失':
     !selected?.value||selected.value.startsWith('__')?'·未添加':'')+' ▾';
+  if(typeof schedulePlaySlot==='function')schedulePlaySlot();
 }
 // 弹层里那一长串名字只留曲名：库里 12 首有 10 首叫「XX_曲名[线][SATB+T+Pn]标注」，
 // 整串铺在按钮上，曲名只占中间一小截，得先跳过前缀和方括号才找得到歌。跟曲目卡片同一套拆法。
@@ -2796,7 +2823,7 @@ wrap.addEventListener('touchcancel',pinchEnd);
 
 /* 工具栏收起 / 展开 */
 function setBarHidden(v){document.body.classList.toggle('hidebar',v);
-  $('barShow').style.display=v?'block':'none';syncBarH()}
+  $('barShow').style.display=v?'block':'none';syncBarH();if(typeof schedulePlaySlot==='function')schedulePlaySlot()}
 $('bBar').onclick=()=>setBarHidden(true);
 $('barShow').onclick=()=>setBarHidden(false);
 
@@ -2817,7 +2844,8 @@ function setPerf(v){
   if(v)closeLoopPop();
   if(v){$('beatPanel').hidden=true;beatSelection=null}
   syncModeSel();                                 // 「＋ 新建模式…」跟着演奏/编辑显隐
-  syncBarH();                                    // 行数变了，--barH 要跟上（菜单/弹层都钉在它下面）
+  syncBarH();
+  if(typeof schedulePlaySlot==='function')schedulePlaySlot();                                    // 行数变了，--barH 要跟上（菜单/弹层都钉在它下面）
 }
 $('bPerf').onclick=()=>setPerf(!document.body.classList.contains('perf'));
 
@@ -2852,7 +2880,8 @@ function syncReh(){
   syncLibChrome();          // 曲库界面下那条「正在播放」条也在同一批状态变化里刷新
 }
 function syncSeek(){                             // 只更新时间显示（进度条已删）
-  $('tTxt').textContent=fmt(aud.currentTime)+' / '+fmt(isFinite(aud.duration)?aud.duration:0);
+  $('tCur').textContent=fmt(aud.currentTime);
+  $('tDur').textContent=' / '+fmt(isFinite(aud.duration)?aud.duration:0);
 }
 $('rehPlay').onclick=()=>{if(aud.src)aud.paused?aud.play():aud.pause()};
 $('rehPrev').onclick=()=>{if(plOn)plPlay(plIdx-1,!aud.paused)};
@@ -4191,6 +4220,7 @@ function drawChips(){
     msg(runLabel(k)+' 小节 '+r.m0+'–'+r.m1);
   });
   lastRun=-2;markChip();
+  if(typeof schedulePlaySlot==='function')schedulePlaySlot();
 }
 function markChip(){
   const k=runAt(aud.currentTime);
@@ -5695,11 +5725,11 @@ function toggleHelp(v){
   if(on)showModal('help');else hideModal('help');
   if(on){const d=$('help').firstElementChild;if(d)d.scrollTop=0}   // 每次从顶部开始看
 }
-// 跟 bInstall 一个惯例：开面板之前先收菜单。#help 的 z-index(20) 比 #menu(25) 低，
-// 不收就被菜单盖住；而收起工具栏（触屏的默认态）之后菜单抽屉的 max-height 从
-// 100dvh-164-22 变成 100dvh-22，能一下长高 160 多像素，在 iPad 上直接盖掉整个帮助面板——
-// 「? 快捷键」点了像没反应，点关闭键也点不到（命中被菜单截走）
-$('bHelp').onclick=()=>{$('menu').style.display='none';toggleHelp()};
+// 入口在曲目库「管理 → 应用」里（v97 从曲目菜单并过来的），打开面板时**不收起**曲库管理面板：
+// #help 的 z-index(46) 比 #lib(40) 高，压得住；关掉弹层就回到原处，焦点也回得到刚点的那个键。
+// 老版本是从菜单里打开的，那时必须先把菜单收掉——#help(20) 比 #menu(25) 低，不收就被盖住，
+// 而收起工具栏（触屏默认态）后菜单抽屉会长高 160 多像素，在 iPad 上直接盖掉整个帮助面板
+$('bHelp').onclick=()=>toggleHelp();
 $('help').onclick=e=>{if(e.target===$('help'))toggleHelp(false)};
 $('helpClose').onclick=()=>toggleHelp(false);
 
@@ -5734,21 +5764,20 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
      · 只 reload 不够——导航现在是缓存优先，刷新还是把缓存里那份旧页面还给你
      · 不注销 SW 不够——不注销就拿不回缓存的控制权
      · 不带新 URL 不够——HTTP 缓存（GitHub Pages 是 max-age=600）也可能截住
-   日常更新走菜单里那行「新版本已就绪」（#updTag）：它只带 ?_fresh= 重新加载，
+   日常更新走曲目库管理面板里那行「新版本已就绪」（#libUpd）：它只带 ?_fresh= 重新加载，
    不删缓存——新页面 Service Worker 已经换好了，清缓存反而把离线能力一起清掉 */
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v96';
-// 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
-// 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
+const BUILD='v97';
+// 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
+// 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
 $('buildTag').textContent=BUILD_TEXT+' · ↻ 点此刷新';
-$('libBuild').textContent=BUILD_TEXT;
 
 /* ---------- 主题：夜晚（深色，原配色）/ 白天（白底） ---------- */
 // 真正的「在首屏之前生效」由 <head> 里那一小段做掉了；这里只管切换按钮和后续同步。
-// 两处按钮（菜单里 #bTheme、曲库管理面板里 #libTheme）共用同一个 setTheme，显示当前主题，
+// 曲库管理面板里的 #libTheme 是主题的唯一入口（原来菜单里还有一个 #bTheme，v97 合并过来了），显示当前主题，
 // 而不是「点了会变成什么」——跟工具栏「编辑/演奏」键同一套说法
 const THEME_KEY='player:ui:theme';
 function curTheme(){return document.documentElement.dataset.theme==='light'?'light':'dark'}
@@ -5759,15 +5788,15 @@ function setTheme(t,save){
   const meta=document.querySelector('meta[name=theme-color]');
   if(meta)meta.setAttribute('content',v==='light'?'#f7f8fa':'#161616');
   const txt=v==='light'?'☀ 白天':'🌙 夜晚';
-  for(const id of ['bTheme','libTheme']){const b=$(id);if(b)b.textContent=txt}
+  const tb=$('libTheme');if(tb)tb.textContent=txt;
   // 频谱画布读的是缓存过的 CSS 变量，换主题后要让它重新读一次
   if(typeof canvasColorFlush==='function'){canvasColorFlush();if(typeof SPEC!=='undefined'&&SPEC)drawSpec()}
   // 这里不能用 LS 那个常量：它定义在文件后面，const 有 TDZ，此刻引用会直接抛
   if(save){try{localStorage.setItem(THEME_KEY,v)}catch(e){}}
 }
 function toggleTheme(){setTheme(curTheme()==='light'?'dark':'light',true)}
-for(const id of ['bTheme','libTheme']){const b=$(id);if(b)b.onclick=toggleTheme}
-setTheme(curTheme(),false);      // 把两个按钮的文案跟已生效的主题对齐
+$('libTheme').onclick=toggleTheme;
+setTheme(curTheme(),false);      // 把按钮文案跟已生效的主题对齐
 async function forceReload(){
   msg('正在清缓存重新加载…');
   try{
@@ -5779,8 +5808,7 @@ async function forceReload(){
 }
 $('buildTag').onclick=forceReload;
 $('buildTag').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();forceReload()}};
-$('libReload').onclick=forceReload;
-$('bInstall').onclick=()=>{$('menu').style.display='none';showModal('instPop')};
+$('bInstall').onclick=()=>showModal('instPop');
 $('instClose').onclick=()=>{hideModal('instPop')};
 $('instPop').onclick=e=>{if(e.target===$('instPop'))hideModal('instPop')};
 $('instGo').onclick=async()=>{
@@ -8150,7 +8178,49 @@ function syncPinnedPlay(){
   syncBarH();
 }
 pinnedPlayQuery.addEventListener('change',syncPinnedPlay);
-syncPinnedPlay();
+/* 放音参数（谱面 / 模式 / 音频版本 / 速度 / 跟随 / 拍点 / 段落 / A–B 循环）放哪。
+   **按实测宽度决定，不按设备分类**：先摆回演奏行量一遍，放不下（会横滑）才一件一件搬进菜单的
+   「播放」分区，搬到装得下为止。这样 390 手机搬走大半、834 平板只搬走循环，桌面一件都不搬
+   （桌面 .row 本来就折行，不产生横滑）。搬的是同一个节点（不是复制品），所以没有第二份状态要
+   同步；#playAnchor / #modeAnchor 记住原位置，playOrder 记住原始顺序。
+   每次都要先摆回去再量：搬走之后行当然不溢出，直接在搬走状态下量永远量不出"放不下" */
+let playOrder=null;   // 行里放音参数的原始顺序，只在第一次 syncPlaySlot 时记下
+function syncPlaySlot(){
+  const ex=$('playExtra'),slot=$('playSlot'),hd=$('playSecHd'),tt=$('tTxt'),tp=$('transport');
+  const aPlay=$('playAnchor'),aMode=$('modeAnchor'),mode=$('lblMode');
+  if(!ex||!slot||!hd||!tt||!tp||!aPlay||!aMode||!mode)return;
+  const row=document.querySelector('#rowPlay .rowScroll');if(!row)return;
+  // 行里的原始顺序只记一次：搬回来要按它摆，不能靠 append 碰运气
+  if(!playOrder)playOrder=[...ex.children];
+  // 先整块摆回去再量——在搬走的状态下量，永远量不出"放不下"。
+  // 注意搬的是 ex 的**子元素**（不是 ex 本身），所以复位也得逐个搬回 ex，光把 ex 挪回去是空的
+  const restore=()=>{
+    for(const el of playOrder)if(el.parentNode!==ex)ex.appendChild(el);
+    if(mode.parentNode!==aMode.parentNode)aMode.parentNode.insertBefore(mode,aMode.nextSibling);
+    if(tt.parentNode!==tp)tp.appendChild(tt);
+    if(ex.parentNode!==aPlay.parentNode)aPlay.parentNode.insertBefore(ex,aPlay.nextSibling);
+  };
+  restore();
+  // 1px 容差：亚像素不该触发搬家，但真多出 4px 就是能划动的横滑条，必须继续搬。
+  // 量之前强制重排，否则读到的是搬家前的旧宽度
+  const over=()=>{void row.offsetWidth;return row.scrollWidth>row.clientWidth+1};
+  // 一件一件往外搬，顺序 = 重要性从低到高：段落 → 循环 → 拍点 → 跟随 → 速度 → 音频 → 谱面 →
+  // 模式 → 时间。判据是实测宽度，不是设备分类——390 手机搬走大半，834 平板只搬走循环，
+  // 桌面（指针是鼠标、行本来就折行）一件都不搬。
+  // 每次插到 slot 最前：倒着搬 + 头插，最终顺序正好还原成行里的顺序
+  const movables=[...[...playOrder].reverse(),mode,tt];
+  for(const el of movables){
+    if(!over())break;
+    slot.insertBefore(el,slot.firstChild);
+  }
+  hd.style.display=slot.children.length?'':'none';
+  syncBarH();
+}
+let playSlotRaf=0;
+function schedulePlaySlot(){if(playSlotRaf)cancelAnimationFrame(playSlotRaf);
+  playSlotRaf=requestAnimationFrame(()=>{playSlotRaf=0;syncPlaySlot()})}
+addEventListener('resize',schedulePlaySlot);
+syncPinnedPlay();schedulePlaySlot();
 updLoop();stat();syncAudSel();syncMode();syncModeSel();   // 默认播放模式 + 模式下拉
 syncRate();                                  // 胶囊上的速度键跟工具栏下拉对齐（按 #rate 生成档位）
 // 初始方向：窗口宽过 700 **且不比自己高**才横向铺开，否则纵向堆叠。
@@ -8192,11 +8262,10 @@ if('serviceWorker' in navigator){
   function freshReload(){
     const u=new URL(location.href);u.searchParams.set('_fresh',Date.now());location.replace(u.href);
   }
-  // 曲目菜单和曲目库管理面板各一份：这条提示说的是整页的版本，跟当前打开哪首曲子无关，
-  // 没打开曲子时（手机上最常见）也得看得见
+  // 只在曲目库管理面板里给一处（v97 起应用相关的都在那儿）：这条提示说的是整页的版本，
+  // 没打开曲子时（手机上最常见）也得看得见——曲目库正是那时候唯一在的界面
   function showUpd(v){
     const txt=(v?'新版本 '+v+' ':'页面有更新 ')+'· 点此刷新';
-    $('updTag').textContent=txt;$('updTag').style.display='';
     $('libUpd').textContent=txt;$('libUpd').style.display='';
   }
   navigator.serviceWorker.addEventListener('message',ev=>{
@@ -8210,8 +8279,6 @@ if('serviceWorker' in navigator){
     const c=navigator.serviceWorker.controller;
     if(c)c.postMessage({type:'sp-which'});
   }).catch(()=>{});
-  $('updTag').onclick=freshReload;
-  $('updTag').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();freshReload()}};
   $('libUpd').onclick=freshReload;
   $('libUpd').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();freshReload()}};
 }

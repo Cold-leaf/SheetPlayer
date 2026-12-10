@@ -45,15 +45,15 @@ async def main():
         await pg.evaluate("toggleHelp(true)"); await pg.wait_for_timeout(250)
         print(ok(await pg.evaluate("getComputedStyle($('help')).display")=="flex"), "帮助面板打开")
         await pg.evaluate("toggleHelp(false)")
-        # 走真实入口：☰ 菜单里的「? 快捷键」（它从「生成/数据」挪到了菜单最上面的「应用」栏）
-        await pg.evaluate("$('menu').style.display='block'"); await pg.wait_for_timeout(200)
+        # 走真实入口：曲目库「管理」面板里的「? 快捷键」（v97 从曲目菜单的「应用」块搬过来的——
+        # 帮助/安装/主题/构建号讲的都是整页的事，跟当前打开哪首曲子无关）
+        await pg.evaluate("$('lib').style.display='flex';setLibManage(true)"); await pg.wait_for_timeout(250)
         await pg.click("#bHelp"); await pg.wait_for_timeout(300)
         print(ok(await pg.evaluate("getComputedStyle($('help')).display")=="flex"),
-              "点菜单里的「? 快捷键」能打开（入口挪过位置）")
-        # 打开面板必须顺手收菜单——#help 的 z-index(20) 比 #menu(25) 低，不收就被盖住。
-        # 收起工具栏（触屏默认态）之后菜单抽屉能长高 160 多像素，盖掉的正是关闭键，
-        # 「? 快捷键」点了像没反应。跟「安装卡片」那条一个惯例
-        print(ok(await pg.evaluate("$('menu').style.display==='none'")), "打开帮助时菜单自动收起")
+              "点曲库管理面板里的「? 快捷键」能打开")
+        # 面板留在原地不收起：#help 的 z-index(46) 已经压过 #lib(40)，关掉弹层就回到原处，
+        # 焦点也回得到刚点的那个键（v97 之前是从菜单里打开，必须先把菜单收掉）
+        print(ok(await pg.evaluate("!$('libManage').hidden")), "打开帮助时曲库管理面板不收起（回来还在原处）")
 
         box=await pg.evaluate(JS_RECT,"#help>div")
         print(ok(box["w"]<=834 and box["h"]<=1194), f"[平板] 面板不出视口: {box['w']:.0f}×{box['h']:.0f} (视口 834×1194)")

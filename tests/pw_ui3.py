@@ -73,15 +73,23 @@ async def main():
         await pg2.click("#bHoriz"); await asyncio.sleep(0.3)
         await pg2.evaluate("$('menu').style.display='none'")
         # 窄屏横滑：演奏行的滚动发生在**内容区** .rowScroll 上（行尾的 sysBox 不参与滚动），
-        # 编辑行/状态行还是整行 .row 滚——所以横滑容器要数 .row 和 .rowScroll 两种
+        # 编辑行/状态行还是整行 .row 滚——所以横滑容器要数 .row 和 .rowScroll 两种。
+        # v97 起这些容器仍保留 overflow-x:auto 作保底（名字再长也不该顶破版式），
+        # 但**内容不该再溢出**：放音参数会按实测宽度自动搬进菜单的「播放」分区
         rows2=await pg2.evaluate("""()=>[...document.querySelectorAll('#bar .row,#bar .rowScroll')].map(r=>
-            ({ox:getComputedStyle(r).overflowX, sw:r.scrollWidth, cw:r.clientWidth}))""")
-        print(ok(all(r["ox"]=="auto" for r in rows2)), f"窄屏每行都是横滑容器: {[r['ox'] for r in rows2]}")
-        over=[r for r in rows2 if r["sw"]>r["cw"]]
-        print(ok(len(over)>0), f"内容放不下的容器确实溢出（{len(over)}/{len(rows2)} 个）")
-        sc=await pg2.evaluate("""()=>{const r=[...document.querySelectorAll('#bar .row,#bar .rowScroll')]
-              .find(r=>r.scrollWidth>r.clientWidth);if(!r)return -1;r.scrollLeft=9999;return r.scrollLeft}""")
-        print(ok(sc>0), f"溢出的容器真的能横滑: scrollLeft={sc}")
+            ({id:r.id||String(r.className), ox:getComputedStyle(r).overflowX,
+              sw:r.scrollWidth, cw:r.clientWidth}))""")
+        print(ok(all(r["ox"]=="auto" for r in rows2)), f"窄屏每行仍是横滑容器（保底）: {[r['ox'] for r in rows2]}")
+        over=[r for r in rows2 if r["sw"]>r["cw"]+2]
+        tail=(f"溢出 {[(r['id'], r['sw']-r['cw']) for r in over]}" if over else f"{len(rows2)} 个容器全部装得下")
+        print(ok(not over), f"但没有任何一行真的溢出、不用横滑就能看全: {tail}")
+        mv=await pg2.evaluate("""()=>({slot:document.getElementById('playSlot').children.length,
+            follow:!!document.getElementById('chkFollow').closest('#menu'),
+            audio:!!document.getElementById('pickAudio').closest('#menu'),
+            track:!!document.getElementById('trackSel').closest('#menu')})""")
+        print(ok(mv["slot"]>0 and mv["follow"] and mv["audio"]),
+              f"放不下的放音参数确实搬进了菜单「播放」分区（{mv['slot']} 件）: 跟随={mv['follow']} 音频={mv['audio']}")
+        print(ok(not mv["track"]), "曲目按钮留在行里（「现在是哪首」不该藏进菜单）")
 
         print("\npage errors:",errs or "(none)")
         await b.close()

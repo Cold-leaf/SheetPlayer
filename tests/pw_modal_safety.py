@@ -32,7 +32,8 @@ async def main():
         # 这一条只需要离开曲目库，直接调 showLib
         await page.evaluate("showLib(false)")
         await page.evaluate("()=>{M=[{page:1,nx:.2,ny:.3,m:1,h:.06}];E=[];syncNext();$('mode').value='time';syncMode()}")
-        await page.click('#bMenu')
+        # v97：帮助入口在曲目库「管理」面板里（曲目菜单里那块「应用」已整块并过去）
+        await page.evaluate("$('lib').style.display='flex';setLibManage(true)")
         await page.click('#bHelp')
         await page.locator('#helpClose').focus()
         for key in ['Equal', 'Backspace', 'ArrowRight']:
@@ -40,7 +41,7 @@ async def main():
         check(await page.evaluate('aud.playbackRate===1 && aud.currentTime===0 && E.length===0'), '帮助内快捷键不改变音频或标注')
         await page.keyboard.press('Space')
         check(await page.evaluate("E.length===0 && !topModal()"), '空格正常激活关闭按钮，不穿透为打点')
-        check(await page.evaluate("document.activeElement.id==='bMenu'"), '帮助关闭后焦点回到可见菜单入口')
+        check(await page.evaluate("document.activeElement.id==='bHelp'"), '帮助关闭后焦点回到刚点的那个入口')
 
         await page.evaluate("()=>{window.answer='pending';askText('输入测试','').then(v=>window.answer=v)}")
         for _ in range(9):

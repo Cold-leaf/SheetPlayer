@@ -81,13 +81,13 @@ async def main():
           return {kept:[...document.querySelectorAll('#menu .msec')]
                     .filter(m=>vis(m)&&!m.closest('.editOnly')).map(m=>m.textContent.trim()),
                   bClr:vis($('bClr')), bExp:vis($('bExp')), chkAlignY:vis($('chkAlignY')),
-                  bHelp:vis($('bHelp')), chkNum:vis($('chkNum')), bHoriz:vis($('bHoriz'))}}""")
+                  bHelp:!!$('bHelp').closest('#menu'), chkNum:vis($('chkNum')), bHoriz:vis($('bHoriz'))}}""")
         print(ok(not men["bClr"] and not men["bExp"] and not men["chkAlignY"]),
               f"[桌面] 演奏态里编辑分区收起: 清空时间点={men['bClr']} 导出={men['bExp']} 竖线吸附={men['chkAlignY']}")
-        print(ok(men["bHelp"] and men["chkNum"] and men["bHoriz"]),
-              f"[桌面] 「应用 / 视图」这些非编辑分区照常: 帮助={men['bHelp']} 显示编号={men['chkNum']} 方向={men['bHoriz']}")
-        print(ok("应用" in men["kept"] and "统计" in men["kept"] and "视图" in men["kept"]),
-              f"[桌面] 演奏态保留的菜单分区: {men['kept']}")
+        print(ok(not men["bHelp"] and men["chkNum"] and men["bHoriz"]),
+              f"[桌面] 帮助入口已搬出菜单、视图分区照常: 菜单里还有帮助={men['bHelp']} 显示编号={men['chkNum']} 方向={men['bHoriz']}")
+        print(ok("应用" not in men["kept"] and "统计" in men["kept"] and "视图" in men["kept"]),
+              f"[桌面] 演奏态保留的菜单分区（「应用」已并进曲库）: {men['kept']}")
         await pg.click("#bMenu"); await pg.wait_for_timeout(200)
 
         # --- 切回编辑态 ---

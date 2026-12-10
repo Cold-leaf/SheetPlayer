@@ -239,16 +239,18 @@ async def main():
         print(ok(abs(al["lib"]["dt"])<=1 and al["lib"]["dh"]==0),
               f"曲目库「导入全部标注」与相邻按钮齐平: top 差 {al['lib']['dt']}px / 高 差 {al['lib']['dh']}px")
 
-        # 帮助 / 安装入口要在菜单一打开就在可视区里：手机上菜单内容远高于可视高度，
-        # 塞在最后一栏等于要滚半屏才看得到
-        rc=await pg.evaluate("""()=>{const m=$('menu'),mr=m.getBoundingClientRect(),
-            r=$('bInstall').getBoundingClientRect();
-          return {inView:r.top>=mr.top-1&&r.bottom<=mr.bottom+1,
-                  top:Math.round(r.top),mb:Math.round(mr.bottom),
-                  scrolls:m.scrollHeight>m.clientHeight+1}}""")
-        print(ok(rc["inView"]),
-              f"「安装到主屏幕」菜单一打开就可见: y={rc['top']} ≤ 菜单下沿 {rc['mb']}"
-              + ("（菜单本身仍要滚动）" if rc["scrolls"] else ""))
+        # v97：帮助 / 安装 / 主题 / 构建号整块从曲目菜单搬进了曲库「管理」面板。
+        # 那块讲的都是整页层面的事（与打开哪首曲子无关），而菜单在手机上要滚半屏——
+        # 面板本身一屏装得下，所以判据从「菜单第一屏可见」改成「就在面板里、且不在菜单里」
+        await pg.evaluate("$('menu').style.display='none';$('lib').style.display='flex';setLibManage(true)")
+        await pg.wait_for_timeout(300)
+        rc=await pg.evaluate("""()=>({inManage:!!$('bInstall').closest('#libManage'),
+            inMenu:!!$('bInstall').closest('#menu'),
+            helpManage:!!$('bHelp').closest('#libManage'),
+            themeManage:!!$('libTheme').closest('#libManage')})""")
+        print(ok(rc["inManage"] and rc["helpManage"] and rc["themeManage"] and not rc["inMenu"]),
+              f"帮助/安装/主题都在曲库管理面板里、曲目菜单里不再有: 面板={rc['inManage']},{rc['helpManage']},{rc['themeManage']} 菜单={rc['inMenu']}")
+        await pg.evaluate("setLibManage(false);$('lib').style.display='none'")
 
         await pg.evaluate("$('menu').style.display='none';openGen()"); await pg.wait_for_timeout(350)
         # 锚点 chip 只在实测点 ≤12 个时逐个列出来；造 4 个 src='tap' 的点让 B 层规则真的被量到
@@ -291,15 +293,14 @@ async def main():
         await pg.evaluate("showModal('instPop')"); await pg.wait_for_timeout(250)
         await scan("安装卡片",PANELS[10][1],PANELS[10][2])
         await pg.evaluate("hideModal('instPop')")
-        # 菜单里点得开、卡片按浏览器分列、装过就不显示入口。
-        # 直接写 display 而不是点 #bMenu —— 那是个开关，菜单开着时点它反而会关掉
-        await pg.evaluate("$('menu').style.display='block'"); await pg.wait_for_timeout(200)
+        # 管理面板里点得开、卡片按浏览器分列、装过也不藏入口
+        await pg.evaluate("$('lib').style.display='flex';setLibManage(true)"); await pg.wait_for_timeout(250)
         print(ok(await pg.evaluate("$('bInstall').style.display!=='none'")),
               f"浏览器里显示「安装到主屏幕」入口（isStandalone={await pg.evaluate('isStandalone()')}）")
         await pg.click("#bInstall"); await pg.wait_for_timeout(250)
         itxt=await pg.evaluate("$('instPop').innerText")
-        print(ok(await pg.evaluate("getComputedStyle($('instPop')).display")=="flex"), "点菜单入口能打开安装卡片")
-        print(ok(await pg.evaluate("$('menu').style.display==='none'")), "打开卡片时菜单自动收起")
+        print(ok(await pg.evaluate("getComputedStyle($('instPop')).display")=="flex"), "点管理面板里的入口能打开安装卡片")
+        print(ok(await pg.evaluate("!$('libManage').hidden")), "打开卡片时管理面板留在原处（z-index 46 > 40，回来还在）")
         print(ok("添加到主屏幕" in itxt and "重新添加" in itxt),
               "卡片按浏览器分列步骤，且提醒「改过图标要重新添加」")
         print(ok(await pg.evaluate("$('instGo').style.display==='none'")),
@@ -421,34 +422,25 @@ async def main():
         # 藏错了用户就彻底找不到入口。改成常显 + 卡片里写一句状态
         print(ok(st["vis"]), "已装成 App 时入口仍然可见（不再自动隐藏）")
         print(ok(st["now"]==st["sa"]), f"卡片里的「已装过」提示跟着状态走: 显示={st['now']}")
-        print(ok("构建" in st["build"]), f"菜单里有构建号可对版本: «{st['build']}»")
+        print(ok("构建" in st["build"]), f"管理面板里有构建号可对版本: «{st['build']}»")
         # 点构建号 = 清缓存强制重载。手机上"更新不到新版本"时唯一的自救手段，
         # 所以它必须真的能点、真的绕过 HTTP 缓存（带一个没见过的 query）
-        await pgs.evaluate("$('menu').style.display='block'"); await pgs.wait_for_timeout(200)
+        # 构建号现在是曲库「管理」面板里唯一的那一份（v97 把菜单里那块并过来了）：
+        # 它讲的是「整页跑的是哪一版」，跟当前打开的是哪首曲子无关；
+        # 手机上更新不到新版本时正要找它，而找的时候往往还没打开曲子
+        await pgs.evaluate("$('lib').style.display='flex';setLibManage(true)"); await pgs.wait_for_timeout(300)
+        print(ok(not await pgs.evaluate("!!document.getElementById('libBuild') && !!document.getElementById('libReload')")),
+              "旧的「应用版本」那对（#libBuild + #libReload）已并入构建号本身")
+        bw=await pgs.evaluate("""()=>{const e=$('buildTag'),r=e.getBoundingClientRect();
+            return {w:Math.round(r.width),h:Math.round(r.height),t:e.textContent}}""")
+        print(ok(bw["w"]>=44 and bw["h"]>=44), f"构建号本身的触摸目标 {bw['w']}×{bw['h']}")
+        print(ok("构建" in bw["t"] and "点此刷新" in bw["t"]), f"构建号带「点此刷新」提示: «{bw['t']}»")
         await pgs.click("#buildTag")
         await pgs.wait_for_timeout(2500)
-        after=pgs.url
-        print(ok("_=" in after), f"点构建号能强制重载并绕过缓存: ...{after[-26:]}")
+        libafter=pgs.url
+        print(ok("_=" in libafter), f"点构建号能强制重载并绕过缓存: ...{libafter[-26:]}")
         print(ok(await pgs.evaluate("!!document.getElementById('buildTag')")),
               "重载后页面正常（构建号还在）")
-
-        # 构建号 + 清缓存刷新在曲目库的管理面板里也得有一份：它讲的是「整页跑的是哪一版」，
-        # 跟当前打开的是哪首曲子无关。手机上更新不到新版本时正要找它，而找的时候往往还没打开曲子
-        await pgs.set_input_files("#fPdf",PDF)
-        await pgs.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
-        await pgs.evaluate("showLib(true)"); await pgs.wait_for_timeout(400)
-        await pgs.click("#libMore"); await pgs.wait_for_timeout(300)
-        libst=await pgs.evaluate("""()=>({build:$('libBuild').textContent,
-            menu:$('buildTag').textContent.replace(' · ↻ 点此刷新',''),
-            w:Math.round($('libReload').getBoundingClientRect().width),
-            h:Math.round($('libReload').getBoundingClientRect().height)})""")
-        print(ok(libst["build"]==libst["menu"]),
-              f"曲目库里的版本号跟菜单里一致: «{libst['build']}»")
-        print(ok(libst["w"]>=44 and libst["h"]>=44),
-              f"库里的刷新按钮触摸目标 {libst['w']}×{libst['h']}")
-        await pgs.click("#libReload"); await pgs.wait_for_timeout(2500)
-        libafter=pgs.url
-        print(ok("_=" in libafter), f"库里的刷新按钮也能清缓存重载: ...{libafter[-26:]}")
         await pgs.close()
 
         # --- 7. 桌面回归：纯鼠标设备一个像素都不该动 ---
@@ -501,16 +493,19 @@ async def main():
         await pgm.set_input_files("#fPdf",PDF)
         await pgm.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
         await pgm.wait_for_timeout(300)
-        await pgm.evaluate("$('bMenu').onclick()"); await pgm.wait_for_timeout(300)
-        rm=await pgm.evaluate("""()=>{const m=$('menu'),mr=m.getBoundingClientRect();
+        # v97：帮助/安装整块搬进曲库「管理」面板。原来判的是「菜单第一屏可见」，
+        # 现在判的是「面板里都在、而且面板本身不用滚」——那才是搬家的理由
+        await pgm.evaluate("showLib(true);setLibManage(true)"); await pgm.wait_for_timeout(400)
+        rm=await pgm.evaluate("""()=>{const m=$('libManage'),mr=m.getBoundingClientRect();
           const chk=id=>{const r=$(id).getBoundingClientRect();
-            return {inView:r.top>=mr.top-1&&r.bottom<=mr.bottom+1,top:Math.round(r.top)}};
-          return {inst:chk('bInstall'),help:chk('bHelp'),mb:Math.round(mr.bottom),
-                  needsScroll:m.scrollHeight>m.clientHeight+1,
-                  scrollH:m.scrollHeight,clientH:m.clientHeight}}""")
-        print(ok(rm["inst"]["inView"] and rm["help"]["inView"]),
-              f"[手机] 帮助/安装都在菜单第一屏: 安装 y={rm['inst']['top']}、帮助 y={rm['help']['top']}"
-              f" ≤ 下沿 {rm['mb']}（菜单内容 {rm['scrollH']} / 可视 {rm['clientH']}，本来就要滚）")
+            return {inView:r.top>=mr.top-1&&r.bottom<=mr.bottom+1,top:Math.round(r.top),
+                    inManage:!!$(id).closest('#libManage')}};
+          return {inst:chk('bInstall'),help:chk('bHelp'),theme:chk('libTheme'),build:chk('buildTag'),
+                  mb:Math.round(mr.bottom),scrollH:m.scrollHeight,clientH:m.clientHeight}}""")
+        print(ok(all(rm[k]["inManage"] for k in ['inst','help','theme','build'])),
+              "[手机] 帮助/安装/主题/构建号四项都在曲库管理面板里")
+        print(ok(rm["scrollH"]<=rm["clientH"]+1),
+              f"[手机] 管理面板一屏装得下（内容 {rm['scrollH']} / 可视 {rm['clientH']}），不用滚就能看到它们")
         await pgm.close()
 
         print("\npage errors:",errs or "(none)")

@@ -24,12 +24,15 @@ async def main():
               f"夜晚配色没变: bg={st['bg']} fg={st['fg']}")
 
         # --- 切到白天 ---
-        await pg.click("#bTheme"); await pg.wait_for_timeout(300)
+        # v97 起主题只有曲库管理面板一个入口（曲目菜单里的「应用」块整块并过去了：
+        # 主题/帮助/安装/构建号讲的都是整页的事，与打开哪首曲子无关）
+        await pg.evaluate("$('lib').style.display='flex';setLibManage(true)"); await pg.wait_for_timeout(250)
+        await pg.click("#libTheme"); await pg.wait_for_timeout(300)
         lt=await pg.evaluate("""()=>({t:document.documentElement.dataset.theme,
             bg:getComputedStyle(document.body).backgroundColor,
             fg:getComputedStyle(document.body).color,
             meta:document.querySelector('meta[name=theme-color]').content,
-            btn:$('bTheme').textContent})""")
+            btn:$('libTheme').textContent})""")
         print(ok(lt["t"]=="light"), f"切到白天: {lt['t']}")
         print(ok(lt["bg"]=="rgb(247, 248, 250)"), f"白底: {lt['bg']}")
         print(ok(lt["fg"]=="rgb(26, 31, 38)"), f"深色字: {lt['fg']}")
@@ -44,16 +47,18 @@ async def main():
         first=await pg.evaluate("getComputedStyle(document.body).backgroundColor")
         print(ok(first=="rgb(247, 248, 250)"), f"首屏直接是白底（不闪黑）: {first}")
 
-        # --- 曲目库管理面板里也有一个，且跟菜单里那个同步 ---
+        # --- 曲库管理面板里那个是唯一入口，刷新后按钮文案仍跟着当前主题 ---
         await pg.evaluate("showLib(true)"); await pg.wait_for_timeout(400)
         await pg.click("#libMore"); await pg.wait_for_timeout(300)
         lib=await pg.evaluate("({txt:$('libTheme').textContent,h:Math.round($('libTheme').getBoundingClientRect().height)})")
         print(ok("白天" in lib["txt"]), f"库里那份也显示当前主题: «{lib['txt']}»")
         print(ok(lib["h"]>=44), f"库里主题按钮触摸目标 {lib['h']}px")
         await pg.click("#libTheme"); await pg.wait_for_timeout(300)
-        sync=await pg.evaluate("({t:document.documentElement.dataset.theme,m:$('bTheme').textContent})")
+        sync=await pg.evaluate("""()=>({t:document.documentElement.dataset.theme,
+            m:$('libTheme').textContent,menu:!!document.getElementById('bTheme')})""")
         print(ok(sync["t"]=="dark" and "夜晚" in sync["m"]),
-              f"库里点一下两处一起回到夜晚: {sync['t']} / «{sync['m']}»")
+              f"库里点一下回到夜晚、按钮跟着改: {sync['t']} / «{sync['m']}»")
+        print(ok(not sync["menu"]), "曲目菜单里已经没有第二份主题按钮（v97 合并）")
 
         print("\npage errors:",errs or "(none)")
         await b.close()
