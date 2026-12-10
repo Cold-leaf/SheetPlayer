@@ -3,8 +3,10 @@
 # 起因：一屏只有 2.8 首（卡片 232px：两行标题 36 + 统计 15 + 时间戳 15 + 按钮 44 + 导出 44 +
 # 内边距 32 + 5 段 gap 50），歌一多就翻不动。窄屏改成两列小卡后一屏 14 首。
 #
-# 这套版式只在 max-width:700px 生效。**刻意不带 pointer:coarse**：iPad 竖屏 834px 两列每列
-# 387px，五个按钮排得下一行，不该也把按钮收进 ⋯——所以 834 那条断言专门钉住「桌面板式没变」。
+# v96 起桌面也是同一套小卡（用户要求「电脑端也做成手机端一样的卡片形式」），卡片从 232px
+# 降到 ~170px（触屏 44px 按钮下），区别只剩两处：桌面把五个动作排在卡底、「导出本曲标注」
+# 是卡面上一行小字链接，不靠 ⋯；手机仍只露一个 ⋯。所以下面 834px 那条断言的判据从
+# 「桌面板式完全没变」改成「桌面仍是卡面直出、不用 ⋯，但卡片同样是小卡」。
 import asyncio, http.server, socketserver, threading, functools
 from playwright.async_api import async_playwright
 ROOT="/home/xiaoyuanzhu/my-life-db/data/assets"
@@ -274,8 +276,11 @@ async def main():
                   h:Math.round(c.getBoundingClientRect().height)}}""")
         print(ok(ipad["cols"]==2 and ipad["n"]==5 and ipad["rows"]==1 and ipad["dots"]=="none"),
               f"834px（iPad 竖屏）：两列、五个按钮仍排一行、没有 ⋯（{ipad['n']} 个占 {ipad['rows']} 行）")
-        print(ok(ipad["share"]!="none" and ipad["h"]==232),
-              f"834px 仍是完整卡片（{ipad['h']}px，含「导出本曲标注」那一行）")
+        # v96：桌面不再是大卡。判据从「正好 232px」改成「小卡 + 导出仍在卡面上」——
+        # 触屏下按钮撑到 44px、卡片约 195px（带第二份谱面 +20），都明显矮于旧的 232px 大卡。
+        # 不钉死像素：真正要钉的是「桌面不用进 ⋯ 就够得到导出」，字号一调就不该假红
+        print(ok(ipad["share"]!="none" and ipad["h"]<232),
+              f"834px 也是小卡（{ipad['h']}px < 旧版 232px），「导出本曲标注」仍直接露在卡面上")
 
         # --- 6. 「选择曲目」弹层只显示曲名 ---
         # 库里 12 首有 10 首叫「XX_曲名[线][SATB+T+Pn]标注」。整串铺在按钮上，

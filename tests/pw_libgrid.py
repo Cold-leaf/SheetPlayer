@@ -105,17 +105,24 @@ async def main():
               f"元信息文案没改（其它探针靠它）: 「{by.get('四海',{}).get('meta','')}」")
         print(ok("\n" not in by.get("四海",{}).get("meta","")), "元信息压成一行")
 
-        # --- 2. 卡片纵向三段：名字 / 元信息 / 操作 ---
+        # --- 2. 卡片纵向三段：名字 / 元信息 / 操作（v96 起桌面也是小卡，段序不变）---
         bands=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
             const g=s=>{const e=c.querySelector(s);return e?Math.round(e.getBoundingClientRect().top):null};
             const btns=[...c.querySelectorAll('.acts button')].map(b=>Math.round(b.getBoundingClientRect().top));
-            return {nm:g('.nm'),meta:g('.meta'),acts:g('.acts'),
+            return {nm:g('.nm'),meta:g('.meta'),acts:g('.acts'),h:Math.round(c.getBoundingClientRect().height),
+                    share:getComputedStyle(c.querySelector('.libShare')).display,
+                    dots:getComputedStyle(c.querySelector('.dots')).display,
                     n:btns.length,rows:new Set(btns).size}}""")
         print(ok(bands["nm"] is not None and bands["nm"]<bands["meta"]<bands["acts"]),
               f"名字 → 元信息 → 操作 自上而下（{bands['nm']} < {bands['meta']} < {bands['acts']}）")
         # 一行放得下是设计意图（卡片高度才不失控），所以连行数一起断言
         print(ok(bands["n"]==5 and bands["rows"]==1),
               f"5 个按钮一个没少、且排在一行（{bands['n']} 个，占 {bands['rows']} 行）")
+        # v96：桌面跟手机是同一套小卡——不再是大卡（232px），也不再靠 ⋯ 才够得到导出。
+        # 判据用「卡片明显比旧大卡矮 + 五个动作仍直接排在卡底 + 导出露在卡面」，
+        # 不写死像素（调字号不该让这条假红）
+        print(ok(bands["h"]<232 and bands["share"]!="none" and bands["dots"]=="none"),
+              f"桌面是小卡不是大卡（{bands['h']}px，旧版 232px）：五个动作直接排在卡底、导出也在卡面，不用进 ⋯")
 
         # --- 3. 排序：标注过的排到最前（updatedAt 最旧也算最近动过）---
         t0=await titles()

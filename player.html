@@ -552,35 +552,86 @@ body.perf .editOnly{display:none}
   border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:13px}
 #libQ::placeholder{color:var(--text-dim)}
 /* 一行一首 → 网格。auto-fill 而不是加断点：项目只承认 max-width:700px 那一个版式断点，
-   不引入第二个魔数（宽度自己会选：1500px 三列 / iPad 竖屏 834 两列 / 手机一列）。
+   不引入第二个魔数（宽度自己会选：1500px 三列 / iPad 竖屏 834 两列 / 手机两列小卡）。
    300px 这个下限是照着「5 个按钮排一行」定的：按钮连 gap 实测要 288px（「加入列表」
    4 个字 72 + 其余 4 个各 46 + 4×8px gap），所以卡片宽过 ~320px 就一行放得下 */
-#libList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-/* 卡片三段：名字 / 元信息 / 操作。原来 10 个元素等重摊在一行里，扫视时没有落点 */
-.libCard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;
-  display:flex;flex-direction:column;gap:8px}
+/* grid-auto-rows:1fr = 整张网格所有行等高（auto 高度容器里 1fr 解析成最高那一行的
+   max-content），不只是同一行几张卡齐。曲名一行/两行、带谱面胶囊、模式名超长的卡，
+   从此全长一个样——这才是"统一标准化"，也是参差的根因（v96 起桌面手机同一套） */
+#libList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  grid-auto-rows:1fr;gap:10px;align-items:stretch}
+/* 卡片只有「名字 / 小字 / 操作」三段，桌面和手机是同一套（v96 统一）。
+   桌面原来是竖排大卡：16px 标题 + 两行 12px 元信息 + 五个按钮 + 「导出本曲标注」
+   独占一行，触屏上量到 232px，一屏放不下几首。现在按手机那套收：标题 15px、
+   三行小字各自两行封顶、谱面选择器收成 20px 胶囊、导出收成一行小字，
+   触屏 44px 按钮下 170px、手机 127px。桌面仍把五个常用动作排在卡底（鼠标就在手边，
+   多一层菜单没必要），⋯ 只在手机那套版式里露面（见 max-width:700px 那段） */
+.libCard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;
+  display:flex;flex-direction:column;gap:3px;position:relative}
 .libCard.legacy{border-style:dashed}
 /* 当前开着的那首。抄 .plRow.cur：outline 不占布局，高亮跳转时卡片不会挪 1px */
 .libCard.cur{background:var(--accent-bg);outline:1px solid var(--accent)}
-.libCard .nm{display:flex;flex-direction:column;gap:2px;min-width:0}
-.libCard .nm .t{font-size:16px;font-weight:600;word-break:break-all}
-.libCard .nm .tags{font-size:11px;color:var(--text-dim);word-break:break-all}
-.libCard .nm small{color:var(--accent);font-weight:400;font-size:12px}
+.libCard .nm{display:flex;flex-direction:column;gap:1px;min-width:0}
+/* 曲名两行封顶：一屏十几张卡，一行放不下的长名字截断比把整张卡顶高划算 */
+.libCard .nm .t{font-size:15px;font-weight:600;line-height:1.28;word-break:break-word;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.libCard .nm .tags{font-size:11px;color:var(--text-dim);line-height:1.3;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.libCard .nm small{color:var(--accent);font-weight:400;font-size:11px}
 /* 数字用等宽数字：12 行并排时长度不一也不会左右抖（#tTxt / #zoomVal / .sz 同款）。
    换行用 anywhere 而不是 break-all：break-all 会把「更新 9/22」断成「更」/「新 9/22」，
-   anywhere 是先找空格、实在放不下才断字（模式名可能是长英文，不能不给断） */
-.libCard .meta{color:var(--text-dim);font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+   anywhere 是先找空格、实在放不下才断字（模式名可能是长英文，不能不给断）。
+   两行封顶：一段 40 字的模式名会把整张网格的行高顶起来（grid-auto-rows:1fr 是
+   "所有行等高"，最高的那张决定全部），一屏就从 8 首掉到 4 首 */
+.libCard .meta{color:var(--text-dim);font-size:11.5px;line-height:1.3;font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* 光有 anywhere 还不够：「更新 9/22」还是会从中间断开（贪婪换行会挑最后那个机会，
    哪怕那是在「更」和「新」之间）。日期这一小截锁成整体，让它整体挪到下一行 */
 .libCard .meta .upd{white-space:nowrap}
-.libCard .acts{display:flex;flex-wrap:wrap;gap:8px}
-/* ⋯ 只在手机那套版式里露面（见下面 max-width:700px 那段）。桌面上五个按钮排得下，
-   多一个 ⋯ 只是多一个没用的入口 */
-.libCard .dots{display:none}
+/* 谱面选择器不再单独占一整行（36px 高，比它上面所有小字加起来还高，于是有第二份谱面的
+   卡片永远比同排高一截）。收成一行小胶囊「谱面 ▾」：高 20px、10px 字，跟在最后一行小字底下 */
+.libCard .libSheet{position:relative;z-index:2;margin-top:1px;align-self:flex-start;
+  display:inline-flex;align-items:center;gap:4px;font-size:10px;line-height:1;max-width:100%;
+  color:var(--text-dim)}
+.libCard .libSheet select{flex:0 1 auto;min-height:0;height:20px;max-width:118px;
+  padding:0 2px;font-size:10px;border-radius:4px;background:var(--bg-soft);color:var(--text);
+  border:1px solid var(--border)}
+/* 胶囊只有 20px 高，手指按下去偏小。加一层透明 ::after 把可点范围上下各撑 6px
+   （32px 高）——它不改布局，所以卡片高度不受影响；点它等于点 label，
+   浏览器照样把 select 弹开。左右不扩：两个胶囊会贴到同排另一张卡上。
+   桌面（含 iPad 那档粗指针）同样需要这层：v96 起胶囊尺寸是两边共用的 */
+.libCard .libSheet::after{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px}
+/* 五个按钮必须排在一行（卡片才不会被顶高）：实测 276px 就够——
+   「加入列表」4 个字 52 + 其余四个 26×4 + padding 5×18 + 边框 10 + gap 4×5。
+   300px 的下限减掉 20 padding 与 2 边框还剩 278，留 2px 余量，再宽就掉到第二行 */
+.libCard .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+/* ⋯ 只在手机那套版式里露面（见下面 max-width:700px 那段）：桌面上五个按钮排得下、
+   「导出本曲标注」也在卡面上，多一个 ⋯ 只是多一个重复入口 */
+.libCard .dots{display:none;position:absolute;right:4px;top:2px;z-index:3;
+  width:44px;height:44px;min-height:44px;padding:3px 0 0;
+  align-items:flex-start;justify-content:center;
+  background:transparent;border:0;border-radius:0;
+  font-size:15px;line-height:15px;color:var(--text)}
+/* z-index:-1 是必须的：绝对定位的 ::before 会盖在按钮自己的文字上面
+   （定位元素画在行内内容之后），不挪到下面，「⋯」三个点就被这层底框整个埋掉 */
+.libCard .dots::before{content:'';position:absolute;top:0;left:0;right:0;margin:0 auto;
+  width:20px;height:20px;background:var(--surface-2);z-index:-1;
+  border:1px solid var(--border);border-radius:7px}
+/* 全局 button:active 是整体降透明度，这里换成压深底框——那个小框淡下去更像"没点中" */
+.libCard .dots:active{opacity:1}
+.libCard .dots:active::before{background:var(--border)}
+/* 「导出本曲标注」不再是一个 44px 高的整行按钮，收成一行小字链接（桌面）。
+   它是低频动作，不值得占掉一整行——卡片高度就是这么从 232 掉到 ~150 的。
+   pw_shared_sync 直接点 .share，所以它必须仍然可见可点，不能 display:none；
+   手机上另有 ⋯ 里的那一项，这里才收起来（见 max-width:700px 那段） */
+.libCard .libShare{display:flex;margin-top:2px}
+.libCard .share{background:transparent;border-color:transparent;color:var(--text-dim);
+  padding:2px 6px;font-size:11.5px}
+.libCard .share:hover{color:var(--accent);border-color:var(--border)}
 /* 横向 padding 收到 10px（原来 14px）：一行 5 个按钮才排得下——14px 时总宽 328px，
    而三列网格里卡片内宽只有 319px，「加入列表」就被挤到第二行、卡片白白高一截。
    触屏那 44px 的下限由 min-width 兜着，收到 10px 也够点（最窄的「打开」46px） */
-.libCard button{background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+.libCard button{background:var(--surface-2);color:var(--text);border:1px solid var(--border);padding:4px 9px;border-radius:6px;cursor:pointer;font-size:13px}
 .libCard button.open{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
 .libCard button.del{background:transparent;color:var(--danger);border-color:transparent}
 .libEmpty{color:var(--text-dim);text-align:center;padding:46px 0;line-height:2.2;font-size:14px}
@@ -764,9 +815,10 @@ body.hidebar #reh{display:flex}
 #libMore[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
 #libQ{padding:10px 12px}
 #libList{gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
-.libCard{padding:16px 14px;gap:10px}
+/* 卡片尺寸全部由上面那套（手机同款）决定，这里不再单独放大：
+   原来这里把 padding 加到 16/14、段间距加到 10，卡片被撑回 232px，
+   桌面一屏只剩两三首——正是这次要改掉的东西 */
 .libCard.cur{background:var(--surface);border-color:var(--accent);outline:none}
-.libCard .acts{margin-top:4px}
 #plPanel.empty{background:transparent;border-style:dashed;padding:10px 12px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 #plPanel.empty #plHd{margin:0;font-size:13px;color:var(--text-dim)}
 #plPanel.empty #plHd label,#plPanel.empty #plHd button,#plPanel.empty #plHd>span{display:none}
@@ -785,27 +837,19 @@ body.hidebar #reh{display:flex}
 /* 只按宽度切，不带 pointer:coarse：iPad 竖屏 834px 上两列每列 400px，
    五个按钮排得下，没有必要也把按钮收进 ⋯。只有真窄（≤700）才换成小卡 */
 @media (max-width:700px){
-  /* grid-auto-rows:1fr = 整张网格所有行等高（auto 高度容器里 1fr 解析成最高那一行的
-     max-content），不是只让同一行两张卡齐——曲名一行/两行的卡、带谱面选择器的卡、
-     模式名超长的卡，从此全长一个样。这才是"统一标准化"，也是参差的根因：
-     之前靠 align-items:stretch 只能拉齐同一行，换一行又不一样 */
-  #libList{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px;align-items:stretch}
-  /* 小字全都露出来之后，卡片自身要收一点才不至于一屏只剩 4 首：内边距 8/10 → 5/8，
-     段间距 3 → 2。省下的都留给信息，不留给留白 */
-  .libCard{padding:5px 8px;gap:2px;position:relative;cursor:pointer;min-height:0}
+  /* 两列而不是 auto-fill：手机上一列 390px 太宽，一屏只剩 4 首。
+     行高沿用基础规则的 grid-auto-rows:1fr（整张网格所有行等高），这里不再重复 */
+  #libList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  /* 手机上再收一点内边距（8/10 → 4/8）：两列每列才 175px，留白最不值钱 */
+  .libCard{padding:4px 8px;gap:2px;cursor:pointer;min-height:0}
+  /* 两列 175px 的列宽里五个 44px 按钮根本排不下，动作全进 ⋯，卡面上不留按钮行 */
+  .libCard .acts{margin-top:0}
   .libCard:active{background:var(--surface-2)}
+  /* 曲名跟桌面同一套（两行封顶），只把字号按 175px 的列宽再压一档 */
   /* 右边留出 ⋯ 的位置（44 + 4），否则标题会钻到按钮底下 */
-  .libCard .nm{padding-right:44px;gap:1px}
-  .libCard .nm .t{font-size:14.5px;line-height:1.24;word-break:break-word;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  /* 小字不再用省略号截一半：一屏 4~6 首之后空间没原来那么紧，「音频 2 · 标准 137/现场 12」
-     这类信息截掉后半截反而看不出差别。改成折行显示，每段最多两行——
-     不设上限的话，一段 40 字的模式名会把整张网格的行高顶起来（grid-auto-rows:1fr
-     是"所有行等高"，最高的那张决定全部），一屏就从 8 首掉到 4 首。
-     两行是折中：常见的「标准 137 / 现场 12 / 排练 3」够放下，超长的才省略 */
-  .libCard .nm .tags,.libCard .meta,.libCard .updateTimes{
-    font-size:10px;line-height:1.28;white-space:normal;overflow-wrap:anywhere;
-    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .libCard .nm{padding-right:44px}
+  .libCard .nm .t{font-size:14.5px;line-height:1.24}
+  .libCard .nm .tags,.libCard .meta,.libCard .updateTimes{font-size:10px;line-height:1.28}
   /* 统计行必须留着：8 个回归脚本靠 .libCard 里的「已标 N 小节」判断状态（见 pw_libgrid） */
   /* 操作行整块脱离文档流（本身零高），里面：
      · 「打开」摊成整张卡那么大、完全透明——它就是这个可点区域本身。
@@ -817,46 +861,15 @@ body.hidebar #reh{display:flex}
   .libCard .acts>.open{position:absolute;inset:0;opacity:0;z-index:1;
     width:100%;height:100%;margin:0;padding:0;border:0;font-size:0}
   .libCard .acts>button:not(.open){display:none}
+  /* 手机上「导出本曲标注」只在 ⋯ 里，卡面上不再留那一行 */
+  .libCard .libShare{display:none}
+  /* ⋯ 的盒子整体压在卡内（top:2px → 占 2..46）：44px 的盒子比 20px 的框大 24px，
+     一旦往上越出卡片上沿，就会伸进卡片之间那 8px 的缝、压到上一张卡
+     （实测 top:-11 时，点上一张卡底部 3px 会开出下面这张的菜单——命中归属被偷） */
   /* ⋯ 的视觉只有一个字那么大：20px 圆角框 + 15px 的三个点，跟 14.5px 的曲名等量级。
      按钮自己的盒子仍是 44×44 —— 触摸目标的下限是硬的（pw_touch_targets 逐面板量），
-     能缩的只有画出来的那一层。框画在 ::before 上，两者同心。
-     盒子整体压在卡内（top:2px → 占 2..46）：44px 的盒子比 20px 的框大 24px，
-     一旦往上越出卡片上沿，就会伸进卡片之间那 8px 的缝、压到上一张卡
-     （实测 top:-11 时，点上一张卡底部 3px 会开出下面这张的菜单——命中归属被偷）。
-     原来 top:4 且框居中时框落在 9..31，压住「已标 N 小节…」那截小字——用户报的遮挡 */
-  .libCard .dots{position:absolute;right:4px;top:2px;z-index:3;
-    display:flex;width:44px;height:44px;min-height:44px;padding:3px 0 0;
-    align-items:flex-start;justify-content:center;
-    background:transparent;border:0;border-radius:0;
-    font-size:15px;line-height:15px;color:var(--text)}
-  /* z-index:-1 是必须的：绝对定位的 ::before 会盖在按钮自己的文字上面
-     （定位元素画在行内内容之后），不挪到下面，「⋯」三个点就被这层底框整个埋掉 */
-  /* 横向居中、纵向贴顶（top:0）：框于是落在卡片内 y=3..25 —— 正是第一行曲名
-     （6..24）那一段，底边 25 与小字起始的 25 只相接不相交。居中会把框推到 11..33，
-     又压住下面那行小字。三个点靠按钮的 padding-top:3px + line-height:15px 对到框心。
-     pw_touch_targets 的 __hit() 按 left/right 算横向、按 top+height 算纵向，
-     这两种写法它都算得对；不能用的只有 left/top:50% + translate 那套
-     （百分比会让它把命中区算偏） */
-  .libCard .dots::before{content:'';position:absolute;top:0;left:0;right:0;margin:0 auto;
-    width:20px;height:20px;background:var(--surface-2);z-index:-1;
-    border:1px solid var(--border);border-radius:7px}
-  /* 全局 button:active 是整体降透明度，这里换成压深底框——那个小框淡下去更像"没点中" */
-  .libCard .dots:active{opacity:1}
-  .libCard .dots:active::before{background:var(--border)}
-  .libCard .libShare{display:none}
-  /* 谱面下拉要压在透明热区上面：热区是 position:absolute;z-index:1，
-     不抬这一层的话「切谱面」那个下拉会被它整块盖住，点不动（只剩视觉） */
-  /* 谱面选择器在窄屏不再单独占一整行（36px 高，比它上面所有小字加起来还高，
-     于是有第二份谱面的卡片永远比同排高一截）。改成一行小胶囊：「谱面 ▾」，
-     高 20px，跟在小字底下——多一份谱面只多 11px，不再破坏整齐 */
-  .libCard .libSheet{position:relative;z-index:2;margin-top:0;align-self:flex-start;
-    display:inline-flex;align-items:center;gap:4px;font-size:10px;line-height:1;max-width:100%}
-  .libCard .libSheet select{flex:0 1 auto;min-height:0;height:20px;max-width:118px;
-    padding:0 2px;font-size:10px;border-radius:4px}
-  /* 胶囊只有 20px 高，手指按下去偏小。加一层透明 ::after 把可点范围上下各撑 6px
-     （32px 高）——它不改布局，所以卡片高度不受影响；点它等于点 label，
-     浏览器照样把 select 弹开。左右不扩：两个胶囊会贴到同排另一张卡上 */
-  .libCard .libSheet::after{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px}
+     能缩的只有画出来的那一层。框画在 ::before 上，两者同心 */
+  .libCard .dots{display:flex;right:4px;top:2px}
   /* 库头一行：标题可收缩，按钮不缩。320px 下四件套（曲目库 / 新建 / 管理 / 回到谱面）
      本来排不下，标题让位比把按钮压成两行好——按钮的 44px 下限是硬的，
      而标题只是一个提示（这本来就是曲目库这一屏） */
@@ -874,11 +887,11 @@ body.hidebar #reh{display:flex}
 @media (max-width:340px){#libHd b{display:none}}
 
 /* 卡片上的「正在播」三根小竖条。放在 .nm 里，默认不显示——只有 syncLibChrome
-   给卡片加上 .playing 才露出来（长列表里一眼看到播的是哪首） */
-/* 只在窄屏那套版式里显示：桌面三列时一旦显示，正在播的那张卡会比同排的高 11px，
-   整排就参差了——桌面靠 .cur 的边框已经够醒目 */
+   给卡片加上 .playing 才露出来（长列表里一眼看到播的是哪首）。
+   v96 起桌面也露：原来只在窄屏显示，因为那 11px 会把同排卡片顶高、整排参差；
+   现在行高由 #libList 的 grid-auto-rows:1fr 统一，两边都不会因此变高 */
 .libCard .nowbar{display:none;gap:2px;align-items:flex-end;height:11px;margin-bottom:3px}
-@media (max-width:700px){.libCard.playing .nowbar{display:inline-flex}}
+.libCard.playing .nowbar{display:inline-flex}
 .libCard .nowbar i{width:2px;background:var(--accent);border-radius:1px;animation:nowp 1s ease-in-out infinite}
 .libCard .nowbar i:nth-child(1){height:5px}
 .libCard .nowbar i:nth-child(2){height:11px;animation-delay:.2s}
@@ -4735,7 +4748,10 @@ const SP_LUT=(()=>{const L=new Uint8Array(768);
     L[i*3]=r;L[i*3+1]=g;L[i*3+2]=b}
   return L})();
 
-function specMsg(s){$('specMsg').textContent=s||''}
+// title 跟着一起设：频谱分析失败时要把完整异常（"Unable to decode audio data" 之类）留在
+// 鼠标悬停里——那一格只有一行字，塞不下。别的地方调 specMsg 时 title 一律清空，
+// 否则上一次的失败原因会赖在新状态后面
+function specMsg(s,title){const e=$('specMsg');e.textContent=s||'';e.title=title||''}
 // 认 MP4/M4A 的音频编码：在文件字节里找 codec fourcc。decode 失败时能说清是哪种编码。
 function m4aCodec(u8){
   let txt='';
@@ -4749,6 +4765,28 @@ function m4aCodec(u8){
   if(i('mp4a')>=0)return 'AAC';
   if(i('ID3')>=0||i('\xff\xfb')>=0)return 'MP3';
   return '';
+}
+// 这个音频「现在到底能不能放」——true 能放 / false 放不了 / null 判不出来。
+// 判据全在 <audio> 上：它才是用户耳朵听到的那条路。
+// · 没挂 src、或问的不是现在这一首 → null（不该替别的音频下结论）；
+// · aud.error 非空 → 铁定放不了；
+// · 已有元数据 → 看 duration（0/NaN 等于没解出时长）；
+// · 还没元数据 → 等一小会儿：后台分析常常比 <audio> 抢先失败，抢跑就会误判成「放不了」。
+function audPlayable(hash){
+  if(!aud.getAttribute('src'))return Promise.resolve(null);
+  if(hash&&loadedAudioHash&&hash!==loadedAudioHash)return Promise.resolve(null);
+  const durOk=()=>isFinite(aud.duration)&&aud.duration>0;
+  if(aud.error)return Promise.resolve(false);
+  if(aud.readyState>=1)return Promise.resolve(durOk());
+  return new Promise(res=>{
+    let t=null;
+    const done=v=>{aud.removeEventListener('loadedmetadata',onMeta);aud.removeEventListener('loadeddata',onMeta);
+      aud.removeEventListener('error',onErr);clearTimeout(t);res(v)};
+    const onMeta=()=>done(durOk()),onErr=()=>done(false);
+    aud.addEventListener('loadedmetadata',onMeta);aud.addEventListener('loadeddata',onMeta);
+    aud.addEventListener('error',onErr);
+    t=setTimeout(()=>done(null),1500);                 // 超时不下结论，别把慢加载说成坏文件
+  });
 }
 async function analyzeAudio(file,cacheHash){
   const my=++specSeq;                                   // 换音频时作废旧的分析
@@ -4769,12 +4807,18 @@ async function analyzeAudio(file,cacheHash){
     if(my!==specSeq)return;
     await buildSpec(mono,ab.duration,my,cacheHash);
   }catch(err){
-    // decodeAudioData 失败通常意味着这个编码连 <audio> 也放不了（同一套解码器）。
-    // 桌面能放、手机原生播放器能放 ≠ 手机浏览器能放——浏览器只支持有限几种编码。
-    specMsg('频谱不可用');
-    const fi=file&&file.name?('《'+file.name+'》'):'这个音频';
-    msg(fi+'打不开（'+(codec?('编码 '+codec+'，'):'')+err.message+'；类型 '+(file&&file.type||'未知')+'，'+
-      ((file&&file.size||0)/1048576).toFixed(1)+'MB）。多半是编码手机浏览器不支持，建议转成标准 MP3',1);
+    // decodeAudioData 失败 ≠ 文件打不开。两套解码器是分开的：<audio> 走系统/平台解码器，
+    // WebAudio 走自己那一套，能播但解不出频谱的情况很常见（安卓 Chrome 的 m4a/AAC、
+    // macOS 的 ALAC 实测都如此）。v95 之前这里无脑弹一条「打不开」红字，用户看到的就是
+    // 「明明在正常播放，却说我打不开」——截图里那条就是它。
+    // 现在这里只写频谱状态；「真的放不了」由上面 aud 的 error 监听报，那才是权威判据。
+    // 先把 AudioContext 关掉再等：下面最多等 1.5s，期间不能一直占着一个（Chrome 上限约 6 个）
+    if(ac){try{ac.close()}catch(e){}ac=null}
+    const can=await audPlayable(cacheHash);
+    if(my!==specSeq)return;                            // 已经换了音频，这条过期了
+    const why=codec?('编码 '+codec+'，'):'';
+    specMsg(can===true?'频谱不可用（'+why+'解码失败，不影响播放）':'频谱不可用（'+why+'解码失败）',
+      String(err&&err.message||err));
   }finally{
     // 必须关掉：decodeAudioData 失败时原来直接跳到 catch，AudioContext 泄漏。
     // 浏览器对同时存在的 AudioContext 有数量上限（Chrome 约 6 个），
@@ -5695,7 +5739,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v95';
+const BUILD='v96';
 // 曲目菜单里一行、曲目库管理面板里一行：讲的是同一件事（手上跑的是哪一版），文案现拼，
 // 省得两处对不上。库里那份不带「点此刷新」——它旁边就是一个按钮，不用再拿文字当按钮
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');

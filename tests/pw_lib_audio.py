@@ -66,6 +66,33 @@ async def main():
         print(ok((await pg.evaluate("$('specMsg').textContent")).find("缓存")>=0), "频谱跨会话从 IndexedDB 恢复，无重算",
               "msg: "+await pg.evaluate("$('specMsg').textContent"))
 
+        # 频谱分析失败也不许冒充「文件打不开」（v96）。两套解码器是分开的：<audio> 走系统/
+        # 平台解码器，decodeAudioData 走 WebAudio 自己那套——能正常播放却解不出频谱是常态
+        # （安卓 Chrome 的 m4a/AAC、macOS 的 ALAC 实测都如此）。旧代码在 analyzeAudio 的
+        # catch 里无脑弹「打不开（编码 AAC…建议转成标准 MP3）」，用户一边听着歌一边被告知
+        # 打不开；现在 catch 只写频谱状态，「真的放不了」交给 aud 的 error 监听。
+        # 造一段真能播的 wav 挂上去（时长 2s 能解出元数据），再让 decodeAudioData 必定失败
+        an=await pg.evaluate("""async()=>{
+          const sr=8000,n=sr*2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+          const put=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+          put(0,'RIFF');v.setUint32(4,36+n*2,true);put(8,'WAVE');put(12,'fmt ');
+          v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+          v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);
+          v.setUint16(34,16,true);put(36,'data');v.setUint32(40,n*2,true);
+          for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(9000*Math.sin(2*Math.PI*440*i/sr)),true);
+          const f=new File([buf],'能播但解不出频谱.wav',{type:'audio/wav'});
+          aud.src=URL.createObjectURL(f);loadedAudioHash='wavprobe';
+          await new Promise(r=>{aud.addEventListener('loadedmetadata',r,{once:true});setTimeout(r,3000)});
+          const log=[];const real=msg;msg=function(s,e){if(e)log.push(String(s));return real.apply(this,arguments)};
+          const realDec=AudioContext.prototype.decodeAudioData;
+          AudioContext.prototype.decodeAudioData=function(){return Promise.reject(new Error('Unable to decode audio data'))};
+          await analyzeAudio(f,'wavprobe');
+          AudioContext.prototype.decodeAudioData=realDec;msg=real;
+          return {log,spec:$('specMsg').textContent,title:$('specMsg').title,dur:aud.duration}})""")
+        print(ok(an["dur"]>0 and not an["log"] and "频谱不可用" in an["spec"]),
+              f"能播但解不出频谱：只写频谱状态、不弹「打不开」红字: {an}")
+        print(ok("不影响播放" in an["spec"] and "Unable to decode" in (an["title"] or "")),
+              f"状态里说清「不影响播放」，完整异常挂在 title: 「{an['spec']}」/「{an['title']}」")
         # 换音频、清播放器都不许冒「这个音频文件打不开」的红字（v95 修的误报）。
         # 旧代码用 aud.src='' 清源：空串按文档 URL 解析，浏览器真去加载一次、失败、
         # 抛 MediaError 4 —— 每换一次音频就弹一条，而文件本身完好（m4a 就这样报的）
