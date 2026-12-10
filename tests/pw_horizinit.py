@@ -80,7 +80,7 @@ async def main():
         print(ok(g2["on"] and g2["cls"] and g2["txt"]=="横向铺开" and g2["dx"]>0),
               f"[390] 点菜单里的按钮切到横向、文案变 «{g2['txt']}»（第2页右移 {g2['dx']}px）")
         # 「☰ 菜单」是手机上通往一切设置的入口，方向按钮又住在里面——它被挤掉就什么都改不了。
-        # 它和「演奏/编辑」锁包在 #sysBox 里，而 sysBox 在 .rowScroll **外面**：
+        # 它包在 #sysBox 里（v98 起 sysBox 只剩「菜单 / ▲」两个），而 sysBox 在 .rowScroll **外面**：
         # sysBox 占着行尾的真实布局位置，不需要 sticky（sticky 会盖住滑过的控件偷点击，被 pw_touch_targets 抓到过）。
         # v97 之前这里断的是「内容确实溢出得滑、而 bMenu 不管滑不滑都在视口里」；
         # 现在演奏行按实测宽度把放不下的放音参数搬进菜单，**根本不该再溢出**——

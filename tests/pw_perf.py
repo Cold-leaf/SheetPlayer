@@ -31,6 +31,16 @@ async def open_score(pg,url):
     await pg.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
     await pg.wait_for_timeout(300)
 
+async def toggle_perf(pg):
+    # v98：「演奏 / 编辑」锁从工具栏搬进了菜单「演奏」分区——它是一次会话定一次的开关，
+    # 而 390px 那一行每一格都得留给曲名、时间和菜单。菜单开着时点它不会关菜单（菜单内点击不关）
+    opened=not await pg.evaluate("getComputedStyle($('menu')).display!=='none'")
+    if opened:
+        await pg.click("#bMenu"); await pg.wait_for_timeout(200)
+    await pg.click("#bPerf"); await pg.wait_for_timeout(300)
+    # 自己开的菜单自己收掉：下面几条断言还要看菜单的分区，留着会把它们顶成「菜单已关」
+    if opened:
+        await pg.click("#bMenu"); await pg.wait_for_timeout(200)
 async def main():
     errs=[]
     async with async_playwright() as p:
@@ -48,7 +58,7 @@ async def main():
         editH=d["barH"]
 
         # --- 切演奏态：只剩一行 ---
-        await pg.click("#bPerf"); await pg.wait_for_timeout(300)
+        await toggle_perf(pg)
         s=await pg.evaluate(STATE)
         print(ok(s["perf"] and s["play"] and not s["edit"] and not s["state"]),
               f"[桌面] 演奏态只剩演奏行，编辑行/状态行整行收掉: 可见 {s['rows']} 行")
@@ -91,7 +101,7 @@ async def main():
         await pg.click("#bMenu"); await pg.wait_for_timeout(200)
 
         # --- 切回编辑态 ---
-        await pg.click("#bPerf"); await pg.wait_for_timeout(300)
+        await toggle_perf(pg)
         e2=await pg.evaluate(STATE)
         print(ok(not e2["perf"] and e2["edit"] and e2["state"]),
               f"[桌面] 再点一下回到编辑态: {e2['perf']} / 可见 {e2['rows']} 行")
@@ -99,7 +109,7 @@ async def main():
         # --- 不持久化：刷新回默认（桌面 = 编辑态）---
         # reload 之后不重设 #fPdf，所以就别等谱面渲染了——setPerf 是文件末尾同步跑的那几行，
         # 在 boot() 之前，页面一加载完状态就已经定下来了（等谱面只会等成超时）
-        await pg.click("#bPerf"); await pg.wait_for_timeout(200)
+        await toggle_perf(pg)
         await pg.reload(); await pg.wait_for_timeout(1500)
         r=await pg.evaluate(STATE)
         print(ok(not r["perf"]), f"[桌面] 刷新回默认、不记忆上一态: perf={r['perf']}")
@@ -138,7 +148,7 @@ async def main():
         t2=await pg2.evaluate(STATE)
         print(ok(t2["perf"] and t2["rows"]==1),
               f"[触屏] 展开工具栏后仍然只有一行: 可见 {t2['rows']} 行，高 {t2['barH']}px")
-        await pg2.click("#bPerf"); await pg2.wait_for_timeout(300)
+        await toggle_perf(pg2)
         t3=await pg2.evaluate(STATE)
         print(ok(not t3["perf"] and t3["edit"] and t3["state"]),
               f"[触屏] 点「演奏」能解锁回编辑态: 可见 {t3['rows']} 行")

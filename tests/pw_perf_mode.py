@@ -1,6 +1,7 @@
 # 演奏态下能切音频模式（T1 → T2）。2026-09-30 用户在手机上报：演奏态找不到切模式的地方。
 # 原因是 #modeSel 放在编辑行（演奏态整行收掉），而演奏行的 #audSel 只列当前模式的音频——
-# 两条路都断了。现在 #lblMode 挪进演奏行；演奏态只给切，不列会写数据的「＋ 新建模式…」。
+# 两条路都断了。v98 起 #lblMode 跟「演奏/编辑」锁一起住菜单「演奏」分区（演奏态下它照样在，
+# 因为那个分区不受 .editOnly 影响）；演奏态只给切，不列会写数据的「＋ 新建模式…」。
 import asyncio, glob, http.server, socketserver, threading, functools
 from playwright.async_api import async_playwright
 ROOT="/home/xiaoyuanzhu/my-life-db/data/assets"
@@ -48,17 +49,20 @@ async def main():
 
         await pg.evaluate("setPerf(true);setBarHidden(false)"); await pg.wait_for_timeout(300)
         print(ok(await pg.evaluate("document.body.classList.contains('perf')")), "进入演奏态")
-        print(ok(await pg.evaluate("$('lblMode').closest('#rowPlay')!==null")), "模式下拉在演奏行里")
-        print(ok(await pg.evaluate(VIS,"#lblMode")), "演奏态下模式下拉可见")
+        # v98：模式选择从演奏行搬进菜单「演奏」分区（跟「演奏/编辑」锁同一块）——
+        # 演奏行在 390px 上只剩 曲目 / 时间 / 菜单，模式按钮那一格让给曲名了
+        await pg.click("#bMenu"); await pg.wait_for_timeout(250)
+        print(ok(await pg.evaluate("$('lblMode').closest('#menu')!==null")), "模式选择在菜单「演奏」分区里")
+        print(ok(await pg.evaluate(VIS,"#lblMode")), "演奏态下模式选择可见（打开菜单就能看到）")
         print(ok(not await pg.evaluate("[...$('modeSel').options].some(o=>o.value==='__new__')")),
               "演奏态：不列「＋ 新建模式…」（它写数据）")
-        # 真实地切：滑到它、选 T2
-        await pg.evaluate("$('lblMode').scrollIntoView({inline:'center'})")
+        # 真实地切：菜单已经开着，直接选 T2
         await pg.select_option("#modeSel","T2"); await pg.wait_for_timeout(800)
         print(ok(await pg.evaluate("activeMode")=='T2'), f"演奏态下切到 T2: activeMode={await pg.evaluate('activeMode')}")
         h2=await pg.evaluate("track.audios.find(a=>a.mode==='T2').hash")
         print(ok(await pg.evaluate("track.lastAudio")==h2), "音频跟着换成 T2 的那个")
 
+        await pg.click("#bMenu"); await pg.wait_for_timeout(200)
         await pg.evaluate("setPerf(false)"); await pg.wait_for_timeout(200)
         print(ok(await pg.evaluate("[...$('modeSel').options].some(o=>o.value==='__new__')")),
               "切回编辑态：「＋ 新建模式…」回来了")

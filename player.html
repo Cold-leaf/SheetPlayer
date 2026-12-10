@@ -241,7 +241,7 @@ body.perf .editOnly{display:none}
 #menu .msec{color:var(--info);font-size:12px;font-weight:600;margin:10px 0 4px;border-top:1px solid var(--border);padding-top:10px}
 /* 只对 #menu 的**直接**首个子元素免掉上方分隔线。编辑分区现在包在 .editOnly 里，
    用后代选择器的话每个分区里的第一个 .msec 也会被误判成 first-child、丢掉自己的分隔线 */
-#menu > .msec:first-child,#menu > .editOnly:first-child > .msec:first-child{margin-top:0;border-top:0;padding-top:0}
+#menu > .msec:first-child{margin-top:0;border-top:0;padding-top:0}
 #menu label{display:flex;gap:6px;align-items:center;margin:4px 0;white-space:nowrap;cursor:pointer}
 /* 窄屏：菜单从右边收缩 + min-width:240px + label 又 nowrap → 长行会往左伸出屏幕。
    必须排在上面两条之后（同特异性靠源码顺序取胜），否则 min-width 和 white-space 都会被压回去 */
@@ -998,6 +998,10 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 #playSlot #chips{flex-wrap:wrap}
 #playSlot #chipWrap{flex:1 1 100%;min-width:0;flex-wrap:wrap}
 #playSlot label{white-space:nowrap}
+/* 菜单顶部的「演奏」分区：模式选择 + 演奏/编辑锁。跟 #playSlot 里搬进来的按钮同一套手感
+   （44px 高、最宽 160）——它们在工具栏里本来是同一档尺寸，进菜单不该变小 */
+#perfRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#perfRow .choiceButton,#perfRow #bPerf{min-height:44px;max-width:160px}
 #choiceDialog{position:fixed;inset:0;z-index:60;background:var(--scrim);display:none;align-items:center;justify-content:center}
 #choiceDialog>div{box-sizing:border-box;width:480px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);overflow:auto;padding:16px;background:var(--bg-soft);color:var(--text);border-radius:12px}
 #choiceHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -1037,8 +1041,9 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 <div id="bar">
  <!-- ============ 第 1 行：演奏行 ============
       演奏态（body.perf）下工具栏只剩这一行，见 setPerf()。能留在这一行的判据是
-      「放音时需要、且不写数据」：选曲、走带。手机上连放音参数（模式/音频版本/速度/跟随/
-      拍点/段落/A–B 循环）都放不下，整块 #playExtra 搬进菜单的「播放」分区（syncPlaySlot）。
+      「放音时需要、且不写数据」：选曲、走带、播放列表翻页、菜单。手机上连放音参数（音频版本/
+      速度/跟随/拍点/段落/A–B 循环）都放不下，整块 #playExtra 搬进菜单的「播放」分区（syncPlaySlot）；
+      「模式」和「演奏/编辑」v98 起常驻菜单「演奏」分区——一次会话定一次的开关不该占这一行的格子。
       编辑才用得上的东西一律去第 2 行——不是收纳洁癖，是为了让「锁上就真的没有编辑入口」
       在结构上成立，而不是靠逐个 display:none 去补（那种做法漏一个就是数据被改） -->
  <div class="row" id="rowPlay">
@@ -1050,8 +1055,8 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <input type="file" id="fAud" hidden accept="audio/*">
   <span id="currentTrackName" title=""></span>
   <button id="pickTrack" class="choiceButton" aria-haspopup="dialog">曲目 ▾</button><select id="trackSel" hidden></select>
-  <span id="modeAnchor" hidden></span>
-  <span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span>
+  <!-- 模式切换原来在这里，v98 收进菜单「演奏」分区——它跟「演奏/编辑」锁一样，
+       是「一次会话定一次」的开关，不是放音时随手要拨的东西 -->
   <!-- ===== 放音参数（音频版本 / 速度 / 跟随 / 拍点 / 段落）。
         手机上一次放不下这么多，整块会被 syncPlaySlot() 搬进菜单的「播放」分区；
         桌面上它原样留在行里。搬的是**同一个节点**，不是复制一份——复制就得写一套同步，
@@ -1089,19 +1094,18 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    </button>
    <span id="tTxt"><span id="tCur">0:00</span><span id="tDur"> / 0:00</span></span>
   </span>
+  <!-- 播放列表条：上一首 / 列表位置 / 下一首。✕（退出播放列表）v98 收进弹层头部——
+       它一次会话按一次，占着一格 44px 换不来什么，而这一行每一格都要留给曲名 -->
   <span id="plBox" style="display:none">
    <button id="plPrev" title="上一首">⏮</button>
    <button id="plNow" title="显示/管理播放列表"></button>
    <button id="plNext" title="下一首">⏭</button>
-   <button id="plStop" title="退出播放列表">✕</button>
   </span>
   </div>
-  <!-- sysBox：演奏·编辑 锁 + 菜单入口。在 .rowScroll 之外，所以行内容怎么滑它都在。
-       这俩丢不起：菜单是通往一切设置的入口，「演奏」是解锁编辑的唯一途径 -->
+  <!-- sysBox：菜单入口 + 收起键。在 .rowScroll 之外，所以行内容怎么滑它都在。
+       菜单是通往一切设置的入口，丢不起。（「演奏/编辑」锁 v98 收进菜单「演奏」分区：
+       它是一次会话定一次的状态，不是放音时随手拨的东西，而 390px 上那一行每一格都要留给曲名） -->
   <span id="sysBox">
-   <!-- 演奏 / 编辑 锁。文案显示**当前**状态（跟菜单里那个方向按钮同一套说法，见 bHoriz）。
-        不持久化：跟 chkNum/chkProg/chkFollow/初始方向一致，刷新即回默认 -->
-   <button id="bPerf" title="当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）">编辑</button>
    <button id="bMenu" title="更多设置与数据">菜单</button>
    <button id="bBar" title="隐藏工具栏，给谱面腾地方">▲</button>
   </span>
@@ -1171,6 +1175,15 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 <div id="menu" style="display:none">
  <!-- 手机上演奏行放不下这些放音参数，syncPlaySlot() 会把 #playExtra 整块搬到这里；
       桌面上 #playExtra 留在行里，这一节整块收起。搬的是同一个节点，不是复制品 -->
+ <!-- 演奏：这次要怎么用（演奏态 / 编辑态）+ 切音频模式。
+      两件都从工具栏搬进来（v98）：它们是一次会话里定一次的开关，不是放音时随手要拨的东西，
+      而 390px 那一行每一格都得留给曲名、时间和菜单。文案显示**当前**状态（跟菜单里方向按钮同一套说法）。
+      这里不能放进 .editOnly —— 演奏态下「切回编辑」和「换模式」恰恰是最需要的两个动作 -->
+ <div class="msec" id="perfSecHd">演奏</div>
+ <div class="mrow" id="perfRow">
+  <span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span>
+  <button id="bPerf" title="当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）">编辑</button>
+ </div>
  <div class="msec" id="playSecHd" style="display:none">播放</div>
  <div id="playSlot"></div>
  <!-- 原来在工具栏第一行，跟「曲目 / 工具」挤在一起。收进菜单——项目模型下
@@ -1258,6 +1271,9 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <label title="每首放完停在下一首开头，等你按播放"><input type="checkbox" id="plPopPause">每首后暂停</label>
   <button id="plPopAdd" title="把当前曲目加进列表">＋ 当前曲目</button>
   <button id="plPopStart" class="open" title="从第一首开始播">▶ 开始播放</button>
+  <!-- 退出播放列表原来在工具栏那条状态条上（✕）。它一次会话按一次，挪进弹层：
+       列表保留、只是不再连着放，跟「清空」是两件事 -->
+  <button id="plPopExit" title="退出播放列表（列表本身保留）">退出播放</button>
   <button id="plPopClear" title="清空播放列表">清空</button>
   <button id="plPopClose" title="关闭">✕</button>
  </div>
@@ -1726,10 +1742,12 @@ function syncChoiceButtons(){
   // 工具栏这一格也只有 180px，完整名字铺上去只剩「XH_雪花的快…」。同一个 trackTitle 拆法，
   // 完整名字留在 title 里（都属「曲目界面」上铺曲名的地方，和胶囊/底条保持一致）
   $('currentTrackName').textContent=name?trackTitle(name):'';$('currentTrackName').title=name;
-  // 窄屏（手机/触屏）省字：「模式·标准」→「标准」，「曲目 ▾」→ 曲名 ▾。
+  // 窄屏（手机/触屏）省字：「曲目 ▾」→ 曲名 ▾。
   // 曲名本来就写在按钮上，那个 180px 的 #currentTrackName 只在桌面出现（那里地方够）
+  // 模式按钮 v98 起常驻菜单「演奏」分区，那儿横向有富余——一律带「模式·」前缀：
+  // 单写「标准」在菜单里跟速度档、音频版本分不开
   const narrow=narrowBarQuery.matches;
-  $('pickMode').textContent=(narrow?activeMode:'模式·'+activeMode)+' ▾';$('pickMode').title=activeMode;
+  $('pickMode').textContent='模式·'+activeMode+' ▾';$('pickMode').title=activeMode;
   $('pickTrack').textContent=(narrow&&name?trackTitle(name):'曲目')+' ▾';$('pickTrack').title=name||'';
   $('currentTrackName').style.display=narrow?'none':'';
   $('pickSheet').disabled=$('sheetSel').disabled;
@@ -5769,7 +5787,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v97';
+const BUILD='v98';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -7416,12 +7434,17 @@ aud.addEventListener('ended',()=>{
 function syncPL(){
   const box=$('plBox');
   box.style.display=(plOn&&PL.items.length)?'inline-flex':'none';
-  if(plOn&&PL.items.length)$('plNow').textContent='列表 '+(plIdx+1)+'/'+PL.items.length;
+  // 窄屏只写「1/8」：一行要装下 播放键 / 曲目 / ⏮ / 位置 / ⏭ / 菜单 / ▲，
+  // 「列表 」两个字占掉 28px 就够把整行顶出可视区（实测 390px 溢出 10px）
+  if(plOn&&PL.items.length)$('plNow').textContent=
+    (narrowBarQuery.matches?'':'列表 ')+(plIdx+1)+'/'+PL.items.length;
   $('plCount').textContent=PL.items.length?PL.items.length+' 首':'';
   $('plPopCount').textContent=PL.items.length?PL.items.length+' 首':'';
   $('plLoop').checked=PL.loop;$('plPause').checked=PL.pauseEach;
   $('plPopLoop').checked=PL.loop;$('plPopPause').checked=PL.pauseEach;
   drawPL();syncReh();
+  // 列表条出现/消失都会改变行宽：出现时它可能得搬进菜单，消失时要搬回来
+  if(typeof schedulePlaySlot==='function')schedulePlaySlot();
 }
 async function renderPL(box){                       // 渲染一份列表到指定容器（曲目库面板 + 弹层共用）
   if(!box||!idb)return;
@@ -7671,7 +7694,7 @@ $('plStart').onclick=()=>{
 };
 $('plPrev').onclick=()=>plPlay(plIdx-1,!aud.paused);
 $('plNext').onclick=()=>plPlay(plIdx+1,!aud.paused);
-$('plStop').onclick=()=>{plStop();msg('已退出播放列表')};
+$('plPopExit').onclick=()=>{plStop();$('plPop').style.display='none';msg('已退出播放列表')};
 // 播放列表弹层：点「列表 1/3」开合，点歌曲切换、加当前曲目、删、循环/暂停
 /* 两个入口各弹各的方向：工具栏那个钉在工具栏下方；胶囊上的曲名在屏幕最底部，
    列表要顶在它上面——手机上从屏幕最底去够屏幕最顶的列表太远。
@@ -8178,17 +8201,19 @@ function syncPinnedPlay(){
   syncBarH();
 }
 pinnedPlayQuery.addEventListener('change',syncPinnedPlay);
-/* 放音参数（谱面 / 模式 / 音频版本 / 速度 / 跟随 / 拍点 / 段落 / A–B 循环）放哪。
+/* 放音参数（谱面 / 音频版本 / 速度 / 跟随 / 拍点 / 段落 / A–B 循环）放哪。
    **按实测宽度决定，不按设备分类**：先摆回演奏行量一遍，放不下（会横滑）才一件一件搬进菜单的
    「播放」分区，搬到装得下为止。这样 390 手机搬走大半、834 平板只搬走循环，桌面一件都不搬
    （桌面 .row 本来就折行，不产生横滑）。搬的是同一个节点（不是复制品），所以没有第二份状态要
-   同步；#playAnchor / #modeAnchor 记住原位置，playOrder 记住原始顺序。
+   同步；#playAnchor 记住原位置，playOrder 记住原始顺序。
+   播放列表条（#plBox）也在这条链上，但排在最后：列表开着时它是「换一首」的唯一入口，
+   比任何放音参数都紧，可真装不下时它也得走（320/390 有列表时一行要装 7 个控件）。
    每次都要先摆回去再量：搬走之后行当然不溢出，直接在搬走状态下量永远量不出"放不下" */
 let playOrder=null;   // 行里放音参数的原始顺序，只在第一次 syncPlaySlot 时记下
 function syncPlaySlot(){
   const ex=$('playExtra'),slot=$('playSlot'),hd=$('playSecHd'),tt=$('tTxt'),tp=$('transport');
-  const aPlay=$('playAnchor'),aMode=$('modeAnchor'),mode=$('lblMode');
-  if(!ex||!slot||!hd||!tt||!tp||!aPlay||!aMode||!mode)return;
+  const aPlay=$('playAnchor'),plBox=$('plBox');
+  if(!ex||!slot||!hd||!tt||!tp||!aPlay||!plBox)return;
   const row=document.querySelector('#rowPlay .rowScroll');if(!row)return;
   // 行里的原始顺序只记一次：搬回来要按它摆，不能靠 append 碰运气
   if(!playOrder)playOrder=[...ex.children];
@@ -8196,23 +8221,36 @@ function syncPlaySlot(){
   // 注意搬的是 ex 的**子元素**（不是 ex 本身），所以复位也得逐个搬回 ex，光把 ex 挪回去是空的
   const restore=()=>{
     for(const el of playOrder)if(el.parentNode!==ex)ex.appendChild(el);
-    if(mode.parentNode!==aMode.parentNode)aMode.parentNode.insertBefore(mode,aMode.nextSibling);
     if(tt.parentNode!==tp)tp.appendChild(tt);
+    if(plBox.parentNode!==row)row.appendChild(plBox);   // 它是 .rowScroll 的最后一个子元素
     if(ex.parentNode!==aPlay.parentNode)aPlay.parentNode.insertBefore(ex,aPlay.nextSibling);
   };
   restore();
   // 1px 容差：亚像素不该触发搬家，但真多出 4px 就是能划动的横滑条，必须继续搬。
   // 量之前强制重排，否则读到的是搬家前的旧宽度
   const over=()=>{void row.offsetWidth;return row.scrollWidth>row.clientWidth+1};
-  // 一件一件往外搬，顺序 = 重要性从低到高：段落 → 循环 → 拍点 → 跟随 → 速度 → 音频 → 谱面 →
-  // 模式 → 时间。判据是实测宽度，不是设备分类——390 手机搬走大半，834 平板只搬走循环，
-  // 桌面（指针是鼠标、行本来就折行）一件都不搬。
-  // 每次插到 slot 最前：倒着搬 + 头插，最终顺序正好还原成行里的顺序
-  const movables=[...[...playOrder].reverse(),mode,tt];
+  // 搬的优先级＝playOrder 倒过来＝重要性从低到高：段落 → 循环 → 拍点 → 跟随 → 速度 → 音频 → 谱面。
+  // 判据是实测宽度，不是设备分类——390 手机搬走大半，834 平板只搬走循环，桌面一件都不搬。
+  // 搬完再按 playOrder 正序重排一遍：appendChild 只是追加，不重排的话菜单里会按
+  // 「搬走的先后」倒着长（谱面掉到最后）。
+  // 时间和模式 v98 起都不在这条链上：时间跟播放键是**一对**，拆开之后行里只剩一个
+  // 孤零零的 ▶、菜单末尾挂一个「0:00」；模式常驻菜单「演奏」分区（见菜单顶部）。
+  const movables=[...[...playOrder].reverse()];
   for(const el of movables){
     if(!over())break;
-    slot.insertBefore(el,slot.firstChild);
+    slot.appendChild(el);
   }
+  // 播放列表条（⏮ 位置 ⏭）排在这条链的**最后**：放音参数全搬走了还装不下才轮到它。
+  // 320/390 上有列表时一行要装 7 个控件，实测 228 > 217，光搬放音参数不够。
+  // 它搬进「播放」分区时排在最前——列表放着的时候它是那一节里最要紧的东西
+  if(plBox.style.display!=='none'&&over()){
+    slot.insertBefore(plBox,slot.firstChild);
+    void row.offsetWidth;
+  }
+  // appendChild 对已在 slot 里的节点是「移动」，所以这一遍只是把它们排回行里的顺序
+  for(const el of playOrder)if(el.parentNode===slot)slot.appendChild(el);
+  // 上面那遍重排会把它带到末尾——列表条在「播放」分区里排最前才对
+  if(plBox.parentNode===slot)slot.insertBefore(plBox,slot.firstChild);
   hd.style.display=slot.children.length?'':'none';
   syncBarH();
 }

@@ -149,9 +149,10 @@ async def main():
         print(ok(True), "⏭ 下一首")
 
         # 退出播放列表
-        await pg.evaluate("$('plStop').onclick()")
+        # v98：✕（退出播放列表）从工具栏状态条搬进弹层头部，改名「退出播放」
+        await pg.evaluate("$('plPopExit').onclick()")
         await pg.wait_for_timeout(200)
-        print(ok(await pg.evaluate("!plOn") and await pg.evaluate("getComputedStyle($('plBox')).display")=="none"), "✕ 退出播放列表")
+        print(ok(await pg.evaluate("!plOn") and await pg.evaluate("getComputedStyle($('plBox')).display")=="none"), "「退出播放」退出播放列表")
 
         # 音频缺失回退：把条目的 audioHash 改成不存在的
         await pg.evaluate("PL.items[0].audioHash='deadbeef';savePL()")

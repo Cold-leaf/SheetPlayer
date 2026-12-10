@@ -86,9 +86,14 @@ async def main():
         mv=await pg2.evaluate("""()=>({slot:document.getElementById('playSlot').children.length,
             follow:!!document.getElementById('chkFollow').closest('#menu'),
             audio:!!document.getElementById('pickAudio').closest('#menu'),
-            track:!!document.getElementById('trackSel').closest('#menu')})""")
+            track:!!document.getElementById('trackSel').closest('#menu'),
+            mode:!!document.getElementById('lblMode').closest('#menu'),
+            perf:!!document.getElementById('bPerf').closest('#menu')})""")
         print(ok(mv["slot"]>0 and mv["follow"] and mv["audio"]),
               f"放不下的放音参数确实搬进了菜单「播放」分区（{mv['slot']} 件）: 跟随={mv['follow']} 音频={mv['audio']}")
+        # v98：模式与「演奏/编辑」锁也常驻菜单「演奏」分区——一次会话定一次的开关，
+        # 不该占着演奏行那一格（390px 上那一格本来是给曲名的）
+        print(ok(mv["mode"] and mv["perf"]), f"模式与演奏锁在菜单「演奏」分区里: 模式={mv['mode']} 锁={mv['perf']}")
         print(ok(not mv["track"]), "曲目按钮留在行里（「现在是哪首」不该藏进菜单）")
 
         print("\npage errors:",errs or "(none)")

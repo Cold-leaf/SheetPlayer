@@ -128,12 +128,16 @@ async def main():
         # 上一个模式的工具栏高度上；这一趟会真的重适配一次，把 zoom 落到当前工具栏的稳态，
         # 之后两次切换才有干净的基准可比
         await pg.select_option("#mode","play"); await asyncio.sleep(settle)
+        # v98：「演奏 / 编辑」锁在菜单「演奏」分区里了，点它之前先把菜单打开（开着点不会关）
+        await pg.click("#bMenu"); await asyncio.sleep(settle)
         await pg.click("#bPerf"); await asyncio.sleep(settle)
         await pg.click("#bPerf"); await asyncio.sleep(settle)
+        await pg.click("#bMenu"); await asyncio.sleep(settle)
         z0=await pg.evaluate("zoom")
+        await pg.click("#bMenu"); await asyncio.sleep(settle)
         await pg.click("#bPerf"); await asyncio.sleep(settle)
         z1=await pg.evaluate("zoom")
-        await pg.click("#bPerf"); await asyncio.sleep(settle)
+        await pg.click("#bMenu"); await asyncio.sleep(settle)
         print(ok(z1>z0), f"切演奏态（编辑行/状态行收起）仍然重适配: zoom {round(z0,3)} → {round(z1,3)}")
         # 收起工具栏同理：工具栏没了、底部胶囊浮出来，谱面该按新的可用高重算
         z3=await pg.evaluate("zoom")
