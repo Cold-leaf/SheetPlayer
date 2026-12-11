@@ -45,18 +45,30 @@ async def main():
         for iid in ["nextN","skipN","bSkip","bClr","off","shift","bShift","chkFollow","chkNum","chkProg","chkAlignY","chkSnapX","barWin","bExp","fMap"]:
             ex=await pg.evaluate(f"!!document.getElementById('{iid}')")
             if not ex: print("  MISSING", iid)
-        # 点菜单里的「清空时间」不关菜单（在菜单内点击不关闭）
+        # v101：菜单从一个"一屏装下全部设置"的抽屉拆成六个下拉，「命令类选中即关」。
+        # #bClr 是命令（它写数据、且不可逆地清空时间点），所以点完菜单收起——
+        # 原来的断言正好相反（那时候同一层里还装着十几个要连续调的旋钮）。
         await pg.evaluate("E=[{m:1,t:1,src:'tap'}];refresh()")
         await pg.click("#bClr"); await asyncio.sleep(0.2)
-        print(ok(await pg.is_visible("#menu")), "点菜单内控件后菜单仍开（可连续调整）")
+        print(ok(await pg.is_visible("#menu")==False), "命令类点完就收起（#bClr 清空时间点）")
         print(ok(await pg.evaluate("E.length")==0), "「清空时间」在菜单里照常工作")
+        # ✓ 开关类相反：点完留在原地，否则看不见"点了一下变成什么"
+        await pg.click("#bMenu"); await asyncio.sleep(0.2)
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=view]').click()"); await asyncio.sleep(0.2)
+        theme0=await pg.evaluate("document.documentElement.dataset.theme")
+        await pg.click("#bTheme"); await asyncio.sleep(0.2)
+        print(ok(await pg.is_visible("#menu")), "✓ 开关类不关菜单（#bTheme 主题）")
+        print(ok(await pg.evaluate("document.documentElement.dataset.theme")!=theme0), "主题确实切了")
+        await pg.evaluate("toggleTheme();1")   # 复位，后面的断言按夜晚主题来
+        await asyncio.sleep(0.2)
         # 点菜单外关闭
         await pg.mouse.click(640, 850); await asyncio.sleep(0.2)
         print(ok(await pg.is_visible("#menu")==False), "点菜单外关闭")
 
         # 工具栏三段：演奏行 / 编辑行 / 状态行（见 pw_perf.py 的演奏态）
+        # v101：工具栏四段——菜单栏 / 播放条 / 编辑行 / 状态栏
         rows=await pg.eval_on_selector_all("#bar .row","e=>e.map(r=>r.id)")
-        print(ok(rows==["rowPlay","rowEdit","rowState"]), f"工具栏三段: {rows}")
+        print(ok(rows==["rowMenu","rowPlay","rowEdit","rowState"]), f"工具栏四段: {rows}")
 
         # 关键工作流仍可用：标小节 + 打时间 + 撤销 + 频谱
         await pg.select_option("#mode","mark")

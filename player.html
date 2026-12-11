@@ -91,6 +91,8 @@ button:active{opacity:.65}
   /* min-width 跟 min-height 一起给：只给高度的话，「▲」「×」「跳」这种一个字的方钮
      会变成 39×44、34×44 的竖条，宽度还是点不准 */
   #bar button,#bar label,#bar select{min-height:44px;min-width:44px;box-sizing:border-box}
+  /* 状态栏是读数条，不参与 44px 那套：它只有 22px 高，撑到 44 会把整条读数带顶成一堵墙 */
+  #bar #rowState .sBarBtn{min-height:18px;min-width:0}
   #bar button,#bar label{padding:6px 12px}
   #bar label:has(select){padding:2px 10px}
   .row{gap:8px}
@@ -235,7 +237,7 @@ body.perf .editOnly{display:none}
    #panel / #plPop 同理。--barH 兜底值统一成 96px（JS 一开始就会写真实值，
    兜底只在脚本还没跑起来的一瞬起作用） */
 #menu{position:fixed;top:calc(var(--barH,96px) + 6px);right:8px;background:var(--bg-soft);color:var(--text);border:1px solid var(--border);
-   border-radius:8px;padding:10px 14px;z-index:25;overflow:auto;min-width:240px;box-sizing:border-box;
+   border-radius:8px;padding:10px 14px;z-index:25;overflow:auto;min-width:240px;max-width:min(360px,calc(100vw - 16px));box-sizing:border-box;
    max-height:calc(100dvh - var(--barH,96px) - 22px);
    box-shadow:0 6px 20px var(--shadow)}
 #menu .msec{color:var(--info);font-size:12px;font-weight:600;margin:10px 0 4px;border-top:1px solid var(--border);padding-top:10px}
@@ -255,10 +257,34 @@ body.perf .editOnly{display:none}
    margin:3px 5px 3px 0;display:inline-block}     /* 文件选择的 label 也做成按钮样子，跟导出本曲标注一致 */
 /* 带上 type=text：新建/重命名模式那两个输入框原来没样式，暗色主题里露出白色系统外观 */
 #menu input[type=number],#menu input[type=text]{width:58px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px}
-/* 菜单里的下拉（速度 / 音频 / 谱面 / 模式——手机上是 #playExtra 搬过来的）。
+/* 菜单里的下拉（速度 / 音频 / 谱面 / 模式）。
    原来菜单里一个 select 都没有，所以没有基础外观；不补这条会露出系统白色控件 */
 #menu select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px;max-width:52vw}
 #menu .choiceButton{max-width:100%}
+/* v101 第 2 步：仍是**一个**弹层盒子，里面的六份内容按 #menu[data-open] 决定显示哪一组。
+   显隐写在 CSS 里而不是逐个 style.display——六处显隐就是六处会不同步的地方，
+   而"同一时刻只能开一组"本来就该由一条规则保证，不该由六个开关互相善后来保证 */
+#menu > .mset{display:none}
+/* 没有 data-open 时把六组全摆出来。这不是给用户看的入口——正常路径一定经 openMenuFor，
+   它会把 data-open 写上。这条是给"直接 display:block 打开盒子"的那些地方留的退路：
+   调试脚本和不少既有测试就是这么开的，没有它就会看到一个空盒子。
+   必须排在上面那条之后、data-open 那几条之前：同特异性靠源码顺序取胜（都是 1 id + 2 属性/类） */
+#menu:not([data-open]) > .mset{display:block}
+#menu[data-open=file] > .mset[data-menu=file],
+#menu[data-open=edit] > .mset[data-menu=edit],
+#menu[data-open=view] > .mset[data-menu=view],
+#menu[data-open=play] > .mset[data-menu=play],
+#menu[data-open=sheet] > .mset[data-menu=sheet],
+#menu[data-open=help] > .mset[data-menu=help],
+#menu[data-open=index] > .mset[data-menu=index]{display:block}
+/* 每组自己的第一个小标题不该顶上还有一条分隔线（原来那条只认 #menu 的直接子元素，
+   现在多了一层 .mset，得同样认 .mset 的直接子元素） */
+#menu > .mset > .msec:first-child{margin-top:0;border-top:0;padding-top:0}
+/* 菜单索引（#bMenu 打开的那一组）：窄屏把菜单名横向滚出去了也总有路可走。
+   六格按两列排，键盘 Tab 顺序就是文件→编辑→视图→播放→谱面→帮助 */
+#menu .miGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+#menu .miGrid button{margin:0;padding:8px 10px;justify-content:flex-start;font-size:13px}
+#menu .mrowVal{min-width:44px;text-align:center;color:var(--info);font-variant-numeric:tabular-nums;font-size:13px}
 /* safe center：一行宽得装不下时退回 start（跟随翻页要的是"整页贴左"，居中会让第一页
    滚不到）；只有一行比视口还窄时才居中——单页谱子横向铺开就是这种几何 */
 #pages.horiz{display:flex;flex-direction:row;align-items:flex-start;width:max-content;
@@ -909,37 +935,16 @@ body.hidebar #reh{display:flex}
 .libCard.paused .nowbar i{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.libCard .nowbar i{animation:none}}
 
-/* ---------- 曲目库底部的「正在播放」条 ----------
-   曲库盖住谱面之后（#lib 的 z-index 40 高于 #bar 的 20），播放/暂停、上一首/下一首、
-   当前曲名就全都够不到了：#bar 是 display:none，#reh 被整幅 #lib 盖住。
-   只在曲库界面 + 真的有音频时出现，不播就完全不占位。
-   z-index 41：压过 #lib(40)，但低于 ownCloud 面板(45) 和对话框(60)——那两层盖上来时
-   它不该浮在最上面。背景必须是不透明实色：--panel-bg 是 rgba(...,.94)，
-   拿它当底会把下面卡片的字透上来。 */
-#libNow{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));
-  z-index:41;display:none;align-items:center;gap:6px;padding:6px 8px;border-radius:14px;
-  background:var(--surface);border:1px solid var(--border);box-shadow:0 6px 20px var(--shadow)}
-#libNow button{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;
-  display:flex;align-items:center;justify-content:center;border-radius:50%;
-  background:transparent;color:var(--text);border:1px solid var(--border);
-  font-size:15px;line-height:1;cursor:pointer}
-#libNow button:disabled{opacity:.35;cursor:default}
-#libNow #libNowPlay{width:48px;height:48px;min-width:48px;min-height:48px;
-  background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:17px}
-#libNow #libNowGo{flex:1;min-width:0;width:auto;height:auto;min-height:44px;
-  flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;
-  padding:4px 6px;border:none;border-radius:10px;background:transparent;text-align:left}
-#libNow #libNowGo:active{background:var(--surface-2)}
-#libNowName,#libNowMeta{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 曲名一行截断，元信息（列表位置 · 模式 · 音频名）给两行：音频名长短不一，
-   「交响乐现场实况录音版」这类 10 个字的名字单行放不下、被剪成「交响乐现场实…」就白报了。
-   两行仍在 48px 的播放键高度之内，底条不会长高 */
-#libNowMeta{white-space:normal;overflow-wrap:anywhere;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-#libNowName{font-size:13px;font-weight:600}
-#libNowMeta{font-size:11px;color:var(--text-dim)}
-/* 迷你条占着底部 62px，最后一行卡片不能被它压住 */
-#lib.hasNow #libBox{padding-bottom:96px}
+/* ---------- 曲库界面里谁在放音 ----------
+   曲库是盖满整屏的（#lib z-index 40 > #bar 20，胶囊 32 也被压在下面），一进来
+   播放/暂停、上一首/下一首、当前曲名就都没有入口了。
+   这里**不另造一条播放条**：胶囊（#reh）本来就是这件事的答案，只是平时它要收起工具栏才露。
+   曲库打开 + 真载着音频 → 把它抬到 #lib 上面（z-index 41，仍低于 ownCloud 45 / 对话框 60）。
+   两个类分开是有意的：libopen 讲"在曲库里"、hasplay 讲"有东西在放"，两个条件同时成立才露面——
+   曲库里没放音时，底下那条胶囊只是噪音，而"正在播什么"本来也不该有两处 */
+body.libopen.hasplay #reh{display:flex;z-index:41}
+/* 胶囊压在列表底部：最后一行卡片要给它留出高度，否则滚到底也看不见最后一张 */
+body.libopen.hasplay #libBox{padding-bottom:96px}
 /* ⋯ 弹层：卡片上的五个动作全收在这里。position:fixed 由 JS 按按钮位置摆，
    所以滚动时要关掉它（JS 里挂 scroll 监听），不然会浮在半空 */
 #libPop{position:fixed;z-index:42;display:none;flex-direction:column;gap:2px;padding:6px;
@@ -986,24 +991,48 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 </style>
 <style>
 #bar select[hidden]{display:none!important}
+/* ---------- v101 工具栏三段 ----------
+   菜单栏 / 播放条 / 编辑行 / 状态栏。前两行仍是 .row（窄屏可横滑），状态栏是一条读数条。
+   三段的判据不是"控件类型"，是"放音时要不要手边够得到"：
+   菜单栏=命令与身份、播放条=边放边拨、编辑行=写数据、状态栏=读当前档 */
+#bar{gap:0}
+#rowMenu{padding:2px 0 4px}
+#rowPlay{padding:2px 0 4px}
+#rowEdit{padding:2px 0 4px}
+/* 顶层菜单名：不是按钮，是"一扇门"。用 #bar button 那套底色会在菜单栏上排出一行小方块，
+   看起来像十个并列的命令——VSCode 那种菜单栏是纯文字，只在高亮时给一点底色 */
+#bar #menubar{display:inline-flex;gap:2px;align-items:center;flex:none}
+#bar #menubar .mb{background:transparent;border:1px solid transparent;border-radius:5px;
+  padding:4px 9px;font-size:13px;color:var(--text);white-space:nowrap;flex:none}
+#bar #menubar .mb:hover{background:var(--surface-2)}
+/* 打开着的那个菜单名要一直亮着：它是"我现在在看哪个下拉"的唯一提示，
+   比下拉自己的边框更靠得住（下拉可能被滚出视口） */
+#bar #menubar .mb[aria-expanded=true]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+/* 状态栏：一条 22px 的读数带，字号 11、颜色 dim。里面的值可以点（工具/缩放/拍点都通往菜单），
+   所以给它 cursor:pointer + hover 底色，但不能长得像按钮——它是读数，不是命令 */
+#rowState{padding:0;min-height:22px;gap:12px;font-size:11px;color:var(--text-dim);
+  justify-content:flex-start;
+  /* 状态栏是 #bar 的最后一段，底边不该再有一条内边距把谱面往下推 */
+  margin-top:1px}
+#rowState .rowScroll{gap:12px}
+#rowState #stat,#rowState #nowBox{font-size:11px}
+#rowState #nowBox{min-width:0;font-weight:600}
+#bar #rowState .sBarBtn{background:transparent;border:1px solid transparent;border-radius:4px;
+  padding:0 6px;height:18px;min-height:0;min-width:0;font-size:11px;color:var(--text-dim);
+  display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+#bar #rowState .sBarBtn:hover{background:var(--surface-2);color:var(--text)}
+/* 演奏态：状态栏整行收掉（见 body.perf #rowState）——那几项在演奏时都不可改，读它没有意义 */
+#sBarTools,#sBarZoom,#sBarBeats{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+
 #currentTrackName{max-width:180px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 #currentTrackName:empty{display:none}
 #bar #rowPlay>#bPlay{width:44px;height:44px;min-width:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
 #bar .choiceButton{min-height:44px;max-width:160px;overflow:hidden;text-overflow:ellipsis}
-/* 放音参数那一坨：在演奏行里不占自己的盒子（display:contents），子元素直接当 flex 项，
-   桌面版式跟拆块之前一模一样；手机整块搬进菜单时由 #playSlot 接手排布 */
-#playExtra{display:contents}
-#playSlot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-/* 搬进来的选择类按钮沿用行里的手感：44px 高、最宽 160（#bar .choiceButton 那条管不到 #menu） */
-#playSlot .choiceButton{min-height:44px;max-width:160px}
-#playSlot:empty{display:none}
-#playSlot .sep{display:none}
-/* 段落 chips 在菜单里要能折行铺开：行里那条 nowrap 是给横滑容器用的，菜单是竖着长的 */
-#playSlot #chips{flex-wrap:wrap}
-#playSlot #chipWrap{flex:1 1 100%;min-width:0;flex-wrap:wrap}
-#playSlot label{white-space:nowrap}
-/* 菜单顶部的「演奏」分区：模式选择 + 演奏/编辑锁。跟 #playSlot 里搬进来的按钮同一套手感
-   （44px 高、最宽 160）——它们在工具栏里本来是同一档尺寸，进菜单不该变小 */
+/* 桌面三段的密度由末尾那条 @media (pointer:fine) 收，这里不再写第二套 */
+#bar #rowMenu,#bar #rowPlay,#bar #rowEdit{padding:2px 0 3px}
+/* 菜单里的选择类按钮沿用工具栏的手感：44px 高、最宽 160（#bar .choiceButton 那条管不到 #menu） */
+#menu .mrow .choiceButton{min-height:44px;max-width:160px}
+/* 菜单顶部的「演奏」分区：模式选择 + 演奏/编辑锁，跟工具栏里是同一档尺寸，进菜单不该变小 */
 #perfRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #perfRow .choiceButton,#perfRow #bPerf{min-height:44px;max-width:160px}
 #choiceDialog{position:fixed;inset:0;z-index:60;background:var(--scrim);display:none;align-items:center;justify-content:center}
@@ -1027,6 +1056,32 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   #bar .choiceButton{max-width:130px;flex:0 1 auto;min-width:56px;padding-left:8px;padding-right:8px}
   #bar #rowPlay .rowScroll{gap:4px}
 }
+/* 桌面（鼠标）这一档要的是"三段加起来不超过原来那一坨"。
+   原来的三行是 rowPlay 50 + rowEdit 50 + 空状态行 0 = 120px（含 #bar 自身上下 5px 内边距）。
+   现在多了一条菜单栏和一条**真的**状态栏，所以每一行都得压扁才对得起那 120px 的预算：
+   菜单名 24 / 播放条 30 / 编辑行 30 / 状态栏 18，行内边距收到 1px。
+   选择器一律带 #bar：#bar button / #bar .choiceButton 是 2 个 id 的特异性，
+   只写 #rowPlay button（1 id + 1 元素）压不过它们，写了也是白写。
+   只在 pointer:fine 下压：触屏那套 44px 命中区是另一条硬约束，两者按输入设备分开。
+   触屏笔记本 any-pointer:coarse 为真时这里不生效，走 44px——那是对的，用户真用手指点 */
+@media (pointer:fine){
+  #bar{padding-top:3px;padding-bottom:3px}
+  #bar #rowMenu,#bar #rowPlay,#bar #rowEdit{padding:1px 0}
+  #bar #rowMenu .choiceButton{min-height:24px;height:24px;padding:0 7px;font-size:12px}
+  #bar #rowMenu #menubar .mb{min-height:24px;padding:0 8px;font-size:12px}
+  #bar #rowPlay button,#bar #rowPlay label{min-height:30px;padding:0 7px;font-size:12px}
+  #bar #rowPlay select{min-height:26px;padding:0 3px;font-size:12px}
+  #bar #rowPlay .choiceButton{min-height:30px;max-width:120px}
+  #bar #rowEdit button,#bar #rowEdit label{min-height:30px;padding:0 7px;font-size:12px}
+  #bar #rowEdit select{min-height:26px;padding:0 3px;font-size:12px}
+  #bar #rowPlay #bPlay{width:30px;height:30px;min-height:30px}
+  #bar #rowPlay #tTxt{font-size:11px}
+  /* sysBox 里有一条写死 height:44px 的规则，压过才有用 */
+  #bar #sysBox button{height:26px;min-height:26px;min-width:34px;padding:0 7px;font-size:12px}
+  #bar #sysBox{gap:4px}
+  #bar #rowState{min-height:18px;padding:0}
+  #bar #rowState .sBarBtn{min-height:16px;height:16px}
+}
 </style>
 <script>
 /* 主题必须在 body 渲染前落到 <html> 上，否则白天主题会先闪一帧深色（首屏就是一整块黑）。
@@ -1043,33 +1098,58 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 </head>
 <body>
 <div id="bar">
- <!-- ============ 第 1 行：演奏行 ============
-      演奏态（body.perf）下工具栏只剩这一行，见 setPerf()。能留在这一行的判据是
-      「放音时需要、且不写数据」：选曲、走带、播放列表翻页、菜单。手机上连放音参数（音频版本/
-      速度/跟随/拍点/段落/A–B 循环）都放不下，整块 #playExtra 搬进菜单的「播放」分区（syncPlaySlot）；
-      「模式」和「演奏/编辑」v98 起常驻菜单「演奏」分区——一次会话定一次的开关不该占这一行的格子。
-      编辑才用得上的东西一律去第 2 行——不是收纳洁癖，是为了让「锁上就真的没有编辑入口」
-      在结构上成立，而不是靠逐个 display:none 去补（那种做法漏一个就是数据被改） -->
- <div class="row" id="rowPlay">
-  <!-- 行里的内容全在 .rowScroll 里：触屏/窄屏下**它**是横滑容器（不是整行），
-       所以右端的 sysBox 永远占着真实布局位置、不用 sticky 也不会被顶进滚动区深处——
-       sticky 会盖住滑过的控件偷走点击（pw_touch_targets 抓到过 bLoopMore↔bPerf 38×44）。
-       桌面上它就是普通 flex 容器，内容居中、sysBox 靠右缘，经典工具栏两端布局 -->
+ <!-- ============ 第 1 行：菜单栏 ============
+      v101：工具栏按「上一层的东西」重排成三段——菜单栏（命令）/ 播放条（放音）/ 状态栏（读数）。
+      这一行只放命令与身份：左端是六个顶层菜单（下拉内容见 #menu，第 2 步才拆成各自的下拉），
+      右端是「现在打开的是哪一份」（曲名 / 谱面 / 音频）和曲目库、菜单、收起。
+      身份留在行上而不是菜单里：它时刻要看得到，而菜单要一次点击才展开 -->
+ <div class="row rowMenu" id="rowMenu">
   <div class="rowScroll">
+  <span id="menubar" role="menubar" aria-label="主菜单">
+   <button class="mb" data-menu="file" aria-haspopup="true" aria-expanded="false">文件</button>
+   <button class="mb" data-menu="edit" aria-haspopup="true" aria-expanded="false">编辑</button>
+   <button class="mb" data-menu="view" aria-haspopup="true" aria-expanded="false">视图</button>
+   <button class="mb" data-menu="play" aria-haspopup="true" aria-expanded="false">播放</button>
+   <button class="mb" data-menu="sheet" aria-haspopup="true" aria-expanded="false">谱面</button>
+   <button class="mb" data-menu="help" aria-haspopup="true" aria-expanded="false">帮助</button>
+  </span>
   <input type="file" id="fAud" hidden accept="audio/*">
+  <!-- 身份这一格只留一件：现在放的是哪首（点开=播放列表）。谱面版本和音频版本
+       从来不是"时刻要看到"的东西，它们各自进了「谱面」「播放」菜单——
+       那一格里原来并排的三个 ▾ 在 834 宽的平板上就已经挤成三个省略号 -->
   <span id="currentTrackName" title=""></span>
   <button id="pickTrack" class="choiceButton" aria-haspopup="dialog">曲目 ▾</button><select id="trackSel" hidden></select>
-  <!-- 模式切换原来在这里，v98 收进菜单「演奏」分区——它跟「演奏/编辑」锁一样，
-       是「一次会话定一次」的开关，不是放音时随手要拨的东西 -->
-  <!-- ===== 放音参数（音频版本 / 速度 / 跟随 / 拍点 / 段落）。
-        手机上一次放不下这么多，整块会被 syncPlaySlot() 搬进菜单的「播放」分区；
-        桌面上它原样留在行里。搬的是**同一个节点**，不是复制一份——复制就得写一套同步，
-        迟早有一处忘了同步（主题按钮那份复制品就是这么来的，v97 才收掉）。
-        display:contents 让它在行里不占盒子：子元素直接当 flex 项，桌面版式跟搬家前一致 -->
-  <span id="playAnchor" hidden></span>
-  <span id="playExtra">
-  <span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog">谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span>
-  <span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog">音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span>
+  <button id="bLib">曲目库</button>
+  </div>
+  <!-- sysBox：菜单入口 + 收起键。在 .rowScroll 之外，所以行内容怎么滑它都在 -->
+  <!-- 演奏/编辑锁 v101 从菜单搬到这儿（行尾常驻区）：它是一次会话里最常按的键，
+       而菜单要一次点击才展开；更要紧的是它在演奏态也必须在——放进状态栏就等于
+       放进了演奏态整行收掉的那一行，锁上之后就没有解锁口了 -->
+  <span id="sysBox">
+   <button id="bPerf" title="当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）">编辑</button>
+   <button id="bMenu" title="更多设置与数据">菜单</button>
+   <button id="bBar" title="隐藏工具栏，给谱面腾地方">▲</button>
+  </span>
+ </div>
+ <!-- ============ 第 2 行：播放条 ============
+      这一行是「放音时要手边够得到」的全部：走带（▶ + 时间）、速度、跟随、拍点、段落、A–B 循环。
+      判据是「边放边拨」——它们不写标注数据，所以在演奏态也留着（body.perf 只收编辑行/状态栏）。
+      .rowScroll 仍是横滑容器：桌面上它是普通 flex、内容居中；窄屏放不下就走横滑
+      （v101 起不再按实测宽度把控件搬进菜单：搬家要凭一份"原始顺序"才能还原，
+      而那份顺序自己就是第二处状态——横滑条本来就装得下）。
+      走带排最前：它跟速度/段落不一样，是这一行的主角 -->
+ <div class="row" id="rowPlay">
+  <div class="rowScroll">
+  <!-- 原生控件整个收掉，只留自制精简条：播放键 + 时间。点小节/频谱走带是粗定位，
+       精细定位在排练胶囊那条进度条上（触屏没有 ←/→）；音量 iPad 有实体键、桌面用系统音量，不再重复 -->
+  <audio id="aud" style="display:none"></audio>
+  <span id="transport">
+   <button id="bPlay" class="primary" aria-label="播放" aria-pressed="false" title="播放/暂停">
+    <svg id="icPlay" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    <svg id="icPause" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+   </button>
+   <span id="tTxt"><span id="tCur">0:00</span><span id="tDur"> / 0:00</span></span>
+  </span>
   <label>速度<select id="rate">
     <option>0.1</option><option>0.2</option><option>0.3</option><option>0.4</option>
     <option>0.5</option><option>0.6</option><option>0.7</option><option>0.8</option>
@@ -1081,38 +1161,17 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <label id="lblBeats"><input type="checkbox" id="chkBeats">拍点</label>
   <span id="chipWrap"><span style="color:var(--text-dim);flex:none">段落</span><span id="chips"></span></span>
   <!-- A–B 循环：开关 + 设置入口两个按钮，起点/终点/清除/区间文字收进 #loopPop。
-       它跟速度/跟随一样是「设一次、之后只用开关」，所以跟着 #playExtra 走——
-       手机上进菜单的「播放」分区，桌面留在行上 -->
+       它跟速度/跟随一样是「设一次、之后只用开关」 -->
   <span id="loopBox">
    <button id="bLoop" title="开/关 A–B 练习循环">循环</button>
    <button id="bLoopMore" title="设置循环区间：起点 / 终点 / 清除">▾</button>
   </span>
-  </span>
-  <!-- 原生控件整个收掉，只留自制精简条：播放键 + 时间。点小节/频谱走带是粗定位，
-       精细定位在排练胶囊那条进度条上（触屏没有 ←/→）；音量 iPad 有实体键、桌面用系统音量，不再重复 -->
-  <audio id="aud" style="display:none"></audio>
-  <span id="transport">
-   <button id="bPlay" class="primary" aria-label="播放" aria-pressed="false" title="播放/暂停">
-    <svg id="icPlay" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-    <svg id="icPause" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-   </button>
-   <span id="tTxt"><span id="tCur">0:00</span><span id="tDur"> / 0:00</span></span>
-  </span>
-  <!-- 播放列表状态条 v100 整个收进播放列表弹层（⏮ 位置 ⏭ + 退出播放都归那儿）：
-       这一行每一格都得留给曲名，而它三个控件换来的只是「换个顺序放」。
-       换曲子走菜单「播放」分区那个常驻的「全部曲目 ▾」 -->
   </div>
-  <!-- sysBox：菜单入口 + 收起键。在 .rowScroll 之外，所以行内容怎么滑它都在。
-       菜单是通往一切设置的入口，丢不起。（「演奏/编辑」锁 v98 收进菜单「演奏」分区：
-       它是一次会话定一次的状态，不是放音时随手拨的东西，而 390px 上那一行每一格都要留给曲名） -->
-  <span id="sysBox">
-   <button id="bMenu" title="更多设置与数据">菜单</button>
-   <button id="bBar" title="隐藏工具栏，给谱面腾地方">▲</button>
-  </span>
  </div>
- <!-- ============ 第 2 行：编辑行 ============
-      演奏态整行收掉。这里的东西要么写数据（工具 / 撤销 / 自动生成 / 删音频 / 模式），
-      要么决定谱子怎么被看（曲目库 / 缩放）——演奏时都不需要 -->
+ <!-- ============ 第 3 行：编辑行 ============
+      演奏态整行收掉（body.perf #rowEdit）。这里的东西要么写数据、要么决定谱子怎么被看——
+      演奏时都不需要，所以「锁上就真的没有编辑入口」是由**整行收掉**保证的，不是逐个 display:none。
+      v101 第 2 步会把它们搬进「编辑 / 视图」菜单；第 1 步先原地留着，行为一点没变 -->
  <div class="row" id="rowEdit">
   <label>工具<select id="mode">
     <option value="play" selected>播放</option>
@@ -1130,14 +1189,22 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <button id="bGen">自动生成</button>
   <button id="bSpec">频谱</button>
   <button id="bDelAud" title="删除当前选中的音频变体（连同它在本机的文件）">删音频</button>
-  <button id="bLib">曲目库</button>
  </div>
- <!-- ============ 第 3 行：状态行 ============
-      只在编辑态露面：左边是播放到哪，右边是打时间的目标（stat 只在打时间档有内容）。
-      演奏时「现在小节」由谱面上的高亮和胶囊进度条承担，不必再占一行 -->
- <div class="row" id="rowState">
+ <!-- ============ 第 3 行：状态栏 ============
+      一条 22px 的读数条（VSCode 状态栏的用法）：左边是播放到哪 / 打点目标，右边是工具、缩放、
+      拍点这几个「当前档」的显示。演奏态整行收掉——那几项在演奏时都不可改，读它没有意义。
+      v101：zoomVal 从编辑行搬进来（它原来是 hidden 死控件，缩放档将由这一格呈现）。
+      bPerf（编辑⇄演奏）没有放这一行，它去了右边 sysBox——那一行在演奏态是整行收掉的，
+      锁上之后会没有解锁口 -->
+ <div class="row rowStatus" id="rowState">
+  <div class="rowScroll">
   <span id="nowBox" style="display:none">现在 —</span>
   <span id="stat"></span>
+  <span style="flex:1"></span>
+  <span id="sBarTools">工具·播放</span>
+  <span id="sBarZoom">130%</span>
+  <span id="sBarBeats">拍点·关</span>
+  </div>
  </div>
 </div>
 <div id="choiceDialog" aria-labelledby="choiceTitle"><div>
@@ -1173,96 +1240,145 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
  </div>
 </div>
 <div id="menu" style="display:none">
- <!-- 手机上演奏行放不下这些放音参数，syncPlaySlot() 会把 #playExtra 整块搬到这里；
-      桌面上 #playExtra 留在行里，这一节整块收起。搬的是同一个节点，不是复制品 -->
- <!-- 演奏：这次要怎么用（演奏态 / 编辑态）+ 切音频模式。
-      两件都从工具栏搬进来（v98）：它们是一次会话里定一次的开关，不是放音时随手要拨的东西，
-      而 390px 那一行每一格都得留给曲名、时间和菜单。文案显示**当前**状态（跟菜单里方向按钮同一套说法）。
-      这里不能放进 .editOnly —— 演奏态下「切回编辑」和「换模式」恰恰是最需要的两个动作 -->
- <div class="msec" id="perfSecHd">演奏</div>
- <div class="mrow" id="perfRow">
+ <!-- v101 第 2 步：#menu 从「一整屏列出全部设置」拆成六个下拉，跟上面那六个菜单名一一对应。
+      结构上它仍是**一个**弹层盒子：定位、限高、滚动、点外关闭、Esc 关闭、返回键关闭
+      全都只认 #menu 这一个 id；六份内容只是它下面的 .mset 分组，同一时刻只显示一组。
+      这么拆是为了"状态只有一处"：不需要六个各自独立的浮层互相同步显隐，也不可能两个同时开着。
+      分组不等于"每件东西各搬一次家"——常用件（走带、速度、跟随、拍点、循环、模式、工具行）
+      留在工具栏上，菜单里只放"要翻一层才找得到"的那些。同一样控件只有一份，不复制。 -->
+ <div class="mset" data-menu="index">
+  <!-- #bMenu 打开的就是这一组：它原本是「一屏装下全部设置」的那个抽屉。抽屉拆成六个下拉之后，
+       它退化成**菜单的索引**——窄屏上菜单名被横向滚动挤出可视区时，这是唯一还够得到的地方。
+       所以它不能直接删掉，也不能让它去随便打开某一组（那会变成"菜单按钮每次都开编辑菜单"这种怪事） -->
+  <div class="msec">菜单</div>
+  <div class="miGrid">
+   <button data-goto="file">文件</button>
+   <button data-goto="edit">编辑</button>
+   <button data-goto="view">视图</button>
+   <button data-goto="play">播放</button>
+   <button data-goto="sheet">谱面</button>
+   <button data-goto="help">帮助</button>
+  </div>
+  <!-- 演奏 ⇄ 编辑 的第二处入口，摆在这一组的末尾。手机收着工具栏时，
+       这条通路（▼ 展开 → 菜单）是唯一还够得到编辑器的地方——帮助菜单里那一件要再翻一层，
+       而"我想改标注了"这件事本来就是一键的意图 -->
+  <div class="msec">本机用法</div>
+  <button id="bPerfIdx" title="演奏态只放音、不给编辑；切回来才能改标注">切成演奏态</button>
+ </div>
+ <div class="mset" data-menu="file">
+  <!-- 两件会写盘（导新谱子 = 新建或挂靠项目；导入标注 = 覆盖本曲数据）归 .editOnly：
+       演奏态里它们整组不出现，跟曲库里的删除/换谱一个口径 -->
+  <div class="editOnly">
+  <div class="msec">谱子</div>
+  <label class="mbtn" id="lblPdf" title="随便导一份谱子：文件名/内容哈希对得上已有项目就挂上去，否则新建项目。想给项目起名就先「＋ 新建项目」，再在那一条上导入谱子">导一份新谱子<input type="file" id="fPdf" hidden accept=".pdf"></label>
+  <div class="msec">这一首的标注</div>
+  <label class="mbtn" title="把这份 JSON 套到当前曲目上——会覆盖当前曲目的标注（替换前存了快照，可撤销）。整库合并请用曲目库里的「导入全部标注」">导入本曲标注（覆盖）<input type="file" id="fMap" hidden accept=".json"></label>
+  </div>
+  <button id="bExp" title="导出当前这一首的标注（含所有模式），文件名用谱名。可用于本地恢复，也可直接上传 GitHub annotations 文件夹">导出本曲标注</button>
+  <div class="msec">云端曲库（只读）</div>
+  <div class="mrow">
+   <button id="bDavOpen"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> 打开 ownCloud 曲库…</button>
+  </div>
+  <button id="bSyncM" title="获取共享曲库的逐曲更新；本机修改会保留，同曲目双方修改时提示冲突">从 GitHub 同步</button>
+  <div class="ginfo" style="white-space:normal">在曲目库里点「管理 → ownCloud」也能打开；登录/配置在那个面板里，密码只存本机浏览器。</div>
+  <div class="msec">版本</div>
+  <button id="buildTagM" title="点一下：清掉离线缓存并强制重新加载。手机上更新不到新版本时用它"></button>
+ </div>
+ <div class="mset" data-menu="edit">
+  <!-- 编辑菜单只放"要翻一层才找得到"的写操作。手边那几件（工具三档 / 撤销 / 自动生成 /
+       频谱 / 删音频 / 整行补齐）留在播放条下面那一行，切工具时不用开菜单。
+       .editOnly 整组上锁：演奏态这一组整个不出现，不靠逐个按钮加隐藏规则 -->
+  <div class="editOnly">
+  <div class="msec">小节</div>
+  <div class="mrow">
+   <label>下一编号<input type="number" id="nextN" min="1" step="1" value="1"></label>
+   <label title="谱上印着多小节休止(如 6)：填 6 再点，下一编号 = 最后一小节 + 6">跨小节<input type="number" id="skipN" min="1" step="1" value="1"></label>
+   <button id="bSkip" title="下一编号 = 最后一个小节号 + 上面填的数，用完复位成 1">跳</button>
+  </div>
+  <button id="bClr">清空时间点</button>
+  <div class="msec">打点 / 时间（本曲所有谱面共用）</div>
+  <div class="mrow">
+   <label title="补偿人的反应延迟：打点时记录的时间 = 当前时间 − 补偿">补偿ms<input type="number" id="off" step="10" value="0"></label>
+   <label title="把所有已打的时间点整体前后移动">平移ms<input type="number" id="shift" step="10" value="0"></label>
+   <button id="bShift">应用平移</button>
+  </div>
+  <div class="msec">竖线吸附</div>
+  <label title="放下或拖完后，抄同一行最近那条竖线的高度和纵向位置"><input type="checkbox" id="chkAlignY" checked>对齐同行</label>
+  <label title="在窗口内找印刷的小节线并横向吸过去"><input type="checkbox" id="chkSnapX" checked>吸小节线</label>
+  <label>窗口<input type="number" id="barWin" value="12" step="2" min="2">px</label>
+  </div>
+  <div class="msec">统计</div>
+  <span id="statMenu" style="color:var(--info)"></span>
+ </div>
+ <div class="mset" data-menu="view">
+  <div class="msec">缩放</div>
+  <div class="mrow">
+   <button id="bZoomOut" title="缩小一档（跟 Ctrl+滚轮、捏合同一条路径：一动手就交给用户，自动适配让位）">－</button>
+   <span id="zMenuVal">130%</span>
+   <button id="bZoomIn" title="放大一档">＋</button>
+   <!-- 「适应」原来带着 hidden、全文件没有一处显出来，是个死按钮；进谱面和切方向都会自动适配，
+        它是**手动缩放之后**一键回正的入口（手一动缩放，自动适配就交出控制权，见 applyFit） -->
+   <button id="bFitW" title="把整页缩放到刚好装进窗口；方向只决定翻页往左右还是往上下">适应屏幕</button>
+  </div>
+  <div class="msec">方向</div>
+  <!-- data-keep：这是 ✓ 开关类，点完**不收**菜单——收起来就看不见"点了一下变成什么"了。
+       跟它同一档的还有主题。其它按钮点完就收（命令类），那条规则在 #menu 的冒泡监听里 -->
+  <button id="bHoriz" data-keep title="切换横向铺开 / 纵向堆叠">横向铺开</button>
+  <input type="checkbox" id="chkHoriz" hidden checked>
+  <div class="msec">显示</div>
+  <label><input type="checkbox" id="chkNum" checked>显示编号</label>
+  <label><input type="checkbox" id="chkProg" checked>小节进度</label>
+  <div class="ginfo" style="white-space:normal">跟随滚动、拍点在播放条上——放音时要随手拨的两个开关，不该藏进菜单。</div>
+  <div class="msec">主题</div>
+  <button id="bTheme" data-keep title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button>
+ </div>
+ <div class="mset" data-menu="play">
+  <!-- 播放菜单是"换放什么、按什么套路放"，不是"放音时的手柄"：
+       走带 / 速度 / 跟随 / 拍点 / 段落 / A–B 循环都在播放条上，那才是边放边拨的地方 -->
+  <div class="msec" id="playSecHd">曲目</div>
+  <div class="mrow">
+   <button id="plAll" class="choiceButton" aria-haspopup="dialog" title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button>
+   <span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog">音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span>
+   <button id="bPL" title="播放列表：排序、加当前曲目、循环 / 每首后暂停">播放列表…</button>
+  </div>
+  <div class="msec">播放模式</div>
   <span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span>
-  <button id="bPerf" title="当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）">编辑</button>
+  <div class="editOnly">
+  <div class="msec">音频模式</div>
+  <div class="mrow">
+   <label>新建<input type="text" id="newMode" placeholder="模式名" style="width:90px"></label>
+   <button id="bNewMode">＋ 新建模式</button>
+  </div>
+  <div class="mrow">
+   <label>重命名<input type="text" id="renMode" placeholder="新名字" style="width:90px"></label>
+   <button id="bRenMode">改名当前模式</button>
+   <button id="bDelMode">删除当前模式</button>
+  </div>
+  </div>
  </div>
- <!-- 「播放」分区第一件永远是「全部曲目」：v100 之前这一格是播放列表的「1/8」位置条，
-      现在位置条连同上/下一首都收进播放列表弹层了，这一格让给「换一首别的曲子」。
-      它常驻，所以这一节不再随搬家结果整块收起（以前没东西搬就整块 display:none） -->
- <div class="msec" id="playSecHd">播放</div>
- <div id="playSlot"><button id="plAll" class="choiceButton" aria-haspopup="dialog" title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button></div>
- <!-- 原来在工具栏第一行，跟「曲目 / 工具」挤在一起。收进菜单——项目模型下
-      日常是「打开已有项目」，随手导一份新谱子是少数时候才做的事。
-      按文件名认领/新建的逻辑不变（见 importPdf 的认领链） -->
- <!-- ===== 演奏态整块收掉的编辑分区（body.perf .editOnly）。
-      分组而不是逐个按钮加 class：菜单里加新控件时只要放进对应的组就自动被锁上，
-      不会出现「新加的按钮忘了加隐藏规则、演奏态里还能点」这种漏网 -->
- <div class="editOnly">
- <div class="msec">谱面版本</div>
- <button id="bAddSheet">＋ 新增谱面版本</button>
- <button id="bRenameSheet">重命名当前谱面</button>
- <button id="bDeleteSheet">删除谱面…</button>
- <button id="bReplaceSheet">替换当前谱面 PDF</button>
- <div class="ginfo" style="white-space:normal">不同谱面共用音频与时间轴；请按同一套小节编号标位置。替换只用于同一版谱子的文件更新。</div>
- <label class="mbtn" id="lblPdf" title="随便导一份谱子：文件名/内容哈希对得上已有项目就挂上去，否则新建项目。想给项目起名就先「＋ 新建项目」，再在那一条上导入谱子">导一份新谱子<input type="file" id="fPdf" hidden accept=".pdf"></label>
+ <div class="mset" data-menu="sheet">
+  <div class="msec">当前谱面</div>
+  <span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog">谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span>
+  <div class="editOnly">
+  <button id="bAddSheet">＋ 新增谱面版本</button>
+  <button id="bRenameSheet">重命名当前谱面</button>
+  <button id="bReplaceSheet">替换当前谱面 PDF</button>
+  <button id="bDeleteSheet">删除谱面…</button>
+  <div class="ginfo" style="white-space:normal">不同谱面共用音频与时间轴；请按同一套小节编号标位置。替换只用于同一版谱子的文件更新。</div>
+  <div class="msec">整页平移</div>
+  <div class="mrow">
+   <label title="加封面/扉页导致页码整体错位时，把所有小节线前后挪几页（时间点按小节号，不用动）">平移<input type="number" id="shiftP" step="1" value="0">页</label>
+   <button id="bShiftP">应用</button>
+  </div>
+  </div>
  </div>
- <div class="msec">统计</div>
- <span id="statMenu" style="color:var(--info)"></span>
- <div class="editOnly">
- <div class="msec">小节</div>
- <div class="mrow">
-  <label>下一编号<input type="number" id="nextN" min="1" step="1" value="1"></label>
-  <label title="谱上印着多小节休止(如 6)：填 6 再点，下一编号 = 最后一小节 + 6">跨小节<input type="number" id="skipN" min="1" step="1" value="1"></label>
-  <button id="bSkip" title="下一编号 = 最后一个小节号 + 上面填的数，用完复位成 1">跳</button>
- </div>
- <button id="bClr">清空时间点</button>
- <div class="msec">打点 / 时间（本曲所有谱面共用）</div>
- <div class="mrow">
-  <label title="补偿人的反应延迟：打点时记录的时间 = 当前时间 − 补偿">补偿ms<input type="number" id="off" step="10" value="0"></label>
-  <label title="把所有已打的时间点整体前后移动">平移ms<input type="number" id="shift" step="10" value="0"></label>
-  <button id="bShift">应用平移</button>
- </div>
- </div>
- <div class="msec">视图</div>
- <!-- 方向切换是个**按钮**不是勾选框：勾选框只写得出「横向铺开」这一个词，
-      找"横竖切换"的人扫过去就划走了。文案显示**当前**方向（不是点了会变成什么），
-      跟原来工具栏上那个按钮一致。真正的状态还是下面那个 hidden 输入——bFitW 和初始方向
-      都读它——按钮只是它的 .click() 壳，自己不存状态 -->
- <button id="bHoriz" title="切换横向铺开 / 纵向堆叠">横向铺开</button>
- <!-- 「适应」原来在工具栏上、带着 hidden，而全文件没有一处把它显出来——是个死按钮，
-      那套算法从上线起没被真人点过。跟方向按钮同理挪进菜单：工具栏第 1 行在 390px
-      真实路径下只剩 2px 余量。进谱面和切方向会自动适配，这个按钮是**手动缩放之后**
-      一键回正的入口（手一动缩放，自动适配就交出控制权，见 applyFit） -->
- <button id="bFitW" title="把整页缩放到刚好装进窗口；方向只决定翻页往左右还是往上下">适应屏幕</button>
- <input type="checkbox" id="chkHoriz" hidden checked>
- <label><input type="checkbox" id="chkNum" checked>显示编号</label>
- <label><input type="checkbox" id="chkProg" checked>小节进度</label>
- <div class="editOnly">
- <div class="msec">音频模式</div>
- <div class="mrow">
-  <label>新建<input type="text" id="newMode" placeholder="模式名" style="width:90px"></label>
-  <button id="bNewMode">＋ 新建模式</button>
- </div>
- <div class="mrow">
-  <label>重命名<input type="text" id="renMode" placeholder="新名字" style="width:90px"></label>
-  <button id="bRenMode">改名当前模式</button>
-  <button id="bDelMode">删除当前模式</button>
- </div>
- <div class="msec">ownCloud 曲库（只读）</div>
- <div class="mrow">
-  <button id="bDavOpen"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> 打开 ownCloud 曲库…</button>
- </div>
- <div class="ginfo" style="white-space:normal">在曲目库里点「管理 → ownCloud」打开；登录/配置也在那个面板里，密码只存本机浏览器。</div>
- <div class="msec">竖线吸附</div>
- <label title="放下或拖完后，抄同一行最近那条竖线的高度和纵向位置"><input type="checkbox" id="chkAlignY" checked>对齐同行</label>
- <label title="在窗口内找印刷的小节线并横向吸过去"><input type="checkbox" id="chkSnapX" checked>吸小节线</label>
- <label>窗口<input type="number" id="barWin" value="12" step="2" min="2">px</label>
- <div class="msec">整页平移</div>
- <div class="mrow">
-  <label title="加封面/扉页导致页码整体错位时，把所有小节线前后挪几页（时间点按小节号，不用动）">平移<input type="number" id="shiftP" step="1" value="0">页</label>
-  <button id="bShiftP">应用</button>
- </div>
- <div class="msec">生成 / 数据</div>
- <button id="bExp" title="导出当前这一首的标注（含所有模式），文件名用谱名。可用于本地恢复，也可直接上传 GitHub annotations 文件夹">导出本曲标注</button>
- <label class="mbtn" title="把这份 JSON 套到当前曲目上——会覆盖当前曲目的标注（替换前存了快照，可撤销）。整库合并请用曲目库里的「导入全部标注」">导入本曲标注（覆盖）<input type="file" id="fMap" hidden accept=".json"></label>
+ <div class="mset" data-menu="help">
+  <div class="msec">帮助</div>
+  <button id="bHelpM">? 快捷键与操作说明</button>
+  <button id="bInstallM" title="装成 PWA：独立图标、全屏、离线可用"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5"/></svg> 安装到主屏幕</button>
+  <div class="msec">本机用法</div>
+  <button id="bPerfMenu" title="演奏态只放音、不给编辑；切回来才能改标注">切成演奏态</button>
+  <div class="ginfo" style="white-space:normal">手机上一般只放音，编辑在电脑上做。演奏态里编辑菜单整组上锁，点谱面只跳转不落点。</div>
  </div>
 </div>
 <!-- 播放列表弹层：点工具栏「列表 1/3」打开，点歌曲切换、加当前曲目、删、循环/暂停，跟曲目库的面板同一套列表 -->
@@ -1416,17 +1532,7 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
  <!-- 卡片上 ⋯ 的菜单。内容由 openLibPop 按当前那张卡现填（每张卡的可用动作不同：
       没谱子的项目没有「换谱」，有一份谱子才谈得上换） -->
  <div id="libPop" role="menu" aria-label="曲目操作" style="display:none"></div>
- <!-- 曲库里的「正在播放」条。曲库一盖上来，工具栏和排练胶囊就都够不到了
-      （#lib z-index 40 > #bar 20，而且曲库界面下 #bar 干脆是 display:none），
-      播放/暂停、上一首/下一首、当前曲名全在这里补上。不播的时候不占位 -->
- <div id="libNow" role="group" aria-label="正在播放">
-  <button id="libNowPlay" title="播放 / 暂停" aria-label="播放">▶</button>
-  <button id="libNowGo" title="回到正在演奏的谱面"><span id="libNowName"></span><span id="libNowMeta"></span></button>
-  <button id="libNowPrev" title="上一首" aria-label="上一首">⏮</button>
-  <button id="libNowNext" title="下一首" aria-label="下一首">⏭</button>
- </div>
-</div>
-<!-- 四段用 order 排（不隐藏）：粗指针设备把手势提到最前、键盘表沉底，
+ <!-- 四段用 order 排（不隐藏）：粗指针设备把手势提到最前、键盘表沉底，
      桌面反过来——同一份内容，只换顺序。详见上面的 #helpGest/#helpKeys -->
 <div id="help" aria-label="操作说明"><div>
  <div id="helpHd"><b>操作说明</b><button id="helpClose" aria-label="关闭">✕ 关闭</button></div>
@@ -1768,7 +1874,6 @@ function syncChoiceButtons(){
   const selected=$('audSel').selectedOptions[0];
   $('pickAudio').textContent='音频'+(selected?.textContent.includes('不在本机')?'·本机缺失':
     !selected?.value||selected.value.startsWith('__')?'·未添加':'')+' ▾';
-  if(typeof schedulePlaySlot==='function')schedulePlaySlot();
 }
 // 弹层里那一长串名字只留曲名：库里 12 首有 10 首叫「XX_曲名[线][SATB+T+Pn]标注」，
 // 整串铺在按钮上，曲名只占中间一小截，得先跳过前缀和方括号才找得到歌。跟曲目卡片同一套拆法。
@@ -2253,7 +2358,7 @@ async function addSheetFile(p,file,H,name){
 $('bAddSheet').onclick=async()=>{
   if(!track||!idb)return msg('先从曲目库打开一个曲目',1);
   pendPid=pid;pendSheet={kind:'add'};
-  $('menu').style.display='none';$('fPdf').click();
+  closeMenuUI();$('fPdf').click();
 };
 $('bRenameSheet').onclick=async()=>{
   if(!track)return msg('先打开曲目',1);
@@ -2267,7 +2372,7 @@ $('bDeleteSheet').onclick=async()=>{
   if(sheetBusy)return;
   const project=track,projectId=pid;
   if(project.sheets.length<2)return msg('项目至少保留一份谱面；如需移除整个项目，请在曲目库删除项目',1);
-  $('menu').style.display='none';
+  closeMenuUI();
   const id=await askPick('选择要删除的谱面：',project.sheets.map(sh=>({v:sh.id,label:sh.name})));
   if(id===null||track!==project||pid!==projectId||sheetBusy)return;
   const sh=project.sheets.find(sh=>sh.id===id);if(!sh)return;
@@ -2303,7 +2408,7 @@ $('bDeleteSheet').onclick=async()=>{
 };
 $('bReplaceSheet').onclick=()=>{
   if(!track)return msg('先打开曲目',1);
-  pendPid=pid;pendSheet={kind:'replace',sheetId:activeSheet};$('menu').style.display='none';$('fPdf').click();
+  pendPid=pid;pendSheet={kind:'replace',sheetId:activeSheet};closeMenuUI();$('fPdf').click();
 };
 
 /* ---------- PDF ---------- */
@@ -2689,7 +2794,11 @@ function freePage(n){
   c.width=c.height=0;c.remove();cvs[n]=null;
 }
 let zoomDeb=null;
-function syncZoomUI(){$('zoom').value=zoom;$('zoomVal').textContent=Math.round(zoom*100)+'%'}
+function syncZoomUI(){$('zoom').value=zoom;$('zoomVal').textContent=Math.round(zoom*100)+'%';
+  // 缩放读数现在有两个地方要显示：状态栏那格和「视图」菜单里那格。
+  // 都是**同一份** zoom 的投影，不另存状态（见 syncStatusBar 里那段说明）
+  const s=$('sBarZoom');if(s)s.textContent=Math.round(zoom*100)+'%';
+  const zm=$('zMenuVal');if(zm)zm.textContent=Math.round(zoom*100)+'%'}
 // 工具栏在视口顶部实际占了多高。它是 position:fixed 的浮层，#wrap 仍是整个 100dvh，
 // 所以 wrap.clientHeight 里含着一截被盖住的区域；而 scrollHome() 把谱面顶边停在工具栏
 // 正下方，不减掉它，谱子底部就会被顶出屏幕。hidebar 时工具栏 display:none，取 0
@@ -2755,7 +2864,9 @@ function scheduleFit(){
 $('zoom').oninput=()=>{
   zoom=+$('zoom').value;
   autofit=false;                                 // 手一动滑杆就归用户管
-  $('zoomVal').textContent=Math.round(zoom*100)+'%';
+  // 走 syncZoomUI 而不是直接写 #zoomVal：缩放读数现在有三处要同步（隐藏滑杆的读数、
+  // 状态栏那格、「视图」菜单里那格），三处各写一遍就是三处会漏的地方
+  syncZoomUI();
   if(!pdf)return;
   const anchor=wrap.scrollTop/Math.max(1,wrap.scrollHeight);
   setPageSizes();                                // 实时缩放：只改尺寸，便宜
@@ -2855,7 +2966,7 @@ wrap.addEventListener('touchcancel',pinchEnd);
 
 /* 工具栏收起 / 展开 */
 function setBarHidden(v){document.body.classList.toggle('hidebar',v);
-  $('barShow').style.display=v?'block':'none';syncBarH();if(typeof schedulePlaySlot==='function')schedulePlaySlot()}
+  $('barShow').style.display=v?'block':'none';syncBarH()}
 $('bBar').onclick=()=>setBarHidden(true);
 $('barShow').onclick=()=>setBarHidden(false);
 
@@ -2866,9 +2977,7 @@ $('barShow').onclick=()=>setBarHidden(false);
    不持久化：跟 chkNum/chkProg/chkFollow/初始方向一致，刷新即回默认。 */
 function setPerf(v){
   document.body.classList.toggle('perf',v);
-  $('bPerf').textContent=v?'演奏':'编辑';
-  $('bPerf').title=v?'当前是演奏模式：只放音、不给编辑。点一下切回编辑'
-                   :'当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）';
+  syncPerfLabel();
   // 锁上就不该停在编辑工具上：留在「标小节」的话，下一次点谱面会落点，
   // 而用户此刻的意图恰恰是「别动我的标注」
   if(v&&$('mode').value!=='play'){$('mode').value='play';syncMode()}
@@ -2876,10 +2985,24 @@ function setPerf(v){
   if(v)closeLoopPop();
   if(v){$('beatPanel').hidden=true;beatSelection=null}
   syncModeSel();                                 // 「＋ 新建模式…」跟着演奏/编辑显隐
+  syncStatusBar();                               // 状态栏右端「工具·X（已锁）」跟着变
   syncBarH();
-  if(typeof schedulePlaySlot==='function')schedulePlaySlot();                                    // 行数变了，--barH 要跟上（菜单/弹层都钉在它下面）
 }
 $('bPerf').onclick=()=>setPerf(!document.body.classList.contains('perf'));
+/* 演奏/编辑这个开关的两个入口共用一个文案出口：sysBox 的 #bPerf（它显示"现在是什么"）
+   和帮助菜单的 #bPerfMenu（它写"点了会变成什么"——那一列里是动作，不是状态）。 */
+function syncPerfLabel(){
+  const v=document.body.classList.contains('perf');
+  $('bPerf').textContent=v?'演奏':'编辑';
+  $('bPerf').title=v?'当前是演奏模式：只放音、不给编辑。点一下切回编辑'
+                   :'当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）';
+  for(const id of ['bPerfMenu','bPerfIdx']){
+    const pm=$(id);if(!pm)continue;
+    pm.textContent=v?'切回编辑态':'切成演奏态';
+    pm.title=v?'演奏态已锁：编辑菜单整组不出现，点谱面只跳转。点这里解锁'
+              :'锁成演奏态：只放音、不给编辑。编辑菜单整组收掉';
+  }
+}
 
 /* A–B 循环设置弹层。行上只留「循环」开关，起点/终点/清除收在这里 */
 function closeLoopPop(){const p=$('loopPop');if(p)p.style.display='none'}
@@ -2909,7 +3032,8 @@ function syncReh(){
   $('icPlay').style.display=playing?'none':'';
   $('icPause').style.display=playing?'':'none';
   syncSeek();
-  syncLibChrome();          // 曲库界面下那条「正在播放」条也在同一批状态变化里刷新
+  syncRehUpLabel();
+  syncLibChrome();          // 曲库界面下要不要把胶囊顶上来，也在同一批状态变化里判
 }
 function syncSeek(){                             // 只更新时间显示（进度条已删）
   $('tCur').textContent=fmt(aud.currentTime);
@@ -2954,7 +3078,22 @@ let rehSeeking=false;
   tr.addEventListener('pointerup',end);
   tr.addEventListener('pointercancel',()=>{rehSeeking=false;dirty=true});
 })();
-$('rehUp').onclick=()=>setBarHidden(false);
+/* 胶囊上的 ⌃：平时是"展开工具栏"，但在曲库界面里展开工具栏没有意义——谱面被盖着。
+   那一档它做的是"回谱面"，跟曲库右上角那个键同一件事。
+   判据用 #lib 的实际显隐，不另存一个状态（同 syncLibChrome 里那段） */
+$('rehUp').onclick=()=>{
+  if(getComputedStyle($('lib')).display!=='none'){if(pdf)showLib(false);else msg('先打开一曲，才有谱面可回',1);return}
+  setBarHidden(false);
+};
+/* ⌃ 的提示文字跟着同一个判据走，否则在曲库里它写着"展开工具栏"、做的是回谱面 */
+function syncRehUpLabel(){
+  const up=$('rehUp'),inLib=getComputedStyle($('lib')).display!=='none';
+  if(!up)return;
+  const label=inLib?'回到谱面':'展开工具栏';
+  up.setAttribute('aria-label',label);up.title=label;
+  // 图标也跟着换方向：向上箭头=展开工具栏，向右箭头=回上一层
+  up.querySelector('svg').style.transform=inLib?'rotate(90deg)':'';
+}
 /* 排练胶囊里的倍速。用的是原生 select：平板上点开就是系统选择器，目标大、跟系统深色模式走。
    档位只有工具栏那个 #rate 一份，这里按它现生成选项，免得两处各抄一遍、加档时漏掉一边。
    双向同步靠 setRate / onratechange 两处调 syncRate()。 */
@@ -3002,26 +3141,155 @@ syncBarH();
 /* 菜单：点外面关闭，且这一次点击只用来关菜单，不落到谱面上（否则标小节会误加点）。
    但对话框 / 曲目库里的点击要照常生效——否则菜单还开着时点库里的「打开」会被吞掉。 */
 document.addEventListener('click',e=>{
-  if($('menu').style.display!=='none'&&!e.target.closest('#menu')){
-    $('menu').style.display='none';
-    if(!e.target.closest('#gen,#help,#lib,#panel,#bBar,#barShow,#dlg,#dlgMode'))e.stopPropagation();
+  if($('menu').style.display!=='none'&&!e.target.closest('#menu')&&!e.target.closest('#menubar')){
+    closeMenuUI();
+    // #sysBox 也在豁免之列：那里现在是演奏/编辑锁、菜单、收起三个常驻键，
+    // 它们跟弹层无关，菜单开着时点它们就该**这一下就生效**，不该先白点一下
+    if(!e.target.closest('#gen,#help,#lib,#panel,#bBar,#barShow,#sysBox,#dlg,#dlgMode'))e.stopPropagation();
   }
   if($('plPop').style.display!=='none'&&!e.target.closest('#plPop')&&!e.target.closest('#rehLbl')
      &&!e.target.closest('#pickTrack')){
     $('plPop').style.display='none';
     // #reh 跟 #bar 同理：列表开着时点胶囊上的播放/上一首/下一首/进度条，
     // 列表该关，但**这一下本身要生效**。capture 阶段不 stopPropagation，事件才到得了按钮
-    if(!e.target.closest('#gen,#help,#lib,#panel,#bBar,#barShow,#dlg,#dlgMode,#bar,#reh'))e.stopPropagation();
+    if(!e.target.closest('#gen,#help,#lib,#panel,#bBar,#barShow,#sysBox,#dlg,#dlgMode,#bar,#reh'))e.stopPropagation();
   }
   // 循环弹层：点外面关掉，这一次点击照旧不落到谱面上。
   // 但 arm 待命时不能吞——「按起点、再点谱面选小节」的第二下就是落在谱面上的那一下，
   // 吞掉就变成要点两次（armAB 里其实已经先把弹层关了，这条是兜底）
   if($('loopPop').style.display!=='none'&&!e.target.closest('#loopPop')&&!arm){
     closeLoopPop();
-    if(!e.target.closest('#gen,#help,#lib,#panel,#bBar,#barShow,#dlg,#dlgMode,#bar,#reh'))e.stopPropagation();
+    if(!e.target.closest('#gen,#help,#lib,#panel,#bBar,#barShow,#sysBox,#dlg,#dlgMode,#bar,#reh'))e.stopPropagation();
   }
 },{capture:true});
-$('bMenu').onclick=()=>{const m=$('menu');m.style.display=m.style.display==='none'?'block':'none'};
+/* ---------- 菜单栏（v101 第 1 步） ----------
+   顶层那六个名字现在都打开**同一个** #menu（内容一个字没动），第 2 步才把它拆成各自的下拉。
+   现在就该做对的两件事：
+   1. 打开着的那一名字要一直亮着（aria-expanded + .mb[aria-expanded=true]）——它是"我在看哪个下拉"的提示；
+   2. 点同一个名字要能收起来，点另一个名字要换过去（不先关再开，避免闪）。
+   第 2 步的拆法：仍是**一个** #menu 盒子（定位/限高/滚动/点外关闭/Esc/返回键都只认它），
+   里面的六份内容各是一个 .mset[data-menu]，由 #menu[data-open] 决定显示哪一组（见 CSS）。
+   于是"同一时刻只能开一组"是结构保证的，不是靠六个浮层互相善后。
+   #bMenu 打开的是 index 那一组（菜单索引），不再是"一屏装下全部设置"的老抽屉。 */
+let openMenuName=null;
+function markMenuName(name){
+  openMenuName=name;
+  const m=$('menu');
+  if(name)m.dataset.open=name;else delete m.dataset.open;
+  document.querySelectorAll('#menubar .mb').forEach(b=>
+    b.setAttribute('aria-expanded',String(b.dataset.menu===name)));
+  $('bMenu').setAttribute('aria-expanded',String(name==='index'));
+}
+function openMenuFor(name,anchor){
+  const m=$('menu');
+  syncMenuState();          // 打开之前对齐读数：显示出来的一定是当前值
+  m.style.display='block';
+  markMenuName(name);
+  m.scrollTop=0;
+  placeMenu(anchor);
+}
+/* 下拉要贴着它自己的触发按钮，而不是永远钉在右上角：
+   桌面按菜单名左对齐（右侧放不下就往左收，别出屏）；窄屏仍有那条 left:8px;right:8px 的满宽规则，
+   所以窄屏清掉内联的 left/right，交回 CSS 管——内联样式会压过媒体查询，不清就永远贴左 */
+function placeMenu(anchor){
+  const m=$('menu');
+  const narrow=matchMedia('(max-width:700px)').matches||narrowBarQuery.matches;
+  if(narrow){m.style.left='';m.style.right='';return}
+  // 要的是按钮的**矩形**，不是按钮本身：写成 btn.left 会得到 undefined，
+  // Math.min/max 一路传 NaN，赋成 "NaNpx" 被浏览器静默丢掉——菜单就永远停在 CSS 原来的位置
+  const rect=anchor&&anchor.getBoundingClientRect?anchor.getBoundingClientRect():null;
+  const top=Math.round($('bar').getBoundingClientRect().bottom+6);
+  m.style.top=top+'px';
+  // right 必须写 auto、不能写空串：空串等于"这一条内联声明不存在"，
+  // 于是基础规则里的 right:8px 照旧生效，left+right 同时设上会把盒子拉成整条宽
+  if(!rect){                             // #bMenu（收起了菜单栏也照旧能开）：贴右
+    m.style.right='8px';m.style.left='auto';return
+  }
+  const w=m.offsetWidth||260;
+  let left=Math.round(rect.left);
+  left=Math.max(8,Math.min(left,innerWidth-w-8));
+  m.style.left=left+'px';m.style.right='auto';m.style.top=top+'px';
+}
+function closeMenuUI(){
+  $('menu').style.display='none';
+  markMenuName(null);
+}
+$('bMenu').onclick=()=>{
+  if($('menu').style.display==='none')openMenuFor('index',$('bMenu'));   // 收起了菜单栏也照旧能开
+  else closeMenuUI();
+};
+document.querySelectorAll('#menubar .mb').forEach(b=>{
+  b.onclick=()=>{
+    const on=$('menu').style.display!=='none';
+    // 点自己：收起来；点别人：换过去。判据用 openMenuName 而不是 aria-expanded，
+    // 因为 #bMenu 打开时所有名字都是 false，那时点任何一个名字都该"换过去"而不是"收起来"
+    if(on&&openMenuName===b.dataset.menu)closeMenuUI();
+    else{openMenuFor(b.dataset.menu,b);bringMenuNameIntoView(b)}
+  };
+});
+/* 窄屏上六个菜单名可能被横向滚出可视区（菜单栏是 .rowScroll，会横滑）。
+   点进去之后把那个名字滚回可见位置——否则"菜单开着，但看不出是哪一个" */
+function bringMenuNameIntoView(b){
+  if(!b||!b.scrollIntoView)return;
+  const sc=b.closest('.rowScroll');
+  if(!sc||sc.scrollWidth<=sc.clientWidth+1)return;
+  b.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+/* 菜单索引那六格：换组不关菜单（它还在这层里），所以要单独接 */
+$('menu').addEventListener('click',e=>{
+  const g=e.target.closest('.miGrid button[data-goto]');
+  if(!g)return;
+  e.stopPropagation();                       // 别被下面那条"命令即关"接走
+  const name=g.dataset.goto;
+  openMenuFor(name,document.querySelector('#menubar .mb[data-menu='+name+']'));
+  const mb=document.querySelector('#menubar .mb[data-menu='+name+']');
+  bringMenuNameIntoView(mb);
+  // 从索引换到具体一组之后，焦点跟到那组的第一件上（键盘用户不必再 Tab 一轮）
+  const first=$('menu').querySelector('.mset[data-menu='+name+'] button,.mset[data-menu='+name+'] input');
+  if(first&&modalStack.length===0)first.focus({preventScroll:true});
+});
+/* 「命令类选中即关，✓ 开关类不关，带 number 输入的不关」——这条只在这里实现一次。
+   放在冒泡阶段：#菜单里各按钮自己的 onclick 先跑，跑完再收菜单。
+   带 data-keep 的是"看一眼当前档"的开关（主题、方向），留在原地才看得出变化。 */
+$('menu').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('.miGrid'))return;
+  if(t.closest('input,select,textarea'))return;   // 勾选框 / 下拉 / 数字框：这一下只改值，别收
+  if(t.closest('label'))return;                   // 包着输入框的 label（含文件选择）同理
+  const b=t.closest('button');
+  if(!b||b.dataset.keep!==undefined)return;
+  closeMenuUI();
+});
+/* 缩放的两档按钮：不新写一套缩放逻辑，直接推那个隐藏滑杆——
+   锚定、防抖重画、autofit 交权全都在 $('zoom').oninput 那条路上，已经有且只有一份 */
+function zoomStep(d){
+  const el=$('zoom');
+  const steps=[0.05,0.1,0.15,0.2,0.25,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1,1.1,1.25,1.4,1.6,1.8,2,2.5,3,4,5,6,8,10];
+  const z=zoom;
+  const next=d>0?steps.find(s=>s>z+1e-6):[...steps].reverse().find(s=>s<z-1e-6);
+  if(next==null)return;
+  el.value=String(next);
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+}
+$('bZoomIn').onclick=()=>zoomStep(1);
+$('bZoomOut').onclick=()=>zoomStep(-1);
+/* 主题也进了「视图」菜单。曲库管理面板里那个 #libTheme 仍是同一个入口的另一处按钮
+   （曲库盖上来时菜单够不到），两个按钮读同一份状态，谁点都走 toggleTheme */
+$('bTheme').onclick=()=>toggleTheme();
+/* 帮助菜单里的演奏/编辑切换：它就是 sysBox 那个 bPerf 的第二处入口。
+   手机收起工具栏之后 sysBox 也一起收了，这条菜单是那时候唯一的路 */
+for(const id of ['bPerfMenu','bPerfIdx'])
+  $(id).onclick=()=>{setPerf(!document.body.classList.contains('perf'));closeMenuUI()};
+/* 「播放列表…」：plPop 仍是那个弹层（锚在工具栏下方），这里只是菜单里的第二处入口 */
+$('bPL').onclick=()=>{closeMenuUI();togglePL('bar')};
+/* 以下几件是曲库管理面板里同名按钮的第二处入口。它们都**不另存状态**，转手点第一处：
+   一份状态、一套文案、一个 disabled 判断，两处入口自动一致。
+   为什么非要做两份：曲库盖上来时 #bar 是 display:none（z-index 40 > 20），菜单够不到；
+   反过来开着菜单时又看不到曲库面板。两个场景各自需要自己那一个按钮 */
+$('bSyncM').onclick=()=>$('bSync').click();
+$('buildTagM').onclick=()=>$('buildTag').click();
+$('bHelpM').onclick=()=>toggleHelp();
+$('bInstallM').onclick=()=>showModal('instPop');
 
 /* ---------- 标记 DOM ---------- */
 function styleMkEl(d,mk){
@@ -3069,10 +3337,48 @@ function refresh(){                      // 只改状态，不重建 DOM
   dirty=true;lastIdx=-2;drawChips();updLoop();stat();
 }
 function stat(){
-  // 累计统计收进菜单（不再占工具栏一行）；工具栏只留「目标 → 小节」这个打时间时的实时状态
+  // 累计统计收进菜单（不再占工具栏一行）；状态栏只留「目标 → 小节」这个打时间时的实时状态
   $('stat').textContent=tapM!=null?'目标 → 小节 '+tapM:'';
-  $('statMenu').textContent='已标 '+M.length+' 小节 / 已打 '+E.length+' 时间点'
-    +(RUNS.length>1?' / '+RUNS.length+' 段':'');
+  syncStatusBar();
+  syncMenuState();       // 菜单里那行统计跟这里是同一句话，不再各自拼一遍
+}
+/* 状态栏右端那三格（工具 / 缩放 / 拍点）的唯一同步点。
+   跟 syncChoiceButtons() 一样只写文本，不重建 DOM；syncMode()、applyFit()、切拍点时都会走到这里。
+   三格的判据都来自各自控件当前值，不另存一份状态——多一份状态就是多一处会不同步的地方 */
+/* 菜单里那几个"读数"（缩放档 / 主题 / 演奏锁 / 统计）的唯一同步点。
+   它们跟状态栏那几格是同一件事的两处投影：缩放、主题、演奏态本来就是同一份状态，
+   只是菜单看得见的时候状态栏可能被曲库盖着、反过来也一样。所以两处都只写文本、不另存状态。
+   调用点只有一个：openMenuFor()——菜单每次打开前先对齐一次。
+   这比"在每个改状态的地方记得补一行"可靠得多：改状态的地方有十几处，开菜单只一处，
+   而且开菜单本来就必须看到当前值，看到过期值等于看错。 */
+function syncMenuState(){
+  syncZoomUI();
+  syncThemeLabel();
+  syncPerfLabel();
+  const sm=$('statMenu');
+  if(sm)sm.textContent='已标 '+M.length+' 小节 / 已打 '+E.length+' 时间点'+(RUNS.length>1?' / '+RUNS.length+' 段':'');
+}
+
+function syncStatusBar(){
+  const modeTxt={play:'播放',mark:'标小节',time:'打时间'}[$('mode').value]||'播放';
+  const t=$('sBarTools');
+  if(t){
+    t.textContent='工具·'+modeTxt
+      +(document.body.classList.contains('perf')?'（已锁）':'');
+    t.title=document.body.classList.contains('perf')
+      ?'演奏态：工具被锁在「播放」，点谱面只跳转不落点'
+      :'当前工具：'+modeTxt+'（在「编辑」菜单里换）';
+  }
+  const z=$('sBarZoom');
+  if(z){z.textContent=Math.round(zoom*100)+'%';z.title='当前缩放（「视图」菜单里换档，Ctrl+滚轮微调）'}
+  const b=$('sBarBeats');
+  if(b){
+    const on=$('chkBeats').checked;
+    b.textContent='拍点·'+(on?'开':'关');
+    b.title='谱面逐拍拍点（在「视图」菜单里开关）';
+    // 只有它会显示拍点时才提这件事，否则「拍点·关」在播放工具下会误导
+    b.style.display=beatsOn()?'':'none';
+  }
 }
 
 /* ---------- 播放模式的逐拍拍点：位置属于谱面，时间属于模式/演奏遍次 ---------- */
@@ -4252,7 +4558,6 @@ function drawChips(){
     msg(runLabel(k)+' 小节 '+r.m0+'–'+r.m1);
   });
   lastRun=-2;markChip();
-  if(typeof schedulePlaySlot==='function')schedulePlaySlot();
 }
 function markChip(){
   const k=runAt(aud.currentTime);
@@ -5801,11 +6106,12 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v100';
+const BUILD='v101';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
-$('buildTag').textContent=BUILD_TEXT+' · ↻ 点此刷新';
+// 两处入口一句文案：曲库面板里那一个和「文件」菜单里那一个（曲库盖上来时菜单够不到的反向同理）
+for(const id of ['buildTag','buildTagM']){const el=$(id);if(el)el.textContent=BUILD_TEXT+' · ↻ 点此刷新'}
 
 /* ---------- 主题：夜晚（深色，原配色）/ 白天（白底） ---------- */
 // 真正的「在首屏之前生效」由 <head> 里那一小段做掉了；这里只管切换按钮和后续同步。
@@ -5819,14 +6125,19 @@ function setTheme(t,save){
   // 浏览器自己的 UI（地址栏、滚动条）跟着变；meta 只影响部分浏览器，同步设一下没坏处
   const meta=document.querySelector('meta[name=theme-color]');
   if(meta)meta.setAttribute('content',v==='light'?'#f7f8fa':'#161616');
-  const txt=v==='light'?'☀ 白天':'🌙 夜晚';
-  const tb=$('libTheme');if(tb)tb.textContent=txt;
+  syncThemeLabel();
   // 频谱画布读的是缓存过的 CSS 变量，换主题后要让它重新读一次
   if(typeof canvasColorFlush==='function'){canvasColorFlush();if(typeof SPEC!=='undefined'&&SPEC)drawSpec()}
   // 这里不能用 LS 那个常量：它定义在文件后面，const 有 TDZ，此刻引用会直接抛
   if(save){try{localStorage.setItem(THEME_KEY,v)}catch(e){}}
 }
 function toggleTheme(){setTheme(curTheme()==='light'?'dark':'light',true)}
+/* 主题文案的唯一出口：两处按钮读同一份状态——#libTheme（曲库管理面板）和 #bTheme（视图菜单）。
+   曲库盖上来时 #bar 被盖住，所以两个入口都得在；文案只在这里写一次，谁点都一致 */
+function syncThemeLabel(){
+  const txt=curTheme()==='light'?'☀ 白天':'🌙 夜晚';
+  for(const id of ['libTheme','bTheme']){const tb=$(id);if(tb)tb.textContent=txt}
+}
 $('libTheme').onclick=toggleTheme;
 setTheme(curTheme(),false);      // 把按钮文案跟已生效的主题对齐
 async function forceReload(){
@@ -5910,6 +6221,7 @@ function syncMode(){
   $('bGen').style.display=(m==='time')?'':'none';
   $('bSpec').style.display=(m==='time'||beatsOn())?'':'none';
   $('lblAutoRow').style.display=(m==='mark')?'':'none';   // 整行补齐只属于标小节
+  syncStatusBar();
 }
 $('mode').onchange=()=>{
   syncMode();
@@ -6669,7 +6981,10 @@ function closeTopLayer(){
     return true;
   }
   if(!$('beatPanel').hidden){$('beatPanel').hidden=true;beatSelection=null;return true}
-  for(const id of ['menu','plPop','loopPop','panel']){
+  // #menu 要走 closeMenuUI：直接 display:none 会留下 data-open 和菜单名上的
+  // aria-expanded=true，下次打开时高亮的是上一次那个名字
+  if(visibleUI($('menu'))){closeMenuUI();return true}
+  for(const id of ['plPop','loopPop','panel']){
     if(visibleUI($(id))){$(id).style.display='none';return true}
   }
   if(closeLibPop())return true;
@@ -6725,7 +7040,7 @@ document.querySelectorAll('#libTools button').forEach(b=>b.onclick=()=>{
 $('lblPdf').onclick=e=>{
   if(e.target!==$('lblPdf'))return;
   pendPid='';pendSheet=null;              // 从菜单导 = 没指定项目，选择项目和谱面
-  $('menu').style.display='none';        // 收起菜单，选完文件直接看结果
+  closeMenuUI();        // 收起菜单，选完文件直接看结果
 };
 $('libNew').onclick=()=>newProject();
 // 清掉历史谱子的文件本体（项目保留，只是换不回更早的谱子了）。
@@ -6927,60 +7242,34 @@ function openLibPop(card){
   pop.querySelector('button')?.focus({preventScroll:true});
 }
 
-/* ---------- 曲库里的「正在播放」 ----------
-   曲库是盖满整屏的（#lib z-index 40），一盖上来工具栏和排练胶囊就都够不到了：
-   曲库界面下 #bar 干脆是 display:none，#reh 也被盖在下面。于是暂停、上一首、下一首、
-   当前曲名全都没有入口。底部那条就是补这个缺口——只在真载着音频时出现，不播不占位。 */
+/* ---------- 曲库界面里"正在播什么" ----------
+   曲库一盖上来，两条东西要跟着变：
+   ① 卡片上那三根小竖条（长列表里一眼定位在放哪首）；
+   ② 胶囊要不要顶上来（见 CSS 里 body.libopen.hasplay 那段）。
+   播放/暂停、上一首/下一首、曲名不用在这里再补一遍——胶囊（#reh）本来就有，
+   它现在被抬到 #lib 上面，就够得着了。一份控件一处实现在这里也是同一个道理：
+   另造一条播放条，就得再同步一次"在放什么、放到哪、按下去会怎样" */
 function syncLibChrome(){
-  const bar=$('libNow'),lib=$('lib');
-  if(!bar||!lib)return;
+  const lib=$('lib');if(!lib)return;
   // 没有谱面就没有「上一层」可回：这个按钮整个收起来（见 libClose.onclick 那段注释）
   $('libClose').style.display=pdf?'':'none';
-  const live=!!(aud.src&&track);
-  lib.classList.toggle('hasNow',live);
-  bar.style.display=live?'flex':'none';
-  // 卡片上的三根小竖条：只挂当前这首（长列表里一眼定位）。
-  // 暂停时不摘标记、只停动画——那首还是"在播的那首"，摘了就找不到了
-  const onCard=live&&pid?pid:null;
+  // 「在曲库里」直接读 **计算后**的显隐：#lib 的默认 display:none 写在样式表里，
+  // 内联 style.display 一开始是空串，拿它比较会把"还没进过库"当成"在库里"
+  document.body.classList.toggle('libopen',getComputedStyle(lib).display!=='none');
+  // 有没有东西在放，判据跟胶囊那边同源：aud.src 有源 + track 存在
+  document.body.classList.toggle('hasplay',!!(aud.src&&track));
+  // 胶囊那个 ⌃ 的语义跟着「在不在库里」变（展开工具栏 ⇄ 回谱面）。
+  // 在这里也叫一次：showLib() 只走 syncLibChrome，不一定会再走一遍 syncReh
+  syncRehUpLabel();
+  // 卡片上的三根小竖条只挂当前这首。暂停时不摘标记、只停动画——
+  // 那首仍是"在播的那首"，摘了就找不到了
+  const onCard=pid?pid:null;
   document.querySelectorAll('#libList .libCard').forEach(c=>{
     const mine=!!onCard&&c.dataset.track===onCard;
     c.classList.toggle('playing',mine);
     c.classList.toggle('paused',mine&&aud.paused);
   });
-  if(!live)return;
-  const playing=!aud.paused;
-  const pb=$('libNowPlay');
-  pb.textContent=playing?'❚❚':'▶';
-  pb.setAttribute('aria-label',playing?'暂停':'播放');
-  pb.title=playing?'暂停':'播放';
-  // 跟卡片一样只铺曲名：完整名字（带 _前缀[线][TTBB]）在 44px 高的条里太长了
-  $('libNowName').textContent=trackTitle(track.name);
-  // 三段都可能空（不在播放列表 / 只有一个模式 / 还没读到时长），拼完再收掉空段，
-  // 否则会剩下「列表 3/3 · 」这种挂着一根分隔符的尾巴
-  // 播放的是哪一轨要看**实际在播的文件**（loadedAudioHash），不是 lastAudio——
-  // 播放列表可能指定了同一模式里的另一个音频，那时 lastAudio 还是旧值（:6432 才纠正过来）。
-  const curHash=loadedAudioHash||track.lastAudio||'';
-  const curAud=(track.audios||[]).find(a=>a.hash===curHash)||null;
-  const bits=[];
-  if(plOn&&PL.items.length)bits.push('列表 '+(plIdx+1)+'/'+PL.items.length);
-  // 模式一直报（哪怕库只有「标准」一种）：音频名单独看不懂是哪个版本的，
-  // 「标准 · 钢琴」连起来才是一句完整的话。用户明确要求这里除了模式还要有音频名
-  if(activeMode)bits.push(activeMode);
-  // 模式之外还要报音频名：同一模式下常有好几轨（标准/现场/排练是模式，钢琴版/伴奏版是音频），
-  // 光看「标准」不知道在放哪一条。名字剪掉重复曲名后一般只剩「钢琴版」这种两三个字
-  const an=shortAudioName(track,curAud);
-  if(an&&an!==activeMode)bits.push(an);
-  if(isFinite(aud.duration)&&aud.duration>0)bits.push(fmt(aud.duration));
-  $('libNowMeta').textContent=bits.join(' · ');
-  const hasPL=!!(plOn&&PL.items.length);
-  $('libNowPrev').disabled=!hasPL;
-  $('libNowNext').disabled=!hasPL;
 }
-$('libNowPlay').onclick=()=>{if(aud.src)aud.paused?aud.play():aud.pause()};
-$('libNowPrev').onclick=()=>{if(plOn)plPlay(plIdx-1,!aud.paused)};
-$('libNowNext').onclick=()=>{if(plOn)plPlay(plIdx+1,!aud.paused)};
-$('libNowGo').onclick=()=>{if(pdf)showLib(false);else msg('这一首的谱子还没载入',1)};
-// 点外面 / 滚动 / 转屏都收起 ⋯：它按按钮位置算的 fixed 坐标，位置一变就该收
 // 跟菜单/播放列表弹层一个规矩：点外面关掉，而且**这一下只用来关**，不落到卡片上——
 // ⋯ 还开着时点旁边那张卡，本意是"先把菜单收起来"，不该顺带把那一首打开
 document.addEventListener('click',e=>{
@@ -7343,12 +7632,12 @@ async function davOpenFor(pid,action=null){
   davSheetAction=action;
   const p=(idb&&pid)?await idbGet(idb,'projects',pid):null;
   davTarget=p?p.id:'';
-  $('menu').style.display='none';
+  closeMenuUI();
   davOpen();
   if(p)$('davTip').textContent='给《'+dispName(p.name)+'》拿一份：点文件名下载，下完的弹窗会预选它。';
 }
 $('libDav').onclick=()=>{davTarget='';davSheetAction=null;davOpen()};
-$('bDavOpen').onclick=()=>{davTarget='';davSheetAction=null;$('menu').style.display='none';davOpen()};
+$('bDavOpen').onclick=()=>{davTarget='';davSheetAction=null;closeMenuUI();davOpen()};
 $('davCfg').onclick=()=>davCfgShow();
 $('davKind').onchange=()=>davCfgShow(true);
 $('davClose').onclick=()=>{hideModal('davPop')};
@@ -7457,7 +7746,6 @@ function syncPL(){
   $('plPopLoop').checked=PL.loop;$('plPopPause').checked=PL.pauseEach;
   drawPL();syncReh();
   // 列表条出现/消失都会改变行宽：出现时它可能得搬进菜单，消失时要搬回来
-  if(typeof schedulePlaySlot==='function')schedulePlaySlot();
 }
 async function renderPL(box){                       // 渲染一份列表到指定容器（曲目库面板 + 弹层共用）
   if(!box||!idb)return;
@@ -8221,55 +8509,7 @@ function syncPinnedPlay(){
   syncBarH();
 }
 pinnedPlayQuery.addEventListener('change',syncPinnedPlay);
-/* 放音参数（谱面 / 音频版本 / 速度 / 跟随 / 拍点 / 段落 / A–B 循环）放哪。
-   **按实测宽度决定，不按设备分类**：先摆回演奏行量一遍，放不下（会横滑）才一件一件搬进菜单的
-   「播放」分区，搬到装得下为止。这样 390 手机搬走大半、834 平板只搬走循环，桌面一件都不搬
-   （桌面 .row 本来就折行，不产生横滑）。搬的是同一个节点（不是复制品），所以没有第二份状态要
-   同步；#playAnchor 记住原位置，playOrder 记住原始顺序。
-   播放列表那条状态条（⏮ 1/8 ⏭）v100 已整个搬进弹层，不再参与搬家：菜单「播放」分区里
-   常驻的「全部曲目 ▾」是它的位置，那一件永远在，所以这一节也不再整块收起。
-   每次都要先摆回去再量：搬走之后行当然不溢出，直接在搬走状态下量永远量不出"放不下" */
-let playOrder=null;   // 行里放音参数的原始顺序，只在第一次 syncPlaySlot 时记下
-function syncPlaySlot(){
-  const ex=$('playExtra'),slot=$('playSlot'),hd=$('playSecHd'),tt=$('tTxt'),tp=$('transport');
-  const aPlay=$('playAnchor');
-  if(!ex||!slot||!hd||!tt||!tp||!aPlay)return;
-  const row=document.querySelector('#rowPlay .rowScroll');if(!row)return;
-  // 行里的原始顺序只记一次：搬回来要按它摆，不能靠 append 碰运气
-  if(!playOrder)playOrder=[...ex.children];
-  // 先整块摆回去再量——在搬走的状态下量，永远量不出"放不下"。
-  // 注意搬的是 ex 的**子元素**（不是 ex 本身），所以复位也得逐个搬回 ex，光把 ex 挪回去是空的
-  const restore=()=>{
-    for(const el of playOrder)if(el.parentNode!==ex)ex.appendChild(el);
-    if(tt.parentNode!==tp)tp.appendChild(tt);
-    if(ex.parentNode!==aPlay.parentNode)aPlay.parentNode.insertBefore(ex,aPlay.nextSibling);
-  };
-  restore();
-  // 1px 容差：亚像素不该触发搬家，但真多出 4px 就是能划动的横滑条，必须继续搬。
-  // 量之前强制重排，否则读到的是搬家前的旧宽度
-  const over=()=>{void row.offsetWidth;return row.scrollWidth>row.clientWidth+1};
-  // 搬的优先级＝playOrder 倒过来＝重要性从低到高：段落 → 循环 → 拍点 → 跟随 → 速度 → 音频 → 谱面。
-  // 判据是实测宽度，不是设备分类——390 手机搬走大半，834 平板只搬走循环，桌面一件都不搬。
-  // 搬完再按 playOrder 正序重排一遍：appendChild 只是追加，不重排的话菜单里会按
-  // 「搬走的先后」倒着长（谱面掉到最后）。
-  // 时间和模式 v98 起都不在这条链上：时间跟播放键是**一对**，拆开之后行里只剩一个
-  // 孤零零的 ▶、菜单末尾挂一个「0:00」；模式常驻菜单「演奏」分区（见菜单顶部）。
-  const movables=[...[...playOrder].reverse()];
-  for(const el of movables){
-    if(!over())break;
-    slot.appendChild(el);
-  }
-  // appendChild 对已在 slot 里的节点是「移动」，所以这一遍只是把它们排回行里的顺序
-  for(const el of playOrder)if(el.parentNode===slot)slot.appendChild(el);
-  // 重排只碰 playOrder 里的节点，「全部曲目」永远留在分区最前（它不在 playOrder 里）
-  hd.style.display='';
-  syncBarH();
-}
-let playSlotRaf=0;
-function schedulePlaySlot(){if(playSlotRaf)cancelAnimationFrame(playSlotRaf);
-  playSlotRaf=requestAnimationFrame(()=>{playSlotRaf=0;syncPlaySlot()})}
-addEventListener('resize',schedulePlaySlot);
-syncPinnedPlay();schedulePlaySlot();
+syncPinnedPlay();
 updLoop();stat();syncAudSel();syncMode();syncModeSel();   // 默认播放模式 + 模式下拉
 syncRate();                                  // 胶囊上的速度键跟工具栏下拉对齐（按 #rate 生成档位）
 // 初始方向：窗口宽过 700 **且不比自己高**才横向铺开，否则纵向堆叠。

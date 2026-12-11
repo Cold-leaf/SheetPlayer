@@ -181,11 +181,15 @@ async def main():
               f"点曲名（即整卡）直接打开这一首（openTrack 收到 {opened['got']}，就是当前项目）")
         await pg.evaluate("()=>{openTrack=window.__realOpen}")
 
-        # --- 4. 底部「正在播放」条 ---
-        # 曲库一盖上来工具栏就是 display:none，暂停/上一首/下一首全都没有入口
-        st=await pg.evaluate("()=>getComputedStyle($('libNow')).display")
-        print(ok(st=="none"), f"不播的时候整条不占位: {st}")
-        # 伪造一个已载入的音频：只校验这条的版式与联动，不依赖真实解码
+        # --- 4. 曲库里的播放面：胶囊顶上来，不再另造一条播放条 ---
+        # v101：原来底部那条 #libNow 删掉了。曲库一盖上来工具栏是 display:none、
+        # 胶囊又被 #lib 压住，所以播放/上一首/下一首确实没有入口——但补法不是再画一条，
+        # 而是把胶囊抬到 #lib 上面（body.libopen.hasplay #reh{z-index:41}）。
+        # 一份控件一处实现：另造一条就得再同步一次"在放什么、放到哪、按下去会怎样"。
+        st=await pg.evaluate("""()=>({cls:document.body.className,reh:getComputedStyle($('reh')).display})""")
+        print(ok("hasplay" not in st["cls"] and st["reh"]=="none"),
+              f"没载音频时胶囊不顶上来（body: {st['cls']}）")
+        # 伪造一个已载入的音频：只校验版式与联动，不依赖真实解码
         await pg.evaluate("""()=>{
           const b=new Blob([new Uint8Array([1])],{type:'audio/mpeg'});
           aud.src=URL.createObjectURL(b);
@@ -193,25 +197,28 @@ async def main():
           savePL();drawLib();syncPL();syncReh();
         }""")
         await pg.wait_for_timeout(600)
-        bar=await pg.evaluate("""()=>{const b=$('libNow'),r=b.getBoundingClientRect();
+        bar=await pg.evaluate("""()=>{const b=$('reh'),r=b.getBoundingClientRect();
           const bs=[...b.querySelectorAll('button')].map(x=>{const q=x.getBoundingClientRect();
-            return {id:x.id,w:Math.round(q.width),h:Math.round(q.height)}});
-          return {disp:getComputedStyle(b).display,h:Math.round(r.height),
-                  name:$('libNowName').textContent,meta:$('libNowMeta').textContent,
+            return {id:x.id,w:Math.round(q.width),h:Math.round(q.height),label:x.getAttribute('aria-label')}});
+          return {disp:getComputedStyle(b).display,z:getComputedStyle(b).zIndex,
+                  h:Math.round(r.height),
+                  name:$('rehLblTxt').textContent,tip:$('rehLbl').title,
+                  up:$('rehUp').getAttribute('aria-label'),
+                  pad:getComputedStyle($('libBox')).paddingBottom,
                   bs:bs,
                   playing:document.querySelectorAll('.libCard.playing').length,
                   closeDisp:getComputedStyle($('libClose')).display}}""")
-        print(ok(bar["disp"]=="flex" and bar["h"]<=70), f"载着音频时露出底条（高 {bar['h']}px）")
+        print(ok(bar["disp"]=="flex" and bar["h"]<=70),
+              f"载着音频时胶囊顶上来（高 {bar['h']}px，z={bar['z']}）")
         print(ok(all(x["w"]>=44 and x["h"]>=44 for x in bar["bs"])),
-              f"底条四个控件都不小于 44: {[(x['id'],x['w'],x['h']) for x in bar['bs']]}")
-        print(ok(bar["name"]=="触屏测试曲" and "列表" in bar["meta"]),
-              f"条上写的是曲名和列表位置: 「{bar['name']}」/「{bar['meta']}」")
+              f"胶囊上的控件都不小于 44: {[(x['id'],x['w'],x['h']) for x in bar['bs']]}")
+        print(ok(bar["name"].startswith("触屏测试曲")),
+              f"胶囊上写的是曲名: 「{bar['name']}」")
+        print(ok(bar["up"]=="回到谱面"),
+              f"胶囊那个 ⌃ 在曲库里改成「回谱面」（展开工具栏在这里没有意义）: 「{bar['up']}」")
+        print(ok(bar["pad"]=="96px"),
+              f"最后一行卡片给胶囊留出高度: padding-bottom={bar['pad']}")
         print(ok(bar["playing"]==1), f"正在播的那张卡挂了 .playing 标记（{bar['playing']} 张）")
-
-        # 条上除了模式还要报音频名：同一模式下常有好几轨，光看「标准」不知道在放哪一条。
-        # 模式在前、音频名在后，中间仍用 · 隔开
-        print(ok("标准" in bar["meta"]),
-              f"底条报了模式（不管库里有几种模式都要报）: 「{bar['meta']}」")
 
         # --- 4b. 名字只留曲名 ---
         # 「XH_雪花的快乐[线][SATB+NA+Pn]」这种文件名铺上去，前面的来源前缀和后面的
@@ -261,7 +268,7 @@ async def main():
         await pg.wait_for_timeout(400)
         gap=await pg.evaluate("""()=>{const cs=[...document.querySelectorAll('.libCard')];
           const last=cs[cs.length-1].getBoundingClientRect();
-          return Math.round($('libNow').getBoundingClientRect().top-last.bottom)}""")
+          return Math.round($('reh').getBoundingClientRect().top-last.bottom)}""")
         print(ok(gap>=0), f"滚到底时最后一行卡片与底条不重叠（留 {gap}px）")
 
         # --- 5. 平板/桌面不该跟着变：834px 仍是桌面那套（五按钮一行、没有 ⋯）---

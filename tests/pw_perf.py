@@ -80,25 +80,46 @@ async def main():
         print(ok(await pg.evaluate("E.length")==1),
               f"[桌面] 演奏态 Backspace 不撤销: 时间点还剩 {await pg.evaluate('E.length')} 个")
 
-        # --- 演奏态里菜单的编辑分区收起，但应用/统计/视图还在 ---
-        await pg.click("#bMenu"); await pg.wait_for_timeout(250)
+        # --- 演奏态里菜单的编辑分区收起，但视图/统计还在 ---
+        # v101：菜单拆成六个下拉，一次只显示一组，所以逐组打开看——
+        # 拿"全摊开"的老姿势去数分区，量到的永远是当前那一组
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=edit]').click()")
+        await pg.wait_for_timeout(250)
         # 可见性判据用 getClientRects().length，不能用 getComputedStyle().display：
         # 编辑分区是靠给**外层 .editOnly 包一层** display:none 收起来的，子孙自己的
         # computed display 仍然是 inline-block——拿 computed 判会把它们全判成「可见」，
         # 这条断言就假红了（第一版就是这么写的，报 bClr=True）
         men=await pg.evaluate("""()=>{
           const vis=e=>!!e&&e.getClientRects().length>0;
-          return {kept:[...document.querySelectorAll('#menu .msec')]
+          return {kept:[...document.querySelectorAll('#menu .mset[data-menu=edit] .msec')]
                     .filter(m=>vis(m)&&!m.closest('.editOnly')).map(m=>m.textContent.trim()),
-                  bClr:vis($('bClr')), bExp:vis($('bExp')), chkAlignY:vis($('chkAlignY')),
-                  bHelp:!!$('bHelp').closest('#menu'), chkNum:vis($('chkNum')), bHoriz:vis($('bHoriz'))}}""")
-        print(ok(not men["bClr"] and not men["bExp"] and not men["chkAlignY"]),
-              f"[桌面] 演奏态里编辑分区收起: 清空时间点={men['bClr']} 导出={men['bExp']} 竖线吸附={men['chkAlignY']}")
-        print(ok(not men["bHelp"] and men["chkNum"] and men["bHoriz"]),
-              f"[桌面] 帮助入口已搬出菜单、视图分区照常: 菜单里还有帮助={men['bHelp']} 显示编号={men['chkNum']} 方向={men['bHoriz']}")
-        print(ok("应用" not in men["kept"] and "统计" in men["kept"] and "视图" in men["kept"]),
-              f"[桌面] 演奏态保留的菜单分区（「应用」已并进曲库）: {men['kept']}")
-        await pg.click("#bMenu"); await pg.wait_for_timeout(200)
+                  bClr:vis($('bClr')), bExp:vis($('bExp')), chkAlignY:vis($('chkAlignY'))}}""")
+        print(ok(not men["bClr"] and not men["chkAlignY"]),
+              f"[桌面] 演奏态里编辑分区收起: 清空时间点={men['bClr']} 竖线吸附={men['chkAlignY']}")
+        # 「文件」菜单里那两件会写盘（导新谱子 / 导入本曲标注覆盖）同样归 .editOnly。
+        # 导出（#bExp）是只读动作，演奏态照常可用——锁的是"改数据"，不是"拿数据出去"
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=file]').click()")
+        await pg.wait_for_timeout(250)
+        fm=await pg.evaluate("""()=>{
+          const vis=e=>!!e&&e.getClientRects().length>0;
+          return {fPdf:vis(document.querySelector('#lblPdf')),fMap:vis(document.querySelector('#menu label:has(#fMap)')),
+                  bExp:vis($('bExp'))}}""")
+        print(ok(not fm["fPdf"] and not fm["fMap"] and fm["bExp"]),
+              f"[桌面] 文件菜单里写盘的收起、导出的还在: 导新谱子={fm['fPdf']} 导入标注={fm['fMap']} 导出={fm['bExp']}")
+        print(ok("统计" in men["kept"]),
+              f"[桌面] 演奏态保留「统计」分区（只读，锁不锁都该看得到）: {men['kept']}")
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=view]').click()")
+        await pg.wait_for_timeout(250)
+        vw=await pg.evaluate("""()=>{
+          const vis=e=>!!e&&e.getClientRects().length>0;
+          return {chkNum:vis($('chkNum')),chkProg:vis($('chkProg')),bHoriz:vis($('bHoriz')),
+                  bTheme:vis($('bTheme')),kept:[...document.querySelectorAll('#menu .mset[data-menu=view] .msec')]
+                    .filter(vis).map(m=>m.textContent.trim())}}""")
+        print(ok(vw["chkNum"] and vw["bHoriz"] and vw["bTheme"]),
+              f"[桌面] 视图分区照常: 显示编号={vw['chkNum']} 方向={vw['bHoriz']} 主题={vw['bTheme']}")
+        print(ok("显示" in vw["kept"] and "主题" in vw["kept"]),
+              f"[桌面] 视图分区的小标题: {vw['kept']}")
+        await pg.evaluate("closeMenuUI()"); await pg.wait_for_timeout(200)
 
         # --- 切回编辑态 ---
         await toggle_perf(pg)

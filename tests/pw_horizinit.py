@@ -38,7 +38,9 @@ async def probe(b,w,h,touch,errs):
     await pg.evaluate("setPerf(false)")
     await pg.set_input_files("#fPdf",PDF)
     await pg.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
-    # 直接写 display 而不是点 #bMenu——菜单按钮事件绑在别处，这里只要它开着
+    # v101：菜单拆成六个下拉后仍可以这样裸开——#menu 在**没有** data-open 时把六组全摆出来
+    # （见 player.html 里 #menu:not([data-open]) > .mset 那条）。保留这个姿势是有意的：
+    # 下面的断言要量 #bHoriz 的位置，而它住在「视图」那一组里
     await pg.evaluate("$('menu').style.display='block'"); await asyncio.sleep(0.2)
     return pg
 
@@ -85,19 +87,36 @@ async def main():
         # v97 之前这里断的是「内容确实溢出得滑、而 bMenu 不管滑不滑都在视口里」；
         # 现在演奏行按实测宽度把放不下的放音参数搬进菜单，**根本不该再溢出**——
         # 判据随之翻过来：内容装得下（sw<=cw），bMenu 仍然完整在视口里
-        mb=await pgm.evaluate("""()=>{const scr=$('rowPlay').querySelector('.rowScroll');
+        # v101：不再按实测宽度把放音参数搬进菜单（那份"原始顺序"自己就是第二处状态），
+        # 放不下就由横滑条兜住。所以这里量的是两件事：
+        # ① 菜单栏那一行的「菜单」键不参与横滑，永远完整在视口里；
+        # ② 播放条那一行**确实**溢出、且滑到最右能看全最后一件
+        mb=await pgm.evaluate("""()=>{
+            const menuRow=$('rowMenu').querySelector('.rowScroll');
+            const playRow=$('rowPlay').querySelector('.rowScroll');
             const rc=()=>{const m=$('bMenu').getBoundingClientRect();
                           return {l:Math.round(m.left),r:Math.round(m.right)}};
-            scr.scrollLeft=0; const at0=rc();
-            scr.scrollLeft=9999; const atEnd=rc(); scr.scrollLeft=0;
-            return {at0,atEnd,vw:innerWidth,sw:scr.scrollWidth,cw:scr.clientWidth,
-                    slot:document.getElementById('playSlot').children.length}}""")
-        print(ok(mb["sw"]<=mb["cw"]+2),
-              f"[390] 演奏行内容 {mb['sw']}px 装得进可视 {mb['cw']}px（不用横滑就看全，搬走 {mb['slot']} 件到菜单）")
+            menuRow.scrollLeft=0; const at0=rc();
+            menuRow.scrollLeft=9999; const atEnd=rc(); menuRow.scrollLeft=0;
+            playRow.scrollLeft=9999;
+            const maxed={sl:Math.round(playRow.scrollLeft)};
+            playRow.scrollLeft=0;
+            return {at0,atEnd,vw:innerWidth,
+                    menuSw:menuRow.scrollWidth,menuCw:menuRow.clientWidth,
+                    playSw:playRow.scrollWidth,playCw:playRow.clientWidth,maxed}}""")
+        # 六个菜单名 + 曲目 + 曲目库在 390px 一行里放不下（实测 348 > 213），
+        # 所以菜单栏也是横滑容器——这正是 #bMenu 里的「菜单索引」存在的理由：
+        # 名字被滑出去时，那一格是唯一还够得到的通路
+        print(ok(mb["menuSw"]>mb["menuCw"]+2),
+              f"[390] 菜单栏装不下六个名字（{mb['menuSw']} > {mb['menuCw']}），靠横滑 + 菜单索引兜住")
+        print(ok(mb["playSw"]>mb["playCw"]+2),
+              f"[390] 播放条放不下时由横滑兜住（{mb['playSw']} > {mb['playCw']}，可滑 {mb['playSw']-mb['playCw']}px）")
         print(ok(mb["at0"]["l"]>=0 and mb["at0"]["r"]<=mb["vw"]+1),
               f"[390] 「☰ 菜单」完整可见: [{mb['at0']['l']},{mb['at0']['r']}] ⊆ 0–{mb['vw']}")
         print(ok(mb["atEnd"]["l"]>=0 and mb["atEnd"]["r"]<=mb["vw"]+1),
-              f"[390] 就算把内容推到最右，它仍钉在行尾: [{mb['atEnd']['l']},{mb['atEnd']['r']}] ⊆ 0–{mb['vw']}")
+              f"[390] 就算把菜单栏推到最右，它仍完整在视口里: [{mb['atEnd']['l']},{mb['atEnd']['r']}] ⊆ 0–{mb['vw']}")
+        print(ok(mb["maxed"]["sl"]>0),
+              f"[390] 播放条确实滑得动（滑到头 scrollLeft={mb['maxed']['sl']}）")
         await pgm.close()
 
         # --- 平板竖屏 834（触摸）：宽过 700 但比自己高 → 纵向堆叠，且整页装得下 ---
