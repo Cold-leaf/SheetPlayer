@@ -37,9 +37,11 @@ async def main():
         await pg.evaluate("zoomAt(1.3,0,0);applyZoom();scrollHome()"); await asyncio.sleep(0.5)
 
         # --- 菜单 ---
+        # v103：☰「菜单」键删了。它打开的是一份索引，而索引指向的分组就在左端一行里排着；
+        # 它独有的第三处「切成演奏态」跟行尾的 #bPerf 只隔几像素。现在五个菜单名就是五个入口
         print(ok(await pg.is_visible("#menu")==False), "菜单初始隐藏")
-        await pg.click("#bMenu"); await asyncio.sleep(0.2)
-        print(ok(await pg.is_visible("#menu")), "点 ☰ 打开菜单")
+        await pg.click("#menubar .mb[data-menu=file]"); await asyncio.sleep(0.2)
+        print(ok(await pg.is_visible("#menu")), "点菜单名打开那一组下拉")
         # 菜单里的控件在 DOM 里、事件仍绑定
         # bHelp 不在这个列表里：v97 把它连同安装/主题/构建号一起并进曲目库「管理」面板了
         for iid in ["nextN","skipN","bSkip","bClr","off","shift","bShift","chkFollow","chkNum","chkProg","chkAlignY","chkSnapX","barWin","bExp","fMap"]:
@@ -48,12 +50,13 @@ async def main():
         # v101：菜单从一个"一屏装下全部设置"的抽屉拆成五个下拉（v102 又并掉一组），「命令类选中即关」。
         # #bClr 是命令（它写数据、且不可逆地清空时间点），所以点完菜单收起——
         # 原来的断言正好相反（那时候同一层里还装着十几个要连续调的旋钮）。
+        # #bClr 住在「编辑」组里：一次只露一组，所以先换过去再点（否则它不可见、点不到）
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=edit]').click()"); await asyncio.sleep(0.2)
         await pg.evaluate("E=[{m:1,t:1,src:'tap'}];refresh()")
         await pg.click("#bClr"); await asyncio.sleep(0.2)
         print(ok(await pg.is_visible("#menu")==False), "命令类点完就收起（#bClr 清空时间点）")
         print(ok(await pg.evaluate("E.length")==0), "「清空时间」在菜单里照常工作")
         # ✓ 开关类相反：点完留在原地，否则看不见"点了一下变成什么"
-        await pg.click("#bMenu"); await asyncio.sleep(0.2)
         await pg.evaluate("document.querySelector('#menubar .mb[data-menu=view]').click()"); await asyncio.sleep(0.2)
         theme0=await pg.evaluate("document.documentElement.dataset.theme")
         await pg.click("#bTheme"); await asyncio.sleep(0.2)

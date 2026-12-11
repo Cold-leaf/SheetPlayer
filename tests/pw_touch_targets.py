@@ -218,11 +218,10 @@ async def main():
         await scan("段落 chips","#chips",".chip")
 
         # --- 3. 各浮层 ---
-        # v101：菜单拆成五组，一次只露一组。拿"开一次量一遍"的老姿势只能量到某一组
-        # （#bMenu 开的是索引），其余四组里的控件等于没量——所以逐组打开各扫一遍
-        for gname in ["index","file","edit","view","play","help"]:
-            if gname=="index": await pg.evaluate("$('bMenu').onclick()")
-            else: await pg.evaluate(f"document.querySelector('#menubar .mb[data-menu={gname}]').click()")
+        # v101：菜单拆成五组，一次只露一组，所以逐组打开各扫一遍。
+        # v103 删掉了 ☰「菜单」键与它打开的索引组——现在五个菜单名就是全部入口
+        for gname in ["file","edit","view","play","help"]:
+            await pg.evaluate(f"document.querySelector('#menubar .mb[data-menu={gname}]').click()")
             await pg.wait_for_timeout(220)
             await scan(f"菜单·{gname}",PANELS[1][1],PANELS[1][2])
         await pg.evaluate("closeMenuUI()"); await pg.wait_for_timeout(200)
@@ -466,15 +465,15 @@ async def main():
           const g=s=>{const e=document.querySelector(s);const r=e.getBoundingClientRect();
             return {w:Math.round(r.width),h:Math.round(r.height)}};
           const row=document.querySelector('#bar .row');
-          return {bMenu:g('#bMenu'),bBar:g('#bBar'),bPlay:g('#bPlay'),
+          return {bPerf:g('#bPerf'),bBar:g('#bBar'),bPlay:g('#bPlay'),
                   rowWrap:getComputedStyle(row).flexWrap,rowOx:getComputedStyle(row).overflowX,
                   chipWrap:getComputedStyle(document.querySelector('#chips')).flexWrap}}""")
         print(ok(d["bPlay"]["w"]==d["bPlay"]["h"]==40), f"桌面播放键仍是 40×40 正圆: {d['bPlay']['w']}×{d['bPlay']['h']}")
         print(ok(d["rowWrap"]=="wrap" and d["rowOx"]=="visible"),
               f"桌面工具栏仍然折行、不横滑: flex-wrap={d['rowWrap']} overflow-x={d['rowOx']}")
         print(ok(d["chipWrap"]=="wrap"), f"桌面段落条仍然折行铺开: flex-wrap={d['chipWrap']}")
-        print(ok(d["bBar"]["h"]<44 and d["bMenu"]["h"]<44),
-              f"桌面按钮保持紧凑密度: 收起键 {d['bBar']['h']}px / 菜单 {d['bMenu']['h']}px")
+        print(ok(d["bBar"]["h"]<44 and d["bPerf"]["h"]<44),
+              f"桌面按钮保持紧凑密度: 收起键 {d['bBar']['h']}px / 编辑锁 {d['bPerf']['h']}px")
         # 桌面同样切出段落条，量一下 chip 没被触屏规则带大
         await pg2.evaluate("""()=>{M=[];E=[];
           for(let r=0;r<2;r++)for(let m=1;m<=4;m++){

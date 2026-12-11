@@ -43,7 +43,8 @@ async def main():
         cen=await pg.evaluate("getComputedStyle(document.querySelector('.row')).justifyContent")
         print(ok("center" in cen), f"工具栏行居中: justify-content={cen}")
 
-        await pg.click("#bMenu"); await pg.wait_for_timeout(200)
+        # v103：菜单全靠五个菜单名打开，没有 ☰ 那个总入口了
+        await pg.click("#menubar .mb[data-menu=play]"); await pg.wait_for_timeout(200)
         bar,items=await check(pg,"desktop")
         for name,gap,r in items:
             print(ok(gap>=0), f"[桌面] {name}不与工具栏重叠: 顶部在工具栏下沿 +{gap:.0f}px")
@@ -78,7 +79,7 @@ async def main():
         await pg2.set_input_files("#fPdf",PDF)
         await pg2.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=30000)
         await pg2.wait_for_timeout(300)
-        await pg2.click("#bMenu"); await pg2.wait_for_timeout(250)
+        await pg2.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()"); await pg2.wait_for_timeout(250)
         bar=await rects(pg2,"#bar"); mn=await rects(pg2,"#menu")
         print(ok(mn["top"]>=bar["bottom"]), f"[移动] 菜单在工具栏下方: 菜单顶 {mn['top']:.0f} ≥ 工具栏底 {bar['bottom']:.0f}")
         print(ok(mn["bottom"]<=780+1), f"[移动] 菜单底部不出屏: {mn['bottom']:.0f} ≤ 780")

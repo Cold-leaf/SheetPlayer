@@ -274,18 +274,11 @@ body.perf .editOnly{display:none}
 #menu[data-open=edit] > .mset[data-menu=edit],
 #menu[data-open=view] > .mset[data-menu=view],
 #menu[data-open=play] > .mset[data-menu=play],
-#menu[data-open=help] > .mset[data-menu=help],
-#menu[data-open=index] > .mset[data-menu=index]{display:block}
+#menu[data-open=help] > .mset[data-menu=help]{display:block}
 /* 五组（v102：「播放」改名「曲目」，「谱面」并入其中），不是六组 */
 /* 每组自己的第一个小标题不该顶上还有一条分隔线（原来那条只认 #menu 的直接子元素，
    现在多了一层 .mset，得同样认 .mset 的直接子元素） */
 #menu > .mset > .msec:first-child{margin-top:0;border-top:0;padding-top:0}
-/* 菜单索引（#bMenu 打开的那一组）：窄屏把菜单名横向滚出去了也总有路可走。
-   五格按两列排（v102 起「播放」改名「曲目」，「谱面」并进它），Tab 顺序就是文件→编辑→视图→曲目→帮助 */
-#menu .miGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
-#menu .miGrid button{margin:0;padding:8px 10px;justify-content:flex-start;font-size:13px}
-/* 五格排两列，最后一行会剩半格空着——让它占满整行，看起来是"一列"，不是"少了一个" */
-#menu .miGrid button:last-child:nth-child(odd){grid-column:1/-1}
 #menu .mrowVal{min-width:44px;text-align:center;color:var(--info);font-variant-numeric:tabular-nums;font-size:13px}
 /* safe center：一行宽得装不下时退回 start（跟随翻页要的是"整页贴左"，居中会让第一页
    滚不到）；只有一行比视口还窄时才居中——单页谱子横向铺开就是这种几何 */
@@ -1134,7 +1127,6 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
        放进了演奏态整行收掉的那一行，锁上之后就没有解锁口了 -->
   <span id="sysBox">
    <button id="bPerf" title="当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）">编辑</button>
-   <button id="bMenu" title="更多设置与数据">菜单</button>
    <button id="bBar" title="隐藏工具栏，给谱面腾地方">▲</button>
   </span>
  </div>
@@ -1253,24 +1245,6 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
       这么拆是为了"状态只有一处"：不需要六个各自独立的浮层互相同步显隐，也不可能两个同时开着。
       分组不等于"每件东西各搬一次家"——常用件（走带、速度、跟随、拍点、循环、模式、工具行）
       留在工具栏上，菜单里只放"要翻一层才找得到"的那些。同一样控件只有一份，不复制。 -->
- <div class="mset" data-menu="index">
-  <!-- #bMenu 打开的就是这一组：它原本是「一屏装下全部设置」的那个抽屉。抽屉拆成六个下拉之后，
-       它退化成**菜单的索引**——窄屏上菜单名被横向滚动挤出可视区时，这是唯一还够得到的地方。
-       所以它不能直接删掉，也不能让它去随便打开某一组（那会变成"菜单按钮每次都开编辑菜单"这种怪事） -->
-  <div class="msec">菜单</div>
-  <div class="miGrid">
-   <button data-goto="file">文件</button>
-   <button data-goto="edit">编辑</button>
-   <button data-goto="view">视图</button>
-   <button data-goto="play">曲目</button>
-   <button data-goto="help">帮助</button>
-  </div>
-  <!-- 演奏 ⇄ 编辑 的第二处入口，摆在这一组的末尾。手机收着工具栏时，
-       这条通路（▼ 展开 → 菜单）是唯一还够得到编辑器的地方——帮助菜单里那一件要再翻一层，
-       而"我想改标注了"这件事本来就是一键的意图 -->
-  <div class="msec">本机用法</div>
-  <button id="bPerfIdx" title="演奏态只放音、不给编辑；切回来才能改标注">切成演奏态</button>
- </div>
  <div class="mset" data-menu="file">
   <!-- 两件会写盘（导新谱子 = 新建或挂靠项目；导入标注 = 覆盖本曲数据）归 .editOnly：
        演奏态里它们整组不出现，跟曲库里的删除/换谱一个口径 -->
@@ -1994,7 +1968,7 @@ function hideModal(id){
   if(!wasTop)return;
   const parent=topModal(),opener=entry?.opener;
   const target=visibleUI(opener)&&!opener.closest('[inert]')&&(!parent||parent.contains(opener))
-    ?opener:parent||[ $('libNew'),$('bMenu'),$('barShow') ].find(visibleUI);
+    ?opener:parent||[ $('libNew'),$('barShow'),$('bPerf') ].find(visibleUI);
   target?.focus({preventScroll:true});
 }
 // 捕获阶段记住按键来自弹层：Enter 关闭窗口后，冒泡阶段也不能变成一次打点。
@@ -3005,8 +2979,7 @@ function syncPerfLabel(){
   $('bPerf').textContent=v?'演奏':'编辑';
   $('bPerf').title=v?'当前是演奏模式：只放音、不给编辑。点一下切回编辑'
                    :'当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）';
-  for(const id of ['bPerfMenu','bPerfIdx']){
-    const pm=$(id);if(!pm)continue;
+  const pm=$('bPerfMenu');if(pm){
     pm.textContent=v?'切回编辑态':'切成演奏态';
     pm.title=v?'演奏态已锁：编辑菜单整组不出现，点谱面只跳转。点这里解锁'
               :'锁成演奏态：只放音、不给编辑。编辑菜单整组收掉';
@@ -3179,7 +3152,8 @@ document.addEventListener('click',e=>{
    第 2 步的拆法：仍是**一个** #menu 盒子（定位/限高/滚动/点外关闭/Esc/返回键都只认它），
    里面的五份内容各是一个 .mset[data-menu]，由 #menu[data-open] 决定显示哪一组（见 CSS）。
    于是"同一时刻只能开一组"是结构保证的，不是靠六个浮层互相善后。
-   #bMenu 打开的是 index 那一组（菜单索引），不再是"一屏装下全部设置"的老抽屉。 */
+   v103 删掉了 #bMenu 与它打开的「菜单索引」：那五格指向的分组就在旁边一行里排着，
+   而它独有的第三处「切成演奏态」跟行尾的 #bPerf 隔了几像素——多一个入口不解决任何问题。 */
 let openMenuName=null;
 function markMenuName(name){
   openMenuName=name;
@@ -3187,7 +3161,6 @@ function markMenuName(name){
   if(name)m.dataset.open=name;else delete m.dataset.open;
   document.querySelectorAll('#menubar .mb').forEach(b=>
     b.setAttribute('aria-expanded',String(b.dataset.menu===name)));
-  $('bMenu').setAttribute('aria-expanded',String(name==='index'));
 }
 function openMenuFor(name,anchor){
   const m=$('menu');
@@ -3210,10 +3183,9 @@ function placeMenu(anchor){
   const top=Math.round($('bar').getBoundingClientRect().bottom+6);
   m.style.top=top+'px';
   // right 必须写 auto、不能写空串：空串等于"这一条内联声明不存在"，
-  // 于是基础规则里的 right:8px 照旧生效，left+right 同时设上会把盒子拉成整条宽
-  if(!rect){                             // #bMenu（收起了菜单栏也照旧能开）：贴右
-    m.style.right='8px';m.style.left='auto';return
-  }
+  // 于是基础规则里的 right:8px 照旧生效，left+right 同时设上会把盒子拉成整条宽。
+  // 拿不到矩形就往右贴（v103 之后所有入口都传真按钮，这条只是兜底）
+  if(!rect){m.style.right='8px';m.style.left='auto';return}
   const w=m.offsetWidth||260;
   let left=Math.round(rect.left);
   left=Math.max(8,Math.min(left,innerWidth-w-8));
@@ -3223,15 +3195,12 @@ function closeMenuUI(){
   $('menu').style.display='none';
   markMenuName(null);
 }
-$('bMenu').onclick=()=>{
-  if($('menu').style.display==='none')openMenuFor('index',$('bMenu'));   // 收起了菜单栏也照旧能开
-  else closeMenuUI();
-};
 document.querySelectorAll('#menubar .mb').forEach(b=>{
   b.onclick=()=>{
     const on=$('menu').style.display!=='none';
-    // 点自己：收起来；点别人：换过去。判据用 openMenuName 而不是 aria-expanded，
-    // 因为 #bMenu 打开时所有名字都是 false，那时点任何一个名字都该"换过去"而不是"收起来"
+    // 点自己：收起来；点别人：换过去。判据用 openMenuName 而不是 aria-expanded：
+    // 盒子刚显示、markMenuName 还没写时，六个名字的 aria-expanded 全是 false，
+    // 拿它判断会把"换一组"错当"点开第一组"
     if(on&&openMenuName===b.dataset.menu)closeMenuUI();
     else{openMenuFor(b.dataset.menu,b);bringMenuNameIntoView(b)}
   };
@@ -3244,25 +3213,11 @@ function bringMenuNameIntoView(b){
   if(!sc||sc.scrollWidth<=sc.clientWidth+1)return;
   b.scrollIntoView({block:'nearest',inline:'nearest'});
 }
-/* 菜单索引那五格：换组不关菜单（它还在这层里），所以要单独接 */
-$('menu').addEventListener('click',e=>{
-  const g=e.target.closest('.miGrid button[data-goto]');
-  if(!g)return;
-  e.stopPropagation();                       // 别被下面那条"命令即关"接走
-  const name=g.dataset.goto;
-  openMenuFor(name,document.querySelector('#menubar .mb[data-menu='+name+']'));
-  const mb=document.querySelector('#menubar .mb[data-menu='+name+']');
-  bringMenuNameIntoView(mb);
-  // 从索引换到具体一组之后，焦点跟到那组的第一件上（键盘用户不必再 Tab 一轮）
-  const first=$('menu').querySelector('.mset[data-menu='+name+'] button,.mset[data-menu='+name+'] input');
-  if(first&&modalStack.length===0)first.focus({preventScroll:true});
-});
 /* 「命令类选中即关，✓ 开关类不关，带 number 输入的不关」——这条只在这里实现一次。
    放在冒泡阶段：#菜单里各按钮自己的 onclick 先跑，跑完再收菜单。
    带 data-keep 的是"看一眼当前档"的开关（主题、方向），留在原地才看得出变化。 */
 $('menu').addEventListener('click',e=>{
   const t=e.target;
-  if(t.closest('.miGrid'))return;
   if(t.closest('input,select,textarea'))return;   // 勾选框 / 下拉 / 数字框：这一下只改值，别收
   if(t.closest('label'))return;                   // 包着输入框的 label（含文件选择）同理
   const b=t.closest('button');
@@ -3286,9 +3241,9 @@ $('bZoomOut').onclick=()=>zoomStep(-1);
    （曲库盖上来时菜单够不到），两个按钮读同一份状态，谁点都走 toggleTheme */
 $('bTheme').onclick=()=>toggleTheme();
 /* 帮助菜单里的演奏/编辑切换：它就是 sysBox 那个 bPerf 的第二处入口。
-   手机收起工具栏之后 sysBox 也一起收了，这条菜单是那时候唯一的路 */
-for(const id of ['bPerfMenu','bPerfIdx'])
-  $(id).onclick=()=>{setPerf(!document.body.classList.contains('perf'));closeMenuUI()};
+   工具栏整个收起时两个都够不到（那条路是 ▼ 展开，不是再开一个键），
+   但菜单层在工具栏收起后仍是可开的——那时从这条进得去 */
+$('bPerfMenu').onclick=()=>{setPerf(!document.body.classList.contains('perf'));closeMenuUI()};
 /* 「播放列表…」：plPop 仍是那个弹层（锚在工具栏下方），这里只是菜单里的第二处入口 */
 $('bPL').onclick=()=>{closeMenuUI();togglePL('bar')};
 /* 以下几件是曲库管理面板里同名按钮的第二处入口。它们都**不另存状态**，转手点第一处：
@@ -6115,7 +6070,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v102';
+const BUILD='v103';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');

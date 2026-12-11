@@ -34,13 +34,9 @@ async def open_score(pg,url):
 async def toggle_perf(pg):
     # v98：「演奏 / 编辑」锁从工具栏搬进了菜单「演奏」分区——它是一次会话定一次的开关，
     # 而 390px 那一行每一格都得留给曲名、时间和菜单。菜单开着时点它不会关菜单（菜单内点击不关）
-    opened=not await pg.evaluate("getComputedStyle($('menu')).display!=='none'")
-    if opened:
-        await pg.click("#bMenu"); await pg.wait_for_timeout(200)
+    # v101 起「演奏 / 编辑」锁就在行尾的 #sysBox 里，不用再开菜单绕一圈
+    await pg.evaluate("closeMenuUI()")
     await pg.click("#bPerf"); await pg.wait_for_timeout(300)
-    # 自己开的菜单自己收掉：下面几条断言还要看菜单的分区，留着会把它们顶成「菜单已关」
-    if opened:
-        await pg.click("#bMenu"); await pg.wait_for_timeout(200)
 async def main():
     errs=[]
     async with async_playwright() as p:

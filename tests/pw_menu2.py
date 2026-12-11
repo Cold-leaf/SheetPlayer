@@ -14,7 +14,7 @@ async def main():
         await pg.evaluate("localStorage.clear()"); await pg.reload()
         await pg.set_input_files("#fPdf",PDF)
         await pg.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
-        # v101：这两件都在「文件」组里（#bMenu 只开索引那一组）
+        # v101：这两件都在「文件」组里（菜单一次只露一组，所以要先开对那一个）
         await pg.evaluate("document.querySelector('#menubar .mb[data-menu=file]').click()"); await asyncio.sleep(0.2)
         # 「导入本曲标注（覆盖）」label 现在是按钮样式
         # 菜单里现在有两个 label.mbtn（「谱子 → 导一份新谱子」在前面），必须指名道姓

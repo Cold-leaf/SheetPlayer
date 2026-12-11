@@ -56,7 +56,7 @@ async def main():
       before=await pg.evaluate('({src:aud.src,t:aud.currentTime,E:JSON.stringify(E),id:pid,hash:pdfHash})')
       check(await pg.evaluate('track.sheets[0].name')==A.stem, '首份谱面使用 PDF 原文件名')
       # v102：谱面那几件搬进了「曲目」菜单（原来单独一个顶层菜单）。
-      # 点 #bMenu 只会开索引那一组，谱面按钮不在里面——必须开「曲目」
+      # 谱面那几件在「曲目」组里，菜单一次只露一组——必须开对那一个
       await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()")
       async with pg.expect_file_chooser() as fc:
         await pg.click('#bAddSheet')

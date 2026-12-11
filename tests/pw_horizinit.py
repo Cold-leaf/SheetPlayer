@@ -29,11 +29,11 @@ async def probe(b,w,h,touch,errs):
     await pg.goto("http://127.0.0.1:8777/player.html?direct=1")
     await pg.evaluate("localStorage.clear()"); await pg.reload()
     # 手机/平板现在打开就收起工具栏（player.html 里 pointer:coarse 那段）。
-    # 这里有一条断言量的是工具栏里「☰ 菜单」的位置——不展开的话 #bar 是 display:none，
+    # 这里有一条断言量的是工具栏行尾键的位置——不展开的话 #bar 是 display:none，
     # 它的 rect 恒为 [0,0]，那条会**假绿**（0 当然落在视口里）
     await pg.evaluate("setBarHidden(false)")
     # 同一个「假绿」陷阱还多了一层：触屏开机同时进演奏态，编辑行整行 display:none，
-    # 而下面那条「曲目库在场时 ☰ 菜单仍完整可见」量的正是编辑行里的 #bLib——
+    # 而下面那条「行尾键完整可见」量的正是编辑行里的 #bLib——
     # 不解锁的话它在隐藏行里，rect 恒为 [0,0]，又是 0 落在视口里
     await pg.evaluate("setPerf(false)")
     await pg.set_input_files("#fPdf",PDF)
@@ -81,20 +81,21 @@ async def main():
         g2=await pgm.evaluate(GEO)
         print(ok(g2["on"] and g2["cls"] and g2["txt"]=="横向铺开" and g2["dx"]>0),
               f"[390] 点菜单里的按钮切到横向、文案变 «{g2['txt']}»（第2页右移 {g2['dx']}px）")
-        # 「☰ 菜单」是手机上通往一切设置的入口，方向按钮又住在里面——它被挤掉就什么都改不了。
-        # 它包在 #sysBox 里（v98 起 sysBox 只剩「菜单 / ▲」两个），而 sysBox 在 .rowScroll **外面**：
+        # 行尾那两个键（编辑锁 / ▲）不属于 .rowScroll，所以横滑不影响它们——这一条量的是这件事。
+        # 它包在 #sysBox 里（v103 起 sysBox 只剩「编辑锁 / ▲」两个），而 sysBox 在 .rowScroll **外面**：
         # sysBox 占着行尾的真实布局位置，不需要 sticky（sticky 会盖住滑过的控件偷点击，被 pw_touch_targets 抓到过）。
-        # v97 之前这里断的是「内容确实溢出得滑、而 bMenu 不管滑不滑都在视口里」；
-        # 现在演奏行按实测宽度把放不下的放音参数搬进菜单，**根本不该再溢出**——
-        # 判据随之翻过来：内容装得下（sw<=cw），bMenu 仍然完整在视口里
+        # v97 之前这里断的是「内容确实溢出得滑、而行尾那个键不管滑不滑都在视口里」；
+        # 那一版演奏行按实测宽度把放不下的放音参数搬进菜单，**根本不该再溢出**——
+        # 判据当时翻成了「内容装得下（sw<=cw），行尾键仍然完整在视口里」
         # v101：不再按实测宽度把放音参数搬进菜单（那份"原始顺序"自己就是第二处状态），
         # 放不下就由横滑条兜住。所以这里量的是两件事：
-        # ① 菜单栏那一行的「菜单」键不参与横滑，永远完整在视口里；
+        # ① 行尾 sysBox（编辑锁 / ▲）不参与横滑，永远完整在视口里；
         # ② 播放条那一行**确实**溢出、且滑到最右能看全最后一件
+        # v103 删掉了 sysBox 里的 ☰「菜单」键（它开的索引用不上），sysBox 只剩两个键
         mb=await pgm.evaluate("""()=>{
             const menuRow=$('rowMenu').querySelector('.rowScroll');
             const playRow=$('rowPlay').querySelector('.rowScroll');
-            const rc=()=>{const m=$('bMenu').getBoundingClientRect();
+            const rc=()=>{const m=$('bPerf').getBoundingClientRect();
                           return {l:Math.round(m.left),r:Math.round(m.right)}};
             menuRow.scrollLeft=0; const at0=rc();
             menuRow.scrollLeft=9999; const atEnd=rc(); menuRow.scrollLeft=0;
@@ -104,17 +105,17 @@ async def main():
             return {at0,atEnd,vw:innerWidth,
                     menuSw:menuRow.scrollWidth,menuCw:menuRow.clientWidth,
                     playSw:playRow.scrollWidth,playCw:playRow.clientWidth,maxed}}""")
-        # 五个菜单名 + 曲名按钮 + 曲目库在 390px 一行里放不下（实测 300 > 213），
-        # 所以菜单栏也是横滑容器——这正是 #bMenu 里的「菜单索引」存在的理由：
-        # 名字被滑出去时，那一格是唯一还够得到的通路
+        # 五个菜单名 + 曲名按钮 + 曲目库在 390px 一行里放不下（实测 300 > 269），
+        # 所以菜单栏也是横滑容器。v103 之后没有「菜单索引」兜底了，
+        # 靠的是 sysBox 里的「编辑锁 / ▲」两个键始终钉在行尾（它们在 .rowScroll 外面）
         print(ok(mb["menuSw"]>mb["menuCw"]+2),
-              f"[390] 菜单栏装不下（{mb['menuSw']} > {mb['menuCw']}），靠横滑 + 菜单索引兜住")
+              f"[390] 菜单栏装不下（{mb['menuSw']} > {mb['menuCw']}），靠横滑；行尾两个键不参与滚动")
         print(ok(mb["playSw"]>mb["playCw"]+2),
               f"[390] 播放条放不下时由横滑兜住（{mb['playSw']} > {mb['playCw']}，可滑 {mb['playSw']-mb['playCw']}px）")
         print(ok(mb["at0"]["l"]>=0 and mb["at0"]["r"]<=mb["vw"]+1),
-              f"[390] 「☰ 菜单」完整可见: [{mb['at0']['l']},{mb['at0']['r']}] ⊆ 0–{mb['vw']}")
+              f"[390] 行尾「编辑锁」完整可见: [{mb['at0']['l']},{mb['at0']['r']}] ⊆ 0–{mb['vw']}")
         print(ok(mb["atEnd"]["l"]>=0 and mb["atEnd"]["r"]<=mb["vw"]+1),
-              f"[390] 就算把菜单栏推到最右，它仍完整在视口里: [{mb['atEnd']['l']},{mb['atEnd']['r']}] ⊆ 0–{mb['vw']}")
+              f"[390] 菜单栏滑到最右时它仍在视口里: [{mb['atEnd']['l']},{mb['atEnd']['r']}] ⊆ 0–{mb['vw']}")
         print(ok(mb["maxed"]["sl"]>0),
               f"[390] 播放条确实滑得动（滑到头 scrollLeft={mb['maxed']['sl']}）")
         await pgm.close()
