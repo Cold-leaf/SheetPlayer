@@ -55,7 +55,9 @@ async def main():
       await pg.click('#bPlay')
       before=await pg.evaluate('({src:aud.src,t:aud.currentTime,E:JSON.stringify(E),id:pid,hash:pdfHash})')
       check(await pg.evaluate('track.sheets[0].name')==A.stem, '首份谱面使用 PDF 原文件名')
-      await pg.click('#bMenu')
+      # v102：谱面那几件搬进了「曲目」菜单（原来单独一个顶层菜单）。
+      # 点 #bMenu 只会开索引那一组，谱面按钮不在里面——必须开「曲目」
+      await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()")
       async with pg.expect_file_chooser() as fc:
         await pg.click('#bAddSheet')
       await (await fc.value).set_files(str(B))
@@ -90,7 +92,7 @@ async def main():
       updated=Path(temp)/'简谱更新.pdf'
       updated.write_bytes(B.read_bytes()+b'\n% SheetPlayer updated revision\n')
       old_hash=await pg.evaluate('pdfHash')
-      await pg.click('#bMenu');await pg.click('#bReplaceSheet')
+      await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()");await pg.click('#bReplaceSheet')
       pg.once('dialog',lambda dialog:asyncio.create_task(dialog.accept()))
       await pg.set_input_files('#fPdf',str(updated))
       await pg.wait_for_function('(h)=>pdfHash!==h && M.length===2',arg=old_hash)

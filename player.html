@@ -261,11 +261,11 @@ body.perf .editOnly{display:none}
    原来菜单里一个 select 都没有，所以没有基础外观；不补这条会露出系统白色控件 */
 #menu select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px;max-width:52vw}
 #menu .choiceButton{max-width:100%}
-/* v101 第 2 步：仍是**一个**弹层盒子，里面的六份内容按 #menu[data-open] 决定显示哪一组。
+/* v101 第 2 步：仍是**一个**弹层盒子，里面的五份内容按 #menu[data-open] 决定显示哪一组。
    显隐写在 CSS 里而不是逐个 style.display——六处显隐就是六处会不同步的地方，
    而"同一时刻只能开一组"本来就该由一条规则保证，不该由六个开关互相善后来保证 */
 #menu > .mset{display:none}
-/* 没有 data-open 时把六组全摆出来。这不是给用户看的入口——正常路径一定经 openMenuFor，
+/* 没有 data-open 时把五组全摆出来。这不是给用户看的入口——正常路径一定经 openMenuFor，
    它会把 data-open 写上。这条是给"直接 display:block 打开盒子"的那些地方留的退路：
    调试脚本和不少既有测试就是这么开的，没有它就会看到一个空盒子。
    必须排在上面那条之后、data-open 那几条之前：同特异性靠源码顺序取胜（都是 1 id + 2 属性/类） */
@@ -274,16 +274,18 @@ body.perf .editOnly{display:none}
 #menu[data-open=edit] > .mset[data-menu=edit],
 #menu[data-open=view] > .mset[data-menu=view],
 #menu[data-open=play] > .mset[data-menu=play],
-#menu[data-open=sheet] > .mset[data-menu=sheet],
 #menu[data-open=help] > .mset[data-menu=help],
 #menu[data-open=index] > .mset[data-menu=index]{display:block}
+/* 五组（v102：「播放」改名「曲目」，「谱面」并入其中），不是六组 */
 /* 每组自己的第一个小标题不该顶上还有一条分隔线（原来那条只认 #menu 的直接子元素，
    现在多了一层 .mset，得同样认 .mset 的直接子元素） */
 #menu > .mset > .msec:first-child{margin-top:0;border-top:0;padding-top:0}
 /* 菜单索引（#bMenu 打开的那一组）：窄屏把菜单名横向滚出去了也总有路可走。
-   六格按两列排，键盘 Tab 顺序就是文件→编辑→视图→播放→谱面→帮助 */
+   五格按两列排（v102 起「播放」改名「曲目」，「谱面」并进它），Tab 顺序就是文件→编辑→视图→曲目→帮助 */
 #menu .miGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 #menu .miGrid button{margin:0;padding:8px 10px;justify-content:flex-start;font-size:13px}
+/* 五格排两列，最后一行会剩半格空着——让它占满整行，看起来是"一列"，不是"少了一个" */
+#menu .miGrid button:last-child:nth-child(odd){grid-column:1/-1}
 #menu .mrowVal{min-width:44px;text-align:center;color:var(--info);font-variant-numeric:tabular-nums;font-size:13px}
 /* safe center：一行宽得装不下时退回 start（跟随翻页要的是"整页贴左"，居中会让第一页
    滚不到）；只有一行比视口还窄时才居中——单页谱子横向铺开就是这种几何 */
@@ -1024,8 +1026,12 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 /* 演奏态：状态栏整行收掉（见 body.perf #rowState）——那几项在演奏时都不可改，读它没有意义 */
 #sBarTools,#sBarZoom,#sBarBeats{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 
-#currentTrackName{max-width:180px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-#currentTrackName:empty{display:none}
+/* 曲名直接写在按钮上（v102）：原来是一格 180px 的只读曲名 + 一个「曲目 ▾」，
+   两件说的是同一件事、各占一格。合并成一件——按钮上就是这一首的名字，点开是播放列表。
+   截省略号得靠里面那个 span：#pickTrack 自身是 flex（.choiceButton），匿名文本节点
+   不吃 text-overflow，长了会直接顶出按钮 */
+#pickTrack{max-width:200px}
+#pickTrackName{display:block;min-width:0;max-width:min(170px,30vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bar #rowPlay>#bPlay{width:44px;height:44px;min-width:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
 #bar .choiceButton{min-height:44px;max-width:160px;overflow:hidden;text-overflow:ellipsis}
 /* 桌面三段的密度由末尾那条 @media (pointer:fine) 收，这里不再写第二套 */
@@ -1109,16 +1115,17 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    <button class="mb" data-menu="file" aria-haspopup="true" aria-expanded="false">文件</button>
    <button class="mb" data-menu="edit" aria-haspopup="true" aria-expanded="false">编辑</button>
    <button class="mb" data-menu="view" aria-haspopup="true" aria-expanded="false">视图</button>
-   <button class="mb" data-menu="play" aria-haspopup="true" aria-expanded="false">播放</button>
-   <button class="mb" data-menu="sheet" aria-haspopup="true" aria-expanded="false">谱面</button>
+   <!-- v102：「播放」改名「曲目」，「谱面」并进这一组——谱面本来就是"这一首的组成部分"，
+        单独占一个顶层菜单等于把同一份文件的属性拆到两处。这一组管的是"放的是谁、
+        拿哪一份谱、哪一轨音频、按什么套路放"，都不是放音时的手柄 -->
+   <button class="mb" data-menu="play" aria-haspopup="true" aria-expanded="false">曲目</button>
    <button class="mb" data-menu="help" aria-haspopup="true" aria-expanded="false">帮助</button>
   </span>
   <input type="file" id="fAud" hidden accept="audio/*">
-  <!-- 身份这一格只留一件：现在放的是哪首（点开=播放列表）。谱面版本和音频版本
-       从来不是"时刻要看到"的东西，它们各自进了「谱面」「播放」菜单——
-       那一格里原来并排的三个 ▾ 在 834 宽的平板上就已经挤成三个省略号 -->
-  <span id="currentTrackName" title=""></span>
-  <button id="pickTrack" class="choiceButton" aria-haspopup="dialog">曲目 ▾</button><select id="trackSel" hidden></select>
+  <!-- 身份这一格只留一件，就是按钮上那个曲名（点开 = 播放列表）。谱面版本和音频版本
+       从来不是"时刻要看到"的东西，它们进了「曲目」菜单；那一格里原来并排的三个 ▾
+       在 834 宽的平板上就已经挤成三个省略号 -->
+  <button id="pickTrack" class="choiceButton" aria-haspopup="dialog"><span id="pickTrackName">未选</span> ▾</button><select id="trackSel" hidden></select>
   <button id="bLib">曲目库</button>
   </div>
   <!-- sysBox：菜单入口 + 收起键。在 .rowScroll 之外，所以行内容怎么滑它都在 -->
@@ -1242,7 +1249,7 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 <div id="menu" style="display:none">
  <!-- v101 第 2 步：#menu 从「一整屏列出全部设置」拆成六个下拉，跟上面那六个菜单名一一对应。
       结构上它仍是**一个**弹层盒子：定位、限高、滚动、点外关闭、Esc 关闭、返回键关闭
-      全都只认 #menu 这一个 id；六份内容只是它下面的 .mset 分组，同一时刻只显示一组。
+      全都只认 #menu 这一个 id；五份内容只是它下面的 .mset 分组，同一时刻只显示一组。
       这么拆是为了"状态只有一处"：不需要六个各自独立的浮层互相同步显隐，也不可能两个同时开着。
       分组不等于"每件东西各搬一次家"——常用件（走带、速度、跟随、拍点、循环、模式、工具行）
       留在工具栏上，菜单里只放"要翻一层才找得到"的那些。同一样控件只有一份，不复制。 -->
@@ -1255,8 +1262,7 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    <button data-goto="file">文件</button>
    <button data-goto="edit">编辑</button>
    <button data-goto="view">视图</button>
-   <button data-goto="play">播放</button>
-   <button data-goto="sheet">谱面</button>
+   <button data-goto="play">曲目</button>
    <button data-goto="help">帮助</button>
   </div>
   <!-- 演奏 ⇄ 编辑 的第二处入口，摆在这一组的末尾。手机收着工具栏时，
@@ -1333,15 +1339,35 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <button id="bTheme" data-keep title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button>
  </div>
  <div class="mset" data-menu="play">
-  <!-- 播放菜单是"换放什么、按什么套路放"，不是"放音时的手柄"：
-       走带 / 速度 / 跟随 / 拍点 / 段落 / A–B 循环都在播放条上，那才是边放边拨的地方 -->
-  <div class="msec" id="playSecHd">曲目</div>
+  <!-- 「曲目」菜单（v102，原「播放」+「谱面」两组合并）：这一组管的是**这一首是谁**——
+       拿哪一份谱、哪一轨音频、按什么套路放、还有哪些备选。放音时的手柄（走带 / 速度 /
+       跟随 / 拍点 / 段落 / A–B 循环）在播放条上，不在这儿。 -->
+  <!-- 「这一首」= 拿哪一份谱、哪一轨音频。两个都会在同曲目内切换，所以同一个标题下 -->
+  <div class="msec">这一首</div>
   <div class="mrow">
-   <button id="plAll" class="choiceButton" aria-haspopup="dialog" title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button>
+   <span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog">谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span>
    <span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog">音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span>
-   <button id="bPL" title="播放列表：排序、加当前曲目、循环 / 每首后暂停">播放列表…</button>
   </div>
-  <div class="msec">播放模式</div>
+  <div class="editOnly">
+  <div class="msec">谱面版本</div>
+  <div class="mrow">
+   <button id="bAddSheet">＋ 新增谱面版本</button>
+   <button id="bRenameSheet">重命名当前谱面</button>
+  </div>
+  <div class="mrow">
+   <button id="bReplaceSheet">替换当前谱面 PDF</button>
+   <button id="bDeleteSheet">删除谱面…</button>
+  </div>
+  <div class="ginfo" style="white-space:normal">不同谱面共用音频与时间轴；请按同一套小节编号标位置。替换只用于同一版谱子的文件更新。</div>
+  <div class="mrow">
+   <label title="加封面/扉页导致页码整体错位时，把所有小节线前后挪几页（时间点按小节号，不用动）">整页平移<input type="number" id="shiftP" step="1" value="0">页</label>
+   <button id="bShiftP">应用</button>
+  </div>
+  </div>
+  <div class="msec">换一首</div>
+  <button id="plAll" class="choiceButton" aria-haspopup="dialog" title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button>
+  <div class="msec">怎么放</div>
+  <button id="bPL" title="播放列表：排序、加当前曲目、循环 / 每首后暂停">播放列表…</button>
   <span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span>
   <div class="editOnly">
   <div class="msec">音频模式</div>
@@ -1353,22 +1379,6 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    <label>重命名<input type="text" id="renMode" placeholder="新名字" style="width:90px"></label>
    <button id="bRenMode">改名当前模式</button>
    <button id="bDelMode">删除当前模式</button>
-  </div>
-  </div>
- </div>
- <div class="mset" data-menu="sheet">
-  <div class="msec">当前谱面</div>
-  <span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog">谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span>
-  <div class="editOnly">
-  <button id="bAddSheet">＋ 新增谱面版本</button>
-  <button id="bRenameSheet">重命名当前谱面</button>
-  <button id="bReplaceSheet">替换当前谱面 PDF</button>
-  <button id="bDeleteSheet">删除谱面…</button>
-  <div class="ginfo" style="white-space:normal">不同谱面共用音频与时间轴；请按同一套小节编号标位置。替换只用于同一版谱子的文件更新。</div>
-  <div class="msec">整页平移</div>
-  <div class="mrow">
-   <label title="加封面/扉页导致页码整体错位时，把所有小节线前后挪几页（时间点按小节号，不用动）">平移<input type="number" id="shiftP" step="1" value="0">页</label>
-   <button id="bShiftP">应用</button>
   </div>
   </div>
  </div>
@@ -1855,21 +1865,20 @@ const narrowBarQuery=matchMedia('(max-width:700px), (pointer:coarse)');
 narrowBarQuery.addEventListener('change',()=>syncChoiceButtons());
 function syncChoiceButtons(){
   const name=track?.name||pdfName||'';
-  // 工具栏这一格也只有 180px，完整名字铺上去只剩「XH_雪花的快…」。同一个 trackTitle 拆法，
-  // 完整名字留在 title 里（都属「曲目界面」上铺曲名的地方，和胶囊/底条保持一致）
-  $('currentTrackName').textContent=name?trackTitle(name):'';$('currentTrackName').title=name;
-  // 窄屏（手机/触屏）省字：「曲目 ▾」→ 曲名 ▾。
-  // 曲名本来就写在按钮上，那个 180px 的 #currentTrackName 只在桌面出现（那里地方够）
-  // 模式按钮 v98 起常驻菜单「演奏」分区，那儿横向有富余——一律带「模式·」前缀：
+  // 曲名直接写在按钮上（v102）：原来是一格 180px 的只读曲名 + 一个「曲目 ▾」，
+  // 两件说的是同一件事。现在按钮上就是这一首，点开是播放列表——点之前和点之后一致。
+  // 完整名字留在 title 里（都属「曲目界面」上铺曲名的地方，和胶囊保持一致）
+  // 没打开曲目时写「未选」，不写「曲目」：菜单栏里那一组也叫「曲目」，旁边还有「曲目库」，
+  // 三个「曲目」并排谁也说不清点哪个。有曲目时按钮上就是这一首的名字（用户要的就是这个）
+  $('pickTrackName').textContent=name?trackTitle(name):'未选';
+  $('pickTrack').title=name?('播放列表 · 当前：'+name):'播放列表';
+  // 模式按钮 v98 起常驻「曲目」菜单，那儿横向有富余——一律带「模式·」前缀：
   // 单写「标准」在菜单里跟速度档、音频版本分不开
-  const narrow=narrowBarQuery.matches;
   $('pickMode').textContent='模式·'+activeMode+' ▾';$('pickMode').title=activeMode;
-  $('pickTrack').textContent=(narrow&&name?trackTitle(name):'曲目')+' ▾';$('pickTrack').title=name||'';
   // 菜单「播放」分区里那个「全部曲目 ▾」：它跟工具栏的曲目按钮是**同一个**选择弹层、
   // 同一份清单（都走 trackSel），所以曲名不用在这儿再铺一遍——这里只负责「换一首」。
   // 曲名写在它上面那一行工具栏里，菜单一收起就看得见
   $('plAll').textContent='全部曲目 ▾';$('plAll').title=name?('当前：'+name):'从曲库里挑一首';
-  $('currentTrackName').style.display=narrow?'none':'';
   $('pickSheet').disabled=$('sheetSel').disabled;
   const selected=$('audSel').selectedOptions[0];
   $('pickAudio').textContent='音频'+(selected?.textContent.includes('不在本机')?'·本机缺失':
@@ -3163,12 +3172,12 @@ document.addEventListener('click',e=>{
   }
 },{capture:true});
 /* ---------- 菜单栏（v101 第 1 步） ----------
-   顶层那六个名字现在都打开**同一个** #menu（内容一个字没动），第 2 步才把它拆成各自的下拉。
+   顶层那五个名字现在都打开**同一个** #menu（内容一个字没动），第 2 步才把它拆成各自的下拉。
    现在就该做对的两件事：
    1. 打开着的那一名字要一直亮着（aria-expanded + .mb[aria-expanded=true]）——它是"我在看哪个下拉"的提示；
    2. 点同一个名字要能收起来，点另一个名字要换过去（不先关再开，避免闪）。
    第 2 步的拆法：仍是**一个** #menu 盒子（定位/限高/滚动/点外关闭/Esc/返回键都只认它），
-   里面的六份内容各是一个 .mset[data-menu]，由 #menu[data-open] 决定显示哪一组（见 CSS）。
+   里面的五份内容各是一个 .mset[data-menu]，由 #menu[data-open] 决定显示哪一组（见 CSS）。
    于是"同一时刻只能开一组"是结构保证的，不是靠六个浮层互相善后。
    #bMenu 打开的是 index 那一组（菜单索引），不再是"一屏装下全部设置"的老抽屉。 */
 let openMenuName=null;
@@ -3235,7 +3244,7 @@ function bringMenuNameIntoView(b){
   if(!sc||sc.scrollWidth<=sc.clientWidth+1)return;
   b.scrollIntoView({block:'nearest',inline:'nearest'});
 }
-/* 菜单索引那六格：换组不关菜单（它还在这层里），所以要单独接 */
+/* 菜单索引那五格：换组不关菜单（它还在这层里），所以要单独接 */
 $('menu').addEventListener('click',e=>{
   const g=e.target.closest('.miGrid button[data-goto]');
   if(!g)return;
@@ -6106,7 +6115,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v101';
+const BUILD='v102';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');

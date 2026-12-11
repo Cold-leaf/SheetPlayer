@@ -22,7 +22,7 @@ async def main():
 
         # --- 横向/纵向：菜单「视图」里的一个**按钮**（一眼找得到的入口）。
         # 状态本体是紧挨着的 hidden #chkHoriz，按钮只是它的 .click() 壳（跟 #fPdf ↔ label 同一套） ---
-        # v101：菜单拆成六个下拉，「视图」那一条就是方向按钮的家
+        # v101：菜单拆成五个下拉，「视图」那一条就是方向按钮的家
         await pg.evaluate("document.querySelector('#menubar .mb[data-menu=view]').click()"); await asyncio.sleep(0.2)
         print(ok(await pg.is_visible("#bHoriz")), "菜单「视图」里能看到方向按钮")
         print(ok(await pg.evaluate("!!$('bHoriz').closest('#menu')")), "方向按钮在菜单里，工具栏上没有第二个入口")

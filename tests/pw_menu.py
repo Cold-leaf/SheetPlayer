@@ -45,7 +45,7 @@ async def main():
         for iid in ["nextN","skipN","bSkip","bClr","off","shift","bShift","chkFollow","chkNum","chkProg","chkAlignY","chkSnapX","barWin","bExp","fMap"]:
             ex=await pg.evaluate(f"!!document.getElementById('{iid}')")
             if not ex: print("  MISSING", iid)
-        # v101：菜单从一个"一屏装下全部设置"的抽屉拆成六个下拉，「命令类选中即关」。
+        # v101：菜单从一个"一屏装下全部设置"的抽屉拆成五个下拉（v102 又并掉一组），「命令类选中即关」。
         # #bClr 是命令（它写数据、且不可逆地清空时间点），所以点完菜单收起——
         # 原来的断言正好相反（那时候同一层里还装着十几个要连续调的旋钮）。
         await pg.evaluate("E=[{m:1,t:1,src:'tap'}];refresh()")

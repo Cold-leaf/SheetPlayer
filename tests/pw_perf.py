@@ -81,7 +81,7 @@ async def main():
               f"[桌面] 演奏态 Backspace 不撤销: 时间点还剩 {await pg.evaluate('E.length')} 个")
 
         # --- 演奏态里菜单的编辑分区收起，但视图/统计还在 ---
-        # v101：菜单拆成六个下拉，一次只显示一组，所以逐组打开看——
+        # v101：菜单拆成五个下拉，一次只显示一组，所以逐组打开看——
         # 拿"全摊开"的老姿势去数分区，量到的永远是当前那一组
         await pg.evaluate("document.querySelector('#menubar .mb[data-menu=edit]').click()")
         await pg.wait_for_timeout(250)

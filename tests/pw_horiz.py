@@ -41,7 +41,7 @@ async def main():
         # 开横向展开（方向按钮在菜单「视图」里，不在工具栏上）
         await pg.evaluate("$('menu').style.display='block'"); await asyncio.sleep(0.2)
         await pg.click("#bHoriz"); await asyncio.sleep(0.3)
-        await pg.evaluate("$('menu').style.display='none'")
+        await pg.evaluate("closeMenuUI()")
         h=await pg.evaluate("""()=>{const ps=[...document.querySelectorAll('.page')].map(p=>p.getBoundingClientRect());
             return {x0:ps[0].left, x1:ps[1].left, y0:ps[0].top, y1:ps[1].top, sw:wrap.scrollWidth, cw:wrap.clientWidth}}""")
         print(ok(h["x1"]>h["x0"] and abs(h["y0"]-h["y1"])<2), f"横向：第2页在第1页右侧 (x移 {h['x1']-h['x0']:.0f}px, y差 {abs(h['y0']-h['y1']):.0f}px)")
@@ -74,7 +74,7 @@ async def main():
         # 切回纵向，「适应屏幕」仍要整页装得下（方向只决定翻页往哪边，不参与缩放）
         await pg.evaluate("$('menu').style.display='block'"); await asyncio.sleep(0.2)
         await pg.click("#bHoriz"); await asyncio.sleep(0.3)
-        await pg.evaluate("$('menu').style.display='none'")
+        await pg.evaluate("closeMenuUI()")
         await pg.evaluate("$('bFitW').onclick()"); await asyncio.sleep(0.8)
         pw2=await pg.evaluate("boxes[1].clientWidth"); vw=await pg.evaluate("wrap.clientWidth")
         ph2=await pg.evaluate("boxes[1].clientHeight"); vh2=await pg.evaluate("wrap.clientHeight")

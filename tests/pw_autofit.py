@@ -102,7 +102,7 @@ async def main():
                  and btn["w"]>=44 and btn["h"]>=44),
               f"[390 触摸] 「适应屏幕」在菜单里点得到、不出屏: [{btn['l']},{btn['r']}] ⊆ 0–{btn['vw']}，"
               f"命中区 {btn['w']}×{btn['h']}px")
-        await pgm.evaluate("$('menu').style.display='none'")
+        await pgm.evaluate("closeMenuUI()")
 
         # --- 转屏：方向按约定不重算（一次会话只算一次），但缩放必须跟着重算，否则整页看不全 ---
         await pgm.set_viewport_size({"width":844,"height":390}); await pgm.wait_for_timeout(700)

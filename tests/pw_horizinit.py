@@ -38,7 +38,7 @@ async def probe(b,w,h,touch,errs):
     await pg.evaluate("setPerf(false)")
     await pg.set_input_files("#fPdf",PDF)
     await pg.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
-    # v101：菜单拆成六个下拉后仍可以这样裸开——#menu 在**没有** data-open 时把六组全摆出来
+    # v101：菜单拆成五组之后仍可以这样裸开——#menu 在**没有** data-open 时把五组全摆出来
     # （见 player.html 里 #menu:not([data-open]) > .mset 那条）。保留这个姿势是有意的：
     # 下面的断言要量 #bHoriz 的位置，而它住在「视图」那一组里
     await pg.evaluate("$('menu').style.display='block'"); await asyncio.sleep(0.2)
@@ -104,11 +104,11 @@ async def main():
             return {at0,atEnd,vw:innerWidth,
                     menuSw:menuRow.scrollWidth,menuCw:menuRow.clientWidth,
                     playSw:playRow.scrollWidth,playCw:playRow.clientWidth,maxed}}""")
-        # 六个菜单名 + 曲目 + 曲目库在 390px 一行里放不下（实测 348 > 213），
+        # 五个菜单名 + 曲名按钮 + 曲目库在 390px 一行里放不下（实测 300 > 213），
         # 所以菜单栏也是横滑容器——这正是 #bMenu 里的「菜单索引」存在的理由：
         # 名字被滑出去时，那一格是唯一还够得到的通路
         print(ok(mb["menuSw"]>mb["menuCw"]+2),
-              f"[390] 菜单栏装不下六个名字（{mb['menuSw']} > {mb['menuCw']}），靠横滑 + 菜单索引兜住")
+              f"[390] 菜单栏装不下（{mb['menuSw']} > {mb['menuCw']}），靠横滑 + 菜单索引兜住")
         print(ok(mb["playSw"]>mb["playCw"]+2),
               f"[390] 播放条放不下时由横滑兜住（{mb['playSw']} > {mb['playCw']}，可滑 {mb['playSw']-mb['playCw']}px）")
         print(ok(mb["at0"]["l"]>=0 and mb["at0"]["r"]<=mb["vw"]+1),

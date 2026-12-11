@@ -34,7 +34,7 @@ async def main():
        return {id,w:Math.round(r.width),h:Math.round(r.height),inMenu:!!e.closest('#menu')}})
        .filter(o=>!(o.w<=160&&o.h>=44))""")
    assert not bad, (w,bad)
-   await pg.evaluate("$('menu').style.display='none'")
+   await pg.evaluate("closeMenuUI()")
   await pg.screenshot(path='/tmp/sheetplayer-choices.png')
   assert not errors,errors
   print('PASS mode selection/checkmark, long names, Escape, file chooser, import entries, four viewport widths')

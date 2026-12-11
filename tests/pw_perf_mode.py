@@ -51,8 +51,9 @@ async def main():
         print(ok(await pg.evaluate("document.body.classList.contains('perf')")), "进入演奏态")
         # v98：模式选择从演奏行搬进菜单「演奏」分区（跟「演奏/编辑」锁同一块）——
         # 演奏行在 390px 上只剩 曲目 / 时间 / 菜单，模式按钮那一格让给曲名了
-        await pg.click("#bMenu"); await pg.wait_for_timeout(250)
-        print(ok(await pg.evaluate("$('lblMode').closest('#menu')!==null")), "模式选择在菜单「演奏」分区里")
+        # v102：模式住在菜单「曲目 → 怎么放」那一节（原来笼统叫「演奏」分区）
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()"); await pg.wait_for_timeout(250)
+        print(ok(await pg.evaluate("$('lblMode').closest('#menu')!==null")), "模式选择在「曲目」菜单里")
         print(ok(await pg.evaluate(VIS,"#lblMode")), "演奏态下模式选择可见（打开菜单就能看到）")
         print(ok(not await pg.evaluate("[...$('modeSel').options].some(o=>o.value==='__new__')")),
               "演奏态：不列「＋ 新建模式…」（它写数据）")
@@ -62,7 +63,7 @@ async def main():
         h2=await pg.evaluate("track.audios.find(a=>a.mode==='T2').hash")
         print(ok(await pg.evaluate("track.lastAudio")==h2), "音频跟着换成 T2 的那个")
 
-        await pg.click("#bMenu"); await pg.wait_for_timeout(200)
+        await pg.evaluate("closeMenuUI()"); await pg.wait_for_timeout(200)
         await pg.evaluate("setPerf(false)"); await pg.wait_for_timeout(200)
         print(ok(await pg.evaluate("[...$('modeSel').options].some(o=>o.value==='__new__')")),
               "切回编辑态：「＋ 新建模式…」回来了")

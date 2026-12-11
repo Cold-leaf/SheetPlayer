@@ -218,11 +218,20 @@ async def main():
         await scan("段落 chips","#chips",".chip")
 
         # --- 3. 各浮层 ---
-        await pg.evaluate("$('bMenu').onclick()"); await pg.wait_for_timeout(250)
-        await scan("菜单",PANELS[1][1],PANELS[1][2])
+        # v101：菜单拆成五组，一次只露一组。拿"开一次量一遍"的老姿势只能量到某一组
+        # （#bMenu 开的是索引），其余四组里的控件等于没量——所以逐组打开各扫一遍
+        for gname in ["index","file","edit","view","play","help"]:
+            if gname=="index": await pg.evaluate("$('bMenu').onclick()")
+            else: await pg.evaluate(f"document.querySelector('#menubar .mb[data-menu={gname}]').click()")
+            await pg.wait_for_timeout(220)
+            await scan(f"菜单·{gname}",PANELS[1][1],PANELS[1][2])
+        await pg.evaluate("closeMenuUI()"); await pg.wait_for_timeout(200)
 
         # 做成按钮样子的 <label>（导入本曲标注 / 导入全部标注）必须跟相邻 <button> 齐平：
         # <button> 把内容纵向居中、<label> 不会，min-height 一撑到 44 基线就差 9px
+        # 这两件都在「文件」组里，量之前得把它打开——盒子里没有这一组就量到 0×0
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=file]').click()")
+        await pg.wait_for_timeout(220)
         al=await pg.evaluate("""()=>{
           const pair=(a,b)=>{const x=document.querySelector(a).getBoundingClientRect(),
                                  y=document.querySelector(b).getBoundingClientRect();
@@ -242,7 +251,7 @@ async def main():
         # v97：帮助 / 安装 / 主题 / 构建号整块从曲目菜单搬进了曲库「管理」面板。
         # 那块讲的都是整页层面的事（与打开哪首曲子无关），而菜单在手机上要滚半屏——
         # 面板本身一屏装得下，所以判据从「菜单第一屏可见」改成「就在面板里、且不在菜单里」
-        await pg.evaluate("$('menu').style.display='none';$('lib').style.display='flex';setLibManage(true)")
+        await pg.evaluate("closeMenuUI();$('lib').style.display='flex';setLibManage(true)")
         await pg.wait_for_timeout(300)
         rc=await pg.evaluate("""()=>({inManage:!!$('bInstall').closest('#libManage'),
             inMenu:!!$('bInstall').closest('#menu'),
@@ -252,7 +261,7 @@ async def main():
               f"帮助/安装/主题都在曲库管理面板里、曲目菜单里不再有: 面板={rc['inManage']},{rc['helpManage']},{rc['themeManage']} 菜单={rc['inMenu']}")
         await pg.evaluate("setLibManage(false);$('lib').style.display='none'")
 
-        await pg.evaluate("$('menu').style.display='none';openGen()"); await pg.wait_for_timeout(350)
+        await pg.evaluate("closeMenuUI();openGen()"); await pg.wait_for_timeout(350)
         # 锚点 chip 只在实测点 ≤12 个时逐个列出来；造 4 个 src='tap' 的点让 B 层规则真的被量到
         await pg.evaluate("""()=>{E=[{m:1,t:0,src:'tap'},{m:2,t:4,src:'tap'},
             {m:3,t:8,src:'tap'},{m:4,t:12,src:'tap'}];drawAnchors()}""")
