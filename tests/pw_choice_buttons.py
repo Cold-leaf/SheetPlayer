@@ -19,7 +19,9 @@ async def main():
   await pg.keyboard.press('Escape');assert not await pg.locator('#choiceDialog').is_visible()
   await pg.click('#pickAudio')
   async with pg.expect_file_chooser(): await pg.get_by_role('button',name='＋ 添加音频…',exact=True).click()
-  await pg.click('#pickTrack');await pg.get_by_role('button',name='＋ 从 ownCloud 导入谱子…',exact=True).wait_for(state='visible')
+  # v100：工具栏的曲名按钮改成开播放列表了，全库清单挪到菜单「播放」分区的「全部曲目 ▾」
+  await pg.evaluate("$('menu').style.display='block'")
+  await pg.click('#plAll');await pg.get_by_role('button',name='＋ 从 ownCloud 导入谱子…',exact=True).wait_for(state='visible')
   await pg.click('#choiceClose')
   # v97：窄屏放不下时 syncPlaySlot() 会把音频这些搬进菜单的「播放」分区；
   # v98 起模式按钮常驻菜单「演奏」分区（不再参与搬家）。判据因此要看「在哪儿就按哪儿量」：

@@ -46,8 +46,8 @@ async def main():
         await pg.wait_for_function("()=>PL.items.length===2",timeout=10000)
         print(ok(await pg.evaluate("PL.items.length")==2), "两首都加入播放列表")
         # 列表渲染到**两个**容器：曲目库屏上的 #plList + 弹层 #plPopList（同一个 renderPL 渲染两遍），
-        # 所以全文档数 .plRow 是 4 行而不是 2 行。冷启动（没在播）时弹层打不开——#plNow 那个入口
-        # 要 plOn 才出现在状态条上、曲名胶囊那个入口在演奏态——所以就用曲目库屏上这份（它本来开着）
+        # 所以全文档数 .plRow 是 4 行而不是 2 行。冷启动（没在播）时弹层打不开——#pickTrack 那个入口
+        # 点开的是播放列表（v100），而曲名胶囊那个入口在演奏态——所以就用曲目库屏上这份（它本来开着）
         # PL.items 先更新，renderPL 还要异步读取 IndexedDB；等待实际渲染完成。
         await pg.wait_for_function("()=>document.querySelectorAll('#plList .plRow').length===2",timeout=10000)
         rows=await pg.evaluate("document.querySelectorAll('#plList .plRow').length")
@@ -118,16 +118,17 @@ async def main():
         # 菜单里这个是 #plStart（弹层里那个叫 #plPopStart，两处同一个动作）
         await pg.click("#plStart")
         # 等状态条真正刷新（syncPL 在 loadPdfBlob 之后才跑）
-        await pg.wait_for_function("()=>plOn&&plIdx===0&&$('plNow').textContent==='列表 1/2'",timeout=30000)
-        print(ok(await pg.evaluate("getComputedStyle($('plBox')).display")!="none"), "工具栏显示播放列表状态条")
+        await pg.wait_for_function("()=>plOn&&plIdx===0&&$('plNow').textContent==='1/2'",timeout=30000)
+        # v100：状态条搬进弹层，位置只写「1/2」（不再有「列表 」前缀，也不看窄屏）
+        print(ok(await pg.evaluate("getComputedStyle($('plNav')).display")!="none"), "播放列表弹层里显示 ⏮ 1/2 ⏭")
         now=await pg.evaluate("document.getElementById('plNow').textContent")
-        print(ok(now=="列表 1/2"), f"状态: {now}")
+        print(ok(now=="1/2"), f"状态: {now}")
 
         # 1 秒音频放完 → 自动进第 2 首
         await pg.wait_for_function("()=>plIdx===1",timeout=30000)
         print(ok(True), "第 1 首放完自动进第 2 首")
-        await pg.wait_for_function("()=>$('plNow').textContent==='列表 2/2'",timeout=15000)
-        print(ok(await pg.evaluate("document.getElementById('plNow').textContent")=="列表 2/2"), "状态更新为 2/2")
+        await pg.wait_for_function("()=>$('plNow').textContent==='2/2'",timeout=15000)
+        print(ok(await pg.evaluate("document.getElementById('plNow').textContent")=="2/2"), "状态更新为 2/2")
 
         # 循环开：第 2 首放完回到第 1 首
         await pg.wait_for_function("()=>plIdx===0",timeout=30000)
@@ -152,7 +153,7 @@ async def main():
         # v98：✕（退出播放列表）从工具栏状态条搬进弹层头部，改名「退出播放」
         await pg.evaluate("$('plPopExit').onclick()")
         await pg.wait_for_timeout(200)
-        print(ok(await pg.evaluate("!plOn") and await pg.evaluate("getComputedStyle($('plBox')).display")=="none"), "「退出播放」退出播放列表")
+        print(ok(await pg.evaluate("!plOn") and await pg.evaluate("getComputedStyle($('plNav')).display")=="none"), "「退出播放」退出播放列表（弹层里那行导航一并收起）")
 
         # 音频缺失回退：把条目的 audioHash 改成不存在的
         await pg.evaluate("PL.items[0].audioHash='deadbeef';savePL()")

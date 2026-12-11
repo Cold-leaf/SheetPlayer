@@ -101,7 +101,7 @@ button:active{opacity:.65}
 
   /* ---- A 层：所在容器可折行/可滚动，长高只花纵向空间、不会裁切 ---- */
   #libHd button,#libManage button,#libHd label.libBtn,#libManage label.libBtn,#libTools button,#libTools input,.libCard button,.libCard select,#plHd button,
-  .plRow button,.plRow select,#plPopHd button,#plPopHd label,
+  .plRow button,.plRow select,#plPopHd button,#plPopHd label,#plNav button,
   #menu button,#menu .mbtn,#menu input,#menu select,#menu label,
   #dlg button,#dlg input,#dlgMode button,#dlgMode input,#dlgMode select,#dlgPick button,
   #dlgProj button,#dlgProj input,
@@ -698,8 +698,10 @@ body.perf .editOnly{display:none}
   .plRow select{width:96px;max-width:96px;min-width:44px;padding:1px 3px;text-overflow:ellipsis}
 }
 .plEmpty{color:var(--text-dim);padding:10px 4px;font-size:13px}
-#plBox{display:inline-flex;gap:4px;align-items:center}
-#bar #plBox button{padding:3px 8px}
+/* 播放列表弹层里那一行导航：⏮ 位置 ⏭。v100 从工具栏状态条搬进来——
+   在弹层里跟列表一起看，「第几首」才有上下文；在工具栏上它只是占掉一格 */
+#plNav{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+#plNav #plNow{flex:1;text-align:center;color:var(--info);font-variant-numeric:tabular-nums}
 /* 播放列表弹层：钉在工具栏下方、居中，跟曲目库的列表面板共用 .plRow */
 #plPop{position:fixed;top:calc(var(--barH,96px) + 6px);left:50%;transform:translateX(-50%);z-index:36;
   background:var(--bg-soft);border:1px solid var(--border);border-radius:10px;padding:10px 12px;
@@ -1096,13 +1098,9 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
    </button>
    <span id="tTxt"><span id="tCur">0:00</span><span id="tDur"> / 0:00</span></span>
   </span>
-  <!-- 播放列表条：上一首 / 列表位置 / 下一首。✕（退出播放列表）v98 收进弹层头部——
-       它一次会话按一次，占着一格 44px 换不来什么，而这一行每一格都要留给曲名 -->
-  <span id="plBox" style="display:none">
-   <button id="plPrev" title="上一首">⏮</button>
-   <button id="plNow" title="显示/管理播放列表"></button>
-   <button id="plNext" title="下一首">⏭</button>
-  </span>
+  <!-- 播放列表状态条 v100 整个收进播放列表弹层（⏮ 位置 ⏭ + 退出播放都归那儿）：
+       这一行每一格都得留给曲名，而它三个控件换来的只是「换个顺序放」。
+       换曲子走菜单「播放」分区那个常驻的「全部曲目 ▾」 -->
   </div>
   <!-- sysBox：菜单入口 + 收起键。在 .rowScroll 之外，所以行内容怎么滑它都在。
        菜单是通往一切设置的入口，丢不起。（「演奏/编辑」锁 v98 收进菜单「演奏」分区：
@@ -1186,8 +1184,11 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span>
   <button id="bPerf" title="当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）">编辑</button>
  </div>
- <div class="msec" id="playSecHd" style="display:none">播放</div>
- <div id="playSlot"></div>
+ <!-- 「播放」分区第一件永远是「全部曲目」：v100 之前这一格是播放列表的「1/8」位置条，
+      现在位置条连同上/下一首都收进播放列表弹层了，这一格让给「换一首别的曲子」。
+      它常驻，所以这一节不再随搬家结果整块收起（以前没东西搬就整块 display:none） -->
+ <div class="msec" id="playSecHd">播放</div>
+ <div id="playSlot"><button id="plAll" class="choiceButton" aria-haspopup="dialog" title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button></div>
  <!-- 原来在工具栏第一行，跟「曲目 / 工具」挤在一起。收进菜单——项目模型下
       日常是「打开已有项目」，随手导一份新谱子是少数时候才做的事。
       按文件名认领/新建的逻辑不变（见 importPdf 的认领链） -->
@@ -1278,6 +1279,13 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <button id="plPopExit" title="退出播放列表（列表本身保留）">退出播放</button>
   <button id="plPopClear" title="清空播放列表">清空</button>
   <button id="plPopClose" title="关闭">✕</button>
+ </div>
+ <!-- 上/下一首 + 位置：v100 从工具栏那条状态条搬进来（那里三个控件占掉一整格，
+      换来的只是「换个顺序放」）。这里跟着列表一起看，位置也就有了上下文 -->
+ <div id="plNav">
+  <button id="plPrev" title="上一首">⏮</button>
+  <span id="plNow"></span>
+  <button id="plNext" title="下一首">⏭</button>
  </div>
  <div id="plPopList"></div>
 </div>
@@ -1751,6 +1759,10 @@ function syncChoiceButtons(){
   const narrow=narrowBarQuery.matches;
   $('pickMode').textContent='模式·'+activeMode+' ▾';$('pickMode').title=activeMode;
   $('pickTrack').textContent=(narrow&&name?trackTitle(name):'曲目')+' ▾';$('pickTrack').title=name||'';
+  // 菜单「播放」分区里那个「全部曲目 ▾」：它跟工具栏的曲目按钮是**同一个**选择弹层、
+  // 同一份清单（都走 trackSel），所以曲名不用在这儿再铺一遍——这里只负责「换一首」。
+  // 曲名写在它上面那一行工具栏里，菜单一收起就看得见
+  $('plAll').textContent='全部曲目 ▾';$('plAll').title=name?('当前：'+name):'从曲库里挑一首';
   $('currentTrackName').style.display=narrow?'none':'';
   $('pickSheet').disabled=$('sheetSel').disabled;
   const selected=$('audSel').selectedOptions[0];
@@ -1798,7 +1810,7 @@ function openChoice(selectId,title){
 }
 $('choiceClose').onclick=()=>hideModal('choiceDialog');
 $('choiceDialog').onclick=e=>{if(e.target===$('choiceDialog'))hideModal('choiceDialog')};
-for(const [button,select,title] of [['pickTrack','trackSel','曲目'],['pickSheet','sheetSel','谱面'],['pickAudio','audSel','音频'],['pickMode','modeSel','模式']]){
+for(const [button,select,title] of [['plAll','trackSel','曲目'],['pickSheet','sheetSel','谱面'],['pickAudio','audSel','音频'],['pickMode','modeSel','模式']]){
   $(button).onclick=async()=>{if(select==='trackSel')await syncTrackSel();openChoice(select,title)};
   new MutationObserver(syncChoiceButtons).observe($(select),{childList:true,subtree:true,attributes:true});
 }
@@ -2994,8 +3006,8 @@ document.addEventListener('click',e=>{
     $('menu').style.display='none';
     if(!e.target.closest('#gen,#help,#lib,#panel,#bBar,#barShow,#dlg,#dlgMode'))e.stopPropagation();
   }
-  if($('plPop').style.display!=='none'&&!e.target.closest('#plPop')&&!e.target.closest('#plNow')
-     &&!e.target.closest('#rehLbl')){
+  if($('plPop').style.display!=='none'&&!e.target.closest('#plPop')&&!e.target.closest('#rehLbl')
+     &&!e.target.closest('#pickTrack')){
     $('plPop').style.display='none';
     // #reh 跟 #bar 同理：列表开着时点胶囊上的播放/上一首/下一首/进度条，
     // 列表该关，但**这一下本身要生效**。capture 阶段不 stopPropagation，事件才到得了按钮
@@ -5789,7 +5801,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v99';
+const BUILD='v100';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -7434,12 +7446,11 @@ aud.addEventListener('ended',()=>{
 });
 // 工具栏上的播放列表状态条
 function syncPL(){
-  const box=$('plBox');
-  box.style.display=(plOn&&PL.items.length)?'inline-flex':'none';
-  // 窄屏只写「1/8」：一行要装下 播放键 / 曲目 / ⏮ / 位置 / ⏭ / 菜单 / ▲，
-  // 「列表 」两个字占掉 28px 就够把整行顶出可视区（实测 390px 溢出 10px）
-  if(plOn&&PL.items.length)$('plNow').textContent=
-    (narrowBarQuery.matches?'':'列表 ')+(plIdx+1)+'/'+PL.items.length;
+  // v100：工具栏那条状态条（⏮ 1/8 ⏭）整个搬进播放列表弹层，位置写在导航行中间。
+  // 没在连着放的时候整行收起——一个「—/8」摆在那儿只会让人以为点得动
+  const nav=$('plNav'),on=plOn&&PL.items.length>0;
+  if(nav)nav.style.display=on?'':'none';
+  if(on)$('plNow').textContent=(plIdx+1)+'/'+PL.items.length;
   $('plCount').textContent=PL.items.length?PL.items.length+' 首':'';
   $('plPopCount').textContent=PL.items.length?PL.items.length+' 首':'';
   $('plLoop').checked=PL.loop;$('plPause').checked=PL.pauseEach;
@@ -7715,9 +7726,16 @@ function togglePL(anchor){
   if(open){plPopAt(anchor);p.style.display='block';drawPL()}
   else p.style.display='none';
 }
-$('plNow').onclick=e=>{e.stopPropagation();togglePL('bar')};
+// v100：#plNow 成了弹层里的位置文字，不再是按钮——工具栏那个入口整个没了，
+// 剩下的入口是胶囊上的曲名（#rehLbl），列表开着时点它才收
 $('rehLbl').onclick=e=>{e.stopPropagation();togglePL('reh')};
 $('plPopClose').onclick=()=>{$('plPop').style.display='none'};
+/* 工具栏上那个曲名按钮 v100 改成开**播放列表**（以前开「全部曲目」清单）：
+   那一格显示的就是「现在放的是哪首」，点开它最该看到的是「接下来放什么」。
+   全库清单挪到菜单「播放」分区的「全部曲目 ▾」。
+   先 await syncTrackSel()：列表条目里的音频版本名要用到项目记录，顺手把清单刷新一次
+   （菜单里那个按钮也读同一份），免得刚导入的曲子这边还是旧的 */
+$('pickTrack').onclick=async()=>{await syncTrackSel();togglePL('bar')};
 $('plPopAdd').onclick=async()=>{if(!pid)return msg('先打开一个项目',1);await plAdd(pid)};
 $('plPopStart').onclick=()=>{
   if(!PL.items.length)return msg('播放列表是空的',1);
@@ -8208,14 +8226,14 @@ pinnedPlayQuery.addEventListener('change',syncPinnedPlay);
    「播放」分区，搬到装得下为止。这样 390 手机搬走大半、834 平板只搬走循环，桌面一件都不搬
    （桌面 .row 本来就折行，不产生横滑）。搬的是同一个节点（不是复制品），所以没有第二份状态要
    同步；#playAnchor 记住原位置，playOrder 记住原始顺序。
-   播放列表条（#plBox）也在这条链上，但排在最后：列表开着时它是「换一首」的唯一入口，
-   比任何放音参数都紧，可真装不下时它也得走（320/390 有列表时一行要装 7 个控件）。
+   播放列表那条状态条（⏮ 1/8 ⏭）v100 已整个搬进弹层，不再参与搬家：菜单「播放」分区里
+   常驻的「全部曲目 ▾」是它的位置，那一件永远在，所以这一节也不再整块收起。
    每次都要先摆回去再量：搬走之后行当然不溢出，直接在搬走状态下量永远量不出"放不下" */
 let playOrder=null;   // 行里放音参数的原始顺序，只在第一次 syncPlaySlot 时记下
 function syncPlaySlot(){
   const ex=$('playExtra'),slot=$('playSlot'),hd=$('playSecHd'),tt=$('tTxt'),tp=$('transport');
-  const aPlay=$('playAnchor'),plBox=$('plBox');
-  if(!ex||!slot||!hd||!tt||!tp||!aPlay||!plBox)return;
+  const aPlay=$('playAnchor');
+  if(!ex||!slot||!hd||!tt||!tp||!aPlay)return;
   const row=document.querySelector('#rowPlay .rowScroll');if(!row)return;
   // 行里的原始顺序只记一次：搬回来要按它摆，不能靠 append 碰运气
   if(!playOrder)playOrder=[...ex.children];
@@ -8224,7 +8242,6 @@ function syncPlaySlot(){
   const restore=()=>{
     for(const el of playOrder)if(el.parentNode!==ex)ex.appendChild(el);
     if(tt.parentNode!==tp)tp.appendChild(tt);
-    if(plBox.parentNode!==row)row.appendChild(plBox);   // 它是 .rowScroll 的最后一个子元素
     if(ex.parentNode!==aPlay.parentNode)aPlay.parentNode.insertBefore(ex,aPlay.nextSibling);
   };
   restore();
@@ -8242,18 +8259,10 @@ function syncPlaySlot(){
     if(!over())break;
     slot.appendChild(el);
   }
-  // 播放列表条（⏮ 位置 ⏭）排在这条链的**最后**：放音参数全搬走了还装不下才轮到它。
-  // 320/390 上有列表时一行要装 7 个控件，实测 228 > 217，光搬放音参数不够。
-  // 它搬进「播放」分区时排在最前——列表放着的时候它是那一节里最要紧的东西
-  if(plBox.style.display!=='none'&&over()){
-    slot.insertBefore(plBox,slot.firstChild);
-    void row.offsetWidth;
-  }
   // appendChild 对已在 slot 里的节点是「移动」，所以这一遍只是把它们排回行里的顺序
   for(const el of playOrder)if(el.parentNode===slot)slot.appendChild(el);
-  // 上面那遍重排会把它带到末尾——列表条在「播放」分区里排最前才对
-  if(plBox.parentNode===slot)slot.insertBefore(plBox,slot.firstChild);
-  hd.style.display=slot.children.length?'':'none';
+  // 重排只碰 playOrder 里的节点，「全部曲目」永远留在分区最前（它不在 playOrder 里）
+  hd.style.display='';
   syncBarH();
 }
 let playSlotRaf=0;

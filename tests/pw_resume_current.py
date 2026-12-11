@@ -51,7 +51,8 @@ async def main():
       check(await pg.evaluate('!aud.paused && aud.currentTime>=11 && loads===0'),'点击播放列表整行也保留当前播放')
       await library(pg);await pg.click('#plStart')
       check(await pg.evaluate('aud.currentTime>=11 && loads===0'),'开始播放列表时当前首曲继续播放')
-      await pg.click('#plNow');await pg.click('#plPopList .plRow .nm >> nth=0')
+      # v100：工具栏状态条没了，弹层入口是工具栏上的曲名按钮（#pickTrack）
+      await pg.click('#pickTrack');await pg.click('#plPopList .plRow .nm >> nth=0')
       check(await pg.evaluate('aud.currentTime>=11 && loads===0'),'浮动播放列表点整行同样续播')
       # Selecting a different audio variant is a new playback request.
       await library(pg)
