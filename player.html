@@ -294,8 +294,10 @@ body.perf .editOnly{display:none}
 }
 #specCv{width:100%;height:168px;display:block;cursor:grab;touch-action:none}
 #specCv.grab{cursor:grabbing}
-/* 四周垫约一屏的空白（90dvh/90vw）：谱面像一张纸，可以拖到视口内任意位置，
+/* 四周各垫视口 60% 的空白（60dvh/60vw）：谱面像一张纸，可以拖到视口内任意位置，
    拖到顶/底/边也不会有「卡死拉不动」的死角（滚动坐标里有了负空间）。
+   60% 而不是 90%：留白只需要「够把任意一页挪到视口另一头」，再多就只是白拖——
+   手机上 90% 意味着滚到底要空滑一屏半。横向仍按 vw 算，跟纵向同一个比例。
    留白固定不跟 --barH 走：工具栏是盖在上面的浮层，收展不改变 PDF 布局 */
 /* width:max-content 是必须的：默认 block 宽度=容器宽，padding 超过容器宽时内容盒被压成 0、
    子元素溢出把右侧 padding 吃掉——右侧就没法拖了（滚动容器不会把「不产生溢出的 padding」算进可滚区域）。
@@ -305,7 +307,7 @@ body.perf .editOnly{display:none}
    「页比视口窄」时——高度决定缩放（平板竖屏/横屏）、影印件里页宽参差、手机上那 24px 余量——
    谱面全贴在左边、右边空一截。把盒至少撑到视口宽，.page 的 margin:auto 才有余量可居中。
    页比视口宽时（手动放大）max-content 赢，这半条不起作用，左对齐照旧 */
-#pages{padding:calc(90dvh - 20px) calc(90vw - 20px);width:max-content;min-width:100%}
+#pages{padding:calc(60dvh - 20px) calc(60vw - 20px);width:max-content;min-width:100%}
 /* 谱面永远是白纸，两个主题都不动它。影子在白天主题下要按浅灰算，
    否则白底 + 白纸 + 纯黑影会显得脏；--shadow-soft 两套都给了合适的值 */
 .page{position:relative;margin:10px auto;background:#fff;box-shadow:0 1px 6px var(--shadow-soft)}
@@ -4586,7 +4588,7 @@ function follow(el,force){
     // 放大到页面比视口宽时，当前小节也会横向跑出视野——纵向模式原来只管上下，
     // 于是"跟随"看着像失灵了。页面装不下时同样横向跟一下。
     // 判的必须是**页面**宽不宽，不能判 wrap.scrollWidth>clientWidth：#pages 有
-    // calc(90vw-20px) 的横向留白（为拖拽留的空白），那个条件恒真——整页适应时也会跟着跑，
+    // calc(60vw-20px) 的横向留白（为拖拽留的空白），那个条件恒真——整页适应时也会跟着跑，
     // 于是每行行末横移一次、下一行行首又横移回来，整页明明全在屏幕里却来回甩。
     const box=el.closest('.page'),br=box&&box.getBoundingClientRect();
     if(br&&br.width>wr.width+2&&
@@ -5787,7 +5789,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v98';
+const BUILD='v99';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');

@@ -95,7 +95,7 @@ async def main():
         # 根本够不着，漏掉了真正的症状。用户 2026-09-21 报的"行末直接跳到下一行行首"，
         # 得在手机这种「页面宽度和视口是同一个量级」的几何下才现形：
         # 判横向跟随的前置条件原来写成 wrap.scrollWidth>clientWidth，而 #pages 有
-        # calc(90vw-20px) 横向留白 → 恒真 → 每行行末横移一次、下一行行首又横移回来。
+        # calc(60vw-20px) 横向留白 → 恒真 → 每行行末横移一次、下一行行首又横移回来。
         await pg.set_viewport_size({"width":390,"height":844})
         await pg.evaluate("""()=>{setBarHidden(true);$('chkHoriz').checked=false;$('chkHoriz').onchange();
           $('bFitW').onclick();M=[];E=[];let k=1;

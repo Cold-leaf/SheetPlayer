@@ -2,7 +2,7 @@
    每次发布改动记得 bump VER，旧缓存会在 activate 时清掉。
    VER 还要跟 player.html 里的 BUILD 一起 bump（同一个号）：曲目库管理面板里那行「构建 vNN」
    是手机上唯一能看出"跑的是不是新页面"的地方，两边对不上就没法判断 */
-const VER='v98';
+const VER='v99';
 const CACHE='sheetplayer-'+VER;
 /* CMap 单独一个缓存、跨版本保留：169 个文件 1.7MB，每次发版都重下太亏。
    也不能塞进 ASSETS 预缓存——addAll 一个失败就整个 install 失败，
