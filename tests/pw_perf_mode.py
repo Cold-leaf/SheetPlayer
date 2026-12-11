@@ -51,7 +51,7 @@ async def main():
         print(ok(await pg.evaluate("document.body.classList.contains('perf')")), "进入演奏态")
         # v98：模式选择从演奏行搬进菜单「演奏」分区（跟「演奏/编辑」锁同一块）——
         # 演奏行在 390px 上只剩 曲目 / 时间 / 菜单，模式按钮那一格让给曲名了
-        # v102：模式住在菜单「曲目 → 怎么放」那一节（原来笼统叫「演奏」分区）
+        # v102：模式住进菜单「曲目」组；v104 起在组内的「音频模式」那一节（原来笼统叫「演奏」分区）
         await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()"); await pg.wait_for_timeout(250)
         print(ok(await pg.evaluate("$('lblMode').closest('#menu')!==null")), "模式选择在「曲目」菜单里")
         print(ok(await pg.evaluate(VIS,"#lblMode")), "演奏态下模式选择可见（打开菜单就能看到）")

@@ -1099,8 +1099,8 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 <div id="bar">
  <!-- ============ 第 1 行：菜单栏 ============
       v101：工具栏按「上一层的东西」重排成三段——菜单栏（命令）/ 播放条（放音）/ 状态栏（读数）。
-      这一行只放命令与身份：左端是六个顶层菜单（下拉内容见 #menu，第 2 步才拆成各自的下拉），
-      右端是「现在打开的是哪一份」（曲名 / 谱面 / 音频）和曲目库、菜单、收起。
+      这一行只放命令与身份：左端是五个顶层菜单（下拉内容见 #menu），
+      右端是「现在打开的是哪一份」（曲名按钮）和曲目库、收起。
       身份留在行上而不是菜单里：它时刻要看得到，而菜单要一次点击才展开 -->
  <div class="row rowMenu" id="rowMenu">
   <div class="rowScroll">
@@ -1117,7 +1117,9 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <input type="file" id="fAud" hidden accept="audio/*">
   <!-- 身份这一格只留一件，就是按钮上那个曲名（点开 = 播放列表）。谱面版本和音频版本
        从来不是"时刻要看到"的东西，它们进了「曲目」菜单；那一格里原来并排的三个 ▾
-       在 834 宽的平板上就已经挤成三个省略号 -->
+       在 834 宽的平板上就已经挤成三个省略号。
+       v104：菜单里那个「播放列表…」删了（它跟这里开的是同一个 #plPop），
+       所以这一格与手机胶囊上的曲名成了仅有的两个列表入口 -->
   <button id="pickTrack" class="choiceButton" aria-haspopup="dialog"><span id="pickTrackName">未选</span> ▾</button><select id="trackSel" hidden></select>
   <button id="bLib">曲目库</button>
   </div>
@@ -1313,17 +1315,18 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <button id="bTheme" data-keep title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button>
  </div>
  <div class="mset" data-menu="play">
-  <!-- 「曲目」菜单（v102，原「播放」+「谱面」两组合并）：这一组管的是**这一首是谁**——
-       拿哪一份谱、哪一轨音频、按什么套路放、还有哪些备选。放音时的手柄（走带 / 速度 /
-       跟随 / 拍点 / 段落 / A–B 循环）在播放条上，不在这儿。 -->
-  <!-- 「这一首」= 拿哪一份谱、哪一轨音频。两个都会在同曲目内切换，所以同一个标题下 -->
-  <div class="msec">这一首</div>
-  <div class="mrow">
-   <span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog">谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span>
-   <span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog">音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span>
-  </div>
+  <!-- 「曲目」菜单（v102 合并了原「播放」+「谱面」两组）：这一组管的是**这一首是谁**——
+       拿哪一份谱、拿哪一轨音频、按什么套路放、还有哪些备选。放音时的手柄（走带 / 速度 /
+       跟随 / 拍点 / 段落 / A–B 循环）在播放条上，不在这儿。
+       v104 删了两节：「这一首」只是把下面两节的选择器提前摆一遍（同一个控件不摆两次）；
+       「怎么放」里的「播放列表…」跟工具栏的曲名按钮开的是**同一个** #plPop（点曲名就是列表），
+       而「模式」讲的本来就是音频模式，该跟它的增删改待在一起。
+       剩下三节，标题就是它管的那件事，顺序沿用 v102 的排法：谱面版本 → 换一首 → 音频模式 -->
+  <div class="msec" id="secSheet">谱面版本</div>
+  <!-- 选择器留在 .editOnly 外面：演奏态也要能换谱面版本（只放音时换一张谱是"看哪张纸"，
+       不写数据）；新建 / 改名 / 替换 / 删除才是编辑动作 -->
+  <div class="mrow"><span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog">谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span></div>
   <div class="editOnly">
-  <div class="msec">谱面版本</div>
   <div class="mrow">
    <button id="bAddSheet">＋ 新增谱面版本</button>
    <button id="bRenameSheet">重命名当前谱面</button>
@@ -1340,11 +1343,11 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   </div>
   <div class="msec">换一首</div>
   <button id="plAll" class="choiceButton" aria-haspopup="dialog" title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button>
-  <div class="msec">怎么放</div>
-  <button id="bPL" title="播放列表：排序、加当前曲目、循环 / 每首后暂停">播放列表…</button>
-  <span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span>
-  <div class="editOnly">
   <div class="msec">音频模式</div>
+  <!-- 换音轨、切模式都不写数据，演奏态可见 -->
+  <div class="mrow"><span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog">音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span></div>
+  <div class="mrow"><span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span></div>
+  <div class="editOnly">
   <div class="mrow">
    <label>新建<input type="text" id="newMode" placeholder="模式名" style="width:90px"></label>
    <button id="bNewMode">＋ 新建模式</button>
@@ -1846,12 +1849,12 @@ function syncChoiceButtons(){
   // 三个「曲目」并排谁也说不清点哪个。有曲目时按钮上就是这一首的名字（用户要的就是这个）
   $('pickTrackName').textContent=name?trackTitle(name):'未选';
   $('pickTrack').title=name?('播放列表 · 当前：'+name):'播放列表';
-  // 模式按钮 v98 起常驻「曲目」菜单，那儿横向有富余——一律带「模式·」前缀：
+  // 模式按钮 v98 起常驻「曲目 → 音频模式」，那儿横向有富余——一律带「模式·」前缀：
   // 单写「标准」在菜单里跟速度档、音频版本分不开
   $('pickMode').textContent='模式·'+activeMode+' ▾';$('pickMode').title=activeMode;
-  // 菜单「播放」分区里那个「全部曲目 ▾」：它跟工具栏的曲目按钮是**同一个**选择弹层、
+  // 菜单「曲目 → 换一首」里那个「全部曲目 ▾」：它跟曲目卡片是**同一个**选择弹层、
   // 同一份清单（都走 trackSel），所以曲名不用在这儿再铺一遍——这里只负责「换一首」。
-  // 曲名写在它上面那一行工具栏里，菜单一收起就看得见
+  // 曲名写在工具栏那一格上，菜单一收起就看得见
   $('plAll').textContent='全部曲目 ▾';$('plAll').title=name?('当前：'+name):'从曲库里挑一首';
   $('pickSheet').disabled=$('sheetSel').disabled;
   const selected=$('audSel').selectedOptions[0];
@@ -2275,6 +2278,10 @@ async function mergeSheetCatalog(p,data,catalog){
 }
 function syncSheetSel(){
   const sel=$('sheetSel'),label=$('lblSheet');
+  // 没有曲目时这一节的标题也不该露：演奏态里 .editOnly 整块收掉、选择器也隐藏，
+  // 标题会孤零零挂在那里，看起来像"这里本该有东西"
+  const head=$('secSheet');
+  if(head)head.style.display=(track||!document.body.classList.contains('perf'))?'':'none';
   label.style.display=track?'':'none';if(!track)return;
   ensureSheets(track);
   sel.innerHTML=track.sheets.map(sh=>'<option value="'+esc(sh.id)+'">'+esc(sh.name)+'</option>').join('');
@@ -2968,6 +2975,7 @@ function setPerf(v){
   if(v)closeLoopPop();
   if(v){$('beatPanel').hidden=true;beatSelection=null}
   syncModeSel();                                 // 「＋ 新建模式…」跟着演奏/编辑显隐
+  syncSheetSel();                                // 「谱面版本」那一节的标题跟着露/收
   syncStatusBar();                               // 状态栏右端「工具·X（已锁）」跟着变
   syncBarH();
 }
@@ -3244,8 +3252,6 @@ $('bTheme').onclick=()=>toggleTheme();
    工具栏整个收起时两个都够不到（那条路是 ▼ 展开，不是再开一个键），
    但菜单层在工具栏收起后仍是可开的——那时从这条进得去 */
 $('bPerfMenu').onclick=()=>{setPerf(!document.body.classList.contains('perf'));closeMenuUI()};
-/* 「播放列表…」：plPop 仍是那个弹层（锚在工具栏下方），这里只是菜单里的第二处入口 */
-$('bPL').onclick=()=>{closeMenuUI();togglePL('bar')};
 /* 以下几件是曲库管理面板里同名按钮的第二处入口。它们都**不另存状态**，转手点第一处：
    一份状态、一套文案、一个 disabled 判断，两处入口自动一致。
    为什么非要做两份：曲库盖上来时 #bar 是 display:none（z-index 40 > 20），菜单够不到；
@@ -6070,7 +6076,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v103';
+const BUILD='v104';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');

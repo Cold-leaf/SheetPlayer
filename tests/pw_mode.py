@@ -29,7 +29,7 @@ async def main():
         print(ok(await pg.evaluate("E.length")==1), "标准模式时间点=1")
 
         # 直接点新建（文本框空）→ 弹应用内输入框，填「现场」
-        # v102：音频模式那几件搬进「曲目」菜单（组内「怎么放」那一节）
+        # v102：音频模式那几件搬进「曲目」菜单；v104 起它们与「模式」选择器同住「音频模式」那一节
         await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()")
         await pg.click("#bNewMode")
         await pg.wait_for_function("()=>$('dlg').style.display==='flex'",timeout=5000)
