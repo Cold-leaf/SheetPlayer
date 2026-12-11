@@ -82,9 +82,10 @@ async def main():
             ({id:r.id||String(r.className), ox:getComputedStyle(r).overflowX,
               sw:r.scrollWidth, cw:r.clientWidth}))""")
         print(ok(all(r["ox"]=="auto" for r in rows2)), f"窄屏每行仍是横滑容器: {[r['ox'] for r in rows2]}")
-        play=next(r for r in rows2 if r["id"]=="rowScroll" and r["sw"]>r["cw"]+2) if any(r["sw"]>r["cw"]+2 for r in rows2) else None
-        print(ok(play is not None), f"放音参数放不下时由横滑条兜住（不搬家、不第二份状态）")
-        mv=await pg2.evaluate("""()=>({follow:!!document.getElementById('chkFollow').closest('#rowPlay'),
+        # v105：播放条只剩三件，装得下；溢出的是菜单栏那一行（五个菜单名 + 曲名按钮 + 曲目库）
+        over=[r for r in rows2 if r["sw"]>r["cw"]+2]
+        print(ok(len(over)>0), f"放不下时由横滑条兜住（不搬家、不第二份状态）: {[(r['id'],r['sw'],r['cw']) for r in over]}")
+        mv=await pg2.evaluate("""()=>({follow:!!document.getElementById('chkFollow').closest('#menu'),
             audio:!!document.getElementById('pickAudio').closest('#menu'),
             track:!!document.getElementById('trackSel').closest('#rowMenu'),
             rate:!!document.getElementById('rate').closest('#rowPlay'),
@@ -92,8 +93,11 @@ async def main():
             mode:!!document.getElementById('lblMode').closest('#menu'),
             pick:!!document.getElementById('pickTrack').closest('#rowMenu'),
             perf:!!document.getElementById('bPerf').closest('#rowMenu')})""")
-        print(ok(mv["follow"] and mv["rate"] and mv["loop"]),
-              f"走带参数留在播放条上（边放边拨的东西不藏）: 跟随={mv['follow']} 速度={mv['rate']} 循环={mv['loop']}")
+        # v105：跟随滚动搬进「视图 → 显示」（它跟编号/进度一样是"谱面怎么摆"的偏好，
+        # 不是边放边拨的手柄）；速度与循环仍留在播放条上
+        print(ok(mv["rate"] and mv["loop"]),
+              f"走带手柄留在播放条上（边放边拨的东西不藏）: 速度={mv['rate']} 循环={mv['loop']}")
+        print(ok(mv["follow"]), "跟随滚动在「视图」菜单里（v105 起跟编号/进度同档）")
         print(ok(mv["audio"] and mv["mode"]), f"音频版本与模式在菜单里: 音频={mv['audio']} 模式={mv['mode']}")
         print(ok(mv["track"] and mv["pick"]), "曲目与「现在是哪首」留在菜单栏（身份不该藏进下拉）")
         print(ok(mv["perf"]), "演奏/编辑锁在菜单栏右侧（演奏态也必须够得到，所以不在收掉的那几行里）")

@@ -101,8 +101,12 @@ async def main():
                 # 打开标记面板，量它真实的锚定方式（底部抽屉 vs 右上角浮层）
                 await pg.select_option("#mode","mark"); await pg.wait_for_timeout(150)
                 await pg.evaluate("openPanel(1)"); await pg.wait_for_timeout(250)
+                # v105：段落条搬进「曲目」菜单——打开那一组再量，否则 #chipWrap 在关着的盒子里
+                await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()")
+                await pg.wait_for_timeout(200)
                 st=await pg.evaluate("()=>({runs:RUNS.length,chips:document.querySelectorAll('#chips .chip').length,"
                                      "cw:$('chipWrap').style.display})")
+                await pg.evaluate("closeMenuUI()"); await pg.wait_for_timeout(120)
                 d=await probe(pg)
                 totalLines=sum(r["lines"] for r in d["rows"])
                 worst=max(worst,d["barH"]); seen.append((name,scen,d["barH"]))

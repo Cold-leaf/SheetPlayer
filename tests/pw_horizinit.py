@@ -110,8 +110,10 @@ async def main():
         # 靠的是 sysBox 里的「编辑锁 / ▲」两个键始终钉在行尾（它们在 .rowScroll 外面）
         print(ok(mb["menuSw"]>mb["menuCw"]+2),
               f"[390] 菜单栏装不下（{mb['menuSw']} > {mb['menuCw']}），靠横滑；行尾两个键不参与滚动")
-        print(ok(mb["playSw"]>mb["playCw"]+2),
-              f"[390] 播放条放不下时由横滑兜住（{mb['playSw']} > {mb['playCw']}，可滑 {mb['playSw']-mb['playCw']}px）")
+        # v105：播放条只剩走带 / 速度 / 循环三件，390px 下**装得下**了（326 = 326），
+        # 不再需要横滑。真正溢出的是菜单栏那一行（见上一条）
+        print(ok(mb["playSw"]<=mb["playCw"]+2),
+              f"[390] 播放条三件装得下（{mb['playSw']} ≤ {mb['playCw']}），不需要横滑")
         print(ok(mb["at0"]["l"]>=0 and mb["at0"]["r"]<=mb["vw"]+1),
               f"[390] 行尾「编辑锁」完整可见: [{mb['at0']['l']},{mb['at0']['r']}] ⊆ 0–{mb['vw']}")
         print(ok(mb["atEnd"]["l"]>=0 and mb["atEnd"]["r"]<=mb["vw"]+1),

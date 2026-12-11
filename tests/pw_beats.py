@@ -8,6 +8,15 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
+async def set_beats(page,on):
+    # v105：拍点开关从播放条搬进「视图 → 显示」。菜单关着时 #chkBeats 不可见，
+    # Playwright 的 check()/uncheck() 会以 "element is not visible" 失败——
+    # 所以先开那一组、点完再收（顺带验证了它确实在菜单里点得动）
+    await page.evaluate("document.querySelector('#menubar .mb[data-menu=view]').click()")
+    if (await page.is_checked('#chkBeats')) != on:
+        await page.click('#chkBeats')
+    await page.evaluate("closeMenuUI()")
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
@@ -29,7 +38,7 @@ async def main():
             f.setnchannels(1);f.setsampwidth(2);f.setframerate(8000);f.writeframes(b'\0\0'*8000*20)
         await page.evaluate('(src)=>{aud.src=src;aud.load()}', 'data:audio/wav;base64,'+base64.b64encode(audio.getvalue()).decode())
         await page.wait_for_function('()=>aud.readyState>=2')
-        await page.check('#chkBeats')
+        await set_beats(page,True)
         assert await page.locator('.beatMark').count()==6
         assert await page.evaluate('beatPoints(M[0],0).map(p=>p.t)')==[1,2]
         assert await page.evaluate('beatPoints(M[0],1).map(p=>p.t)')==[7,8]
@@ -95,9 +104,9 @@ async def main():
         assert await page.evaluate('pureM()[0].beatPositions')
         assert abs(await page.evaluate('aud.currentTime'))<.02
         shown=await page.evaluate('(()=>{updateProg(1.05,0,OCC[0]);return sweepEl.style.left})()')
-        await page.uncheck('#chkBeats')
+        await set_beats(page,False)
         assert await page.evaluate('(()=>{updateProg(1.05,0,OCC[0]);return sweepEl.style.left})()')==shown
-        await page.check('#chkBeats')
+        await set_beats(page,True)
         print('OK    Automatic snap remains inferred; dragging edits only score position')
         await page.evaluate("aud.currentTime=1;specShow(true);$('chkSnap').checked=false;drawSpec()")
         assert await page.evaluate('''()=>{
@@ -142,8 +151,8 @@ async def main():
         await page.mouse.up()
         assert await page.evaluate('beatPoints(M[0],0)[0].t')==before
         await page.evaluate('setPerf(true)')
-        await page.uncheck('#chkBeats');assert await page.locator('.beatMark').count()==0
-        await page.check('#chkBeats');assert await page.locator('.beatMark').count()>0
+        await set_beats(page,False);assert await page.locator('.beatMark').count()==0
+        await set_beats(page,True);assert await page.locator('.beatMark').count()>0
         await page.evaluate('aud.currentTime=1')
         await drag_spec(before,32)
         assert await page.evaluate('beatPoints(M[0],0)[0].t')==before
@@ -209,8 +218,8 @@ async def main():
         await page.evaluate('M[1].ny=.6;refresh()')
         assert await page.evaluate('Array.from(document.querySelectorAll(\'.beatMark[data-m="1"]\')).every(e=>parseFloat(e.style.top)===20)')
         print('OK    4/4, compound-meter subdivisions, pickup override, undo, final estimate and row end')
-        await page.uncheck('#chkBeats');assert await page.locator('.beatMark').count()==0
-        await page.check('#chkBeats');assert await page.locator('.beatMark').count()>0
+        await set_beats(page,False);assert await page.locator('.beatMark').count()==0
+        await set_beats(page,True);assert await page.locator('.beatMark').count()>0
         await page.evaluate('setPerf(true);aud.currentTime=0;lastSeek=null')
         await page.locator('.beatMark[data-m="1"]').first.click()
         assert abs(await page.evaluate('aud.currentTime')-.5)<.02
@@ -219,8 +228,8 @@ async def main():
         assert await page.locator('.beatMark').count()>0
         await page.set_viewport_size({'width':390,'height':844})
         await page.evaluate("$('mode').value='play';syncMode();setPerf(true)")
-        await page.uncheck('#chkBeats');assert await page.locator('.beatMark').count()==0
-        await page.check('#chkBeats');assert await page.locator('.beatMark').count()>0
+        await set_beats(page,False);assert await page.locator('.beatMark').count()==0
+        await set_beats(page,True);assert await page.locator('.beatMark').count()>0
         await page.evaluate('setPerf(false)')
         await page.evaluate("$('mode').value='play';syncMode();openBeatPanel(M[0],1,0)")
         rect=await page.locator('#beatPanel').bounding_box()

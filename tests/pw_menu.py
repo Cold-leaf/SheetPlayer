@@ -44,7 +44,8 @@ async def main():
         print(ok(await pg.is_visible("#menu")), "点菜单名打开那一组下拉")
         # 菜单里的控件在 DOM 里、事件仍绑定
         # bHelp 不在这个列表里：v97 把它连同安装/主题/构建号一起并进曲目库「管理」面板了
-        for iid in ["nextN","skipN","bSkip","bClr","off","shift","bShift","chkFollow","chkNum","chkProg","chkAlignY","chkSnapX","barWin","bExp","fMap"]:
+        # chkFollow 已不在这一组（v105 搬进「视图 → 显示」），仍在全页一份，下面单独查
+        for iid in ["nextN","skipN","bSkip","bClr","off","shift","bShift","chkAlignY","chkSnapX","barWin","bExp","fMap"]:
             ex=await pg.evaluate(f"!!document.getElementById('{iid}')")
             if not ex: print("  MISSING", iid)
         # v101：菜单从一个"一屏装下全部设置"的抽屉拆成五个下拉（v102 又并掉一组），「命令类选中即关」。

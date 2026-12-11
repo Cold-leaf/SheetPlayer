@@ -121,8 +121,13 @@ async def main():
 
         # --- 无反复时段落条隐藏 ---
         await pg.evaluate("E=[{m:1,t:0},{m:8,t:20}]; refresh()")
+        # v105：段落条搬进「曲目」菜单，一段都没有时连「段落」这个小标题一起收
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()")
+        await pg.wait_for_timeout(200)
         vis=await pg.is_visible("#chipWrap")
-        print(ok(not vis), f"只有一段时段落条隐藏: visible={vis}")
+        head=await pg.is_visible("#secRun")
+        print(ok(not vis and not head), f"只有一段时段落条与标题都隐藏: chipWrap={vis} 标题={head}")
+        await pg.evaluate("closeMenuUI()")
 
         await pg.evaluate("E=[{m:1,t:0},{m:3,t:4},{m:8,t:14},{m:3,t:16},{m:8,t:26}]; refresh(); aud.currentTime=18")
         await asyncio.sleep(0.3)

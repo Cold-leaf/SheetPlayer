@@ -32,12 +32,14 @@ async def main():
         print(ok(mv=="play"), f"打开默认播放模式: {mv}")
         print(ok(await pg.evaluate("[...document.getElementById('mode').options].map(o=>o.value)[0]")=="play"),
               "播放是模式列表第一项")
-        # v97：跟随滚动仍在演奏行里（桌面 900px 一行装得下，不会被搬走）；
-        # 但手机窄屏放不下时会搬进菜单的「播放」分区——搬的是同一个节点，不是复制品，
-        # 所以判据是「要么在行里、要么在菜单里，且只有一份」
-        print(ok(await pg.evaluate("!!document.querySelector('#bar #chkFollow')")), "「跟随滚动」在工具栏里（900px 一行装得下）")
+        # v105：跟随滚动从播放条搬进「视图 → 显示」。它跟编号/进度是同一档——
+        # "这个谱面怎么摆"的一次性偏好，不是放音时随手拨的手柄。仍然只有一份节点
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=view]').click()")
+        await pg.wait_for_timeout(200)
+        print(ok(await pg.evaluate("!!document.querySelector('#menu #chkFollow')")), "「跟随滚动」在「视图 → 显示」里")
         print(ok(await pg.evaluate("document.querySelectorAll('#chkFollow').length")==1),
-              "跟随滚动全页只有一份（搬去菜单也是同一个节点）")
+              "跟随滚动全页只有一份（搬进菜单也是同一个节点）")
+        await pg.evaluate("closeMenuUI()"); await pg.wait_for_timeout(150)
 
         await pg.set_input_files("#fPdf",PDF)
         await pg.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=30000)

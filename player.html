@@ -179,22 +179,11 @@ button:active{opacity:.65}
 #msg.err{color:var(--danger)}
 
 #nowBox{color:var(--accent);font-weight:600;flex:none;min-width:112px}
-/* chipWrap 是演奏行里唯一能缩能折的块，用 flex:0 1 auto 而不是 flex:1：
-   flex:1 时它是行里唯一的「贪心块」——窗口宽，它把空闲全吞在 chips 和「循环」之间撑出一个大洞；
-   窗口窄，它又被压成行尾一绺，chips 在自己内部竖着摞、和折下来的控件交错穿插（1250px 实测
-   挤成一坨）。flex:0 1 auto 时它按内容宽站，放不下就**整个**折到下一行（单独一行时能拿到整行
-   宽度，chips 再在自己内部横着折），行里其它控件始终排在一起、各自居中，两边留白对称 */
-#chipWrap{display:none;flex:0 1 auto;min-width:0;align-items:center;gap:8px}
-/* 段落 chips 换行铺开，不挤进横向滚动条——段落是「一键跳段」的快捷钮，看得全比省地方重要 */
+/* 段落条 v105 搬进「曲目」菜单：它不再是行里那个要跟横滑、要折行的块，
+   于是原来那三条（flex:0 1 auto / 窄屏 flex:none / chips nowrap）全都不要了——
+   菜单宽 360，chips 在里面折行铺开就够。一段都没有时连标题一起收（#secRun） */
+#chipWrap{display:none;flex-wrap:wrap;gap:6px}
 #chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
-/* 跟着 .row 一起横滑，不能 wrap：.row 是 nowrap 滚动容器，flex 不锁死的 chipWrap
-   会被压成 0 宽，里面再 wrap 就变成每个 chip 一行、还溢出到「循环」上叠成一坨。
-   条件必须跟上面那条 .row 一字不差（max-width:700px 或 pointer:coarse），
-   且放在基础规则之后——同特异性下靠源码顺序取胜，改动一处就会失效 */
-@media (max-width:700px),(pointer:coarse){
-  #chipWrap{flex:none;min-width:auto}
-  #chips{flex-wrap:nowrap}
-}
 /* .schip（曲目库的排序档）跟 .chip 同款外观，但**故意不共用一个类名**：
    探针里有几处直接数 document.querySelectorAll('.chip') 段落条
    （pw_gen / pw_fix / pw_test4），合并成一个类名会把排序 chip 也数进去 */
@@ -1073,7 +1062,10 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   #bar #rowPlay .choiceButton{min-height:30px;max-width:120px}
   #bar #rowEdit button,#bar #rowEdit label{min-height:30px;padding:0 7px;font-size:12px}
   #bar #rowEdit select{min-height:26px;padding:0 3px;font-size:12px}
-  #bar #rowPlay #bPlay{width:30px;height:30px;min-height:30px}
+  /* min-width 必须一起写：粗指针那条 #bar button{min-width:44px} 是 1 id + 1 type，
+     这里写的 width:30 只是"期望宽度"，width 会被 min-width 抬回去 → 44×30 的横椭圆。
+     实测就是用户截图里那个形状（触屏笔记本 any-pointer:coarse 为真，两条媒体查询同时命中） */
+  #bar #rowPlay #bPlay{width:30px;height:30px;min-width:30px;min-height:30px}
   #bar #rowPlay #tTxt{font-size:11px}
   /* sysBox 里有一条写死 height:44px 的规则，压过才有用 */
   #bar #sysBox button{height:26px;min-height:26px;min-width:34px;padding:0 7px;font-size:12px}
@@ -1157,10 +1149,6 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
     <option>0.9</option><option selected>1</option><option>1.1</option><option>1.25</option><option>1.5</option>
     <option>1.75</option><option>2</option><option>2.5</option><option>3</option><option>3.5</option><option>4</option>
   </select></label>
-  <label title="播放时谱面自动跟着当前小节滚动"><input type="checkbox" id="chkFollow" checked>跟随滚动</label>
-  <span class="sep"></span>
-  <label id="lblBeats"><input type="checkbox" id="chkBeats">拍点</label>
-  <span id="chipWrap"><span style="color:var(--text-dim);flex:none">段落</span><span id="chips"></span></span>
   <!-- A–B 循环：开关 + 设置入口两个按钮，起点/终点/清除/区间文字收进 #loopPop。
        它跟速度/跟随一样是「设一次、之后只用开关」 -->
   <span id="loopBox">
@@ -1307,10 +1295,15 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
        跟它同一档的还有主题。其它按钮点完就收（命令类），那条规则在 #menu 的冒泡监听里 -->
   <button id="bHoriz" data-keep title="切换横向铺开 / 纵向堆叠">横向铺开</button>
   <input type="checkbox" id="chkHoriz" hidden checked>
+  <!-- 四件讲的都是**谱面显示成什么样**：编号、进度、要不要跟着走、要不要露拍点。
+       v105 把「跟随滚动」「拍点」从播放条搬进来：它们不是"边放边拨"的手柄（那是速度、
+       循环），而是"这个谱面怎么摆"的一次性偏好，跟编号/进度同一档。
+       两个 label 包着复选框——「命令即关」那条按下来不收菜单，点完还看得见变成什么 -->
   <div class="msec">显示</div>
   <label><input type="checkbox" id="chkNum" checked>显示编号</label>
   <label><input type="checkbox" id="chkProg" checked>小节进度</label>
-  <div class="ginfo" style="white-space:normal">跟随滚动、拍点在播放条上——放音时要随手拨的两个开关，不该藏进菜单。</div>
+  <label title="播放时谱面自动跟着当前小节滚动"><input type="checkbox" id="chkFollow" checked>跟随滚动</label>
+  <label id="lblBeats" title="谱面逐拍拍点标记（只在「标小节」以外的工具下露）"><input type="checkbox" id="chkBeats">拍点</label>
   <div class="msec">主题</div>
   <button id="bTheme" data-keep title="在夜晚（深色）和白天（白底）之间切换。选择记在本机，下次打开还是这一套">🌙 夜晚</button>
  </div>
@@ -1343,6 +1336,9 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   </div>
   <div class="msec">换一首</div>
   <button id="plAll" class="choiceButton" aria-haspopup="dialog" title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button>
+  <!-- 段落 = 这一首被分成几段（按 RUNS 现算）。一段都没有时整节收掉：#secRun 由 drawChips 控制 -->
+  <div class="msec" id="secRun">段落</div>
+  <span id="chipWrap"><span id="chips"></span></span>
   <div class="msec">音频模式</div>
   <!-- 换音轨、切模式都不写数据，演奏态可见 -->
   <div class="mrow"><span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog">音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span></div>
@@ -4518,14 +4514,27 @@ function seekScorePoint(m,beat=null,shift=false){
 
 function drawChips(){
   const box=$('chips');
-  if(RUNS.length<2){box.innerHTML='';$('chipWrap').style.display='none';return}
-  $('chipWrap').style.display='flex';
+  // 段落是这一首的属性，搬进「曲目」菜单之后跟「换一首」并列成一小节。
+  // 只有一段（或没有）时整节收掉——一个孤零零的「段落 1 小节 1–12」在菜单里只是噪音
+  const wrap=$('chipWrap'),head=$('secRun');
+  if(RUNS.length<2){
+    box.innerHTML='';
+    wrap.style.display='none';
+    if(head)head.style.display='none';
+    return
+  }
+  wrap.style.display='flex';
+  if(head)head.style.display='';
   box.innerHTML=RUNS.map((r,k)=>'<div class="chip" data-k="'+k+'">'+runLabel(k)+' 小节 '+r.m0+'–'+r.m1+
     '<small>'+fmt(r.t0)+'</small></div>').join('');
   box.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
     const k=+c.dataset.k,r=RUNS[k];
     aud.currentTime=r.t0;lastSeek=null;          // 段落一跳，后续点小节就落在这一段
     msg(runLabel(k)+' 小节 '+r.m0+'–'+r.m1);
+    // 段落搬进「曲目」菜单之后它是一条**命令**（跳过去），跟菜单里其它命令一个口径：
+    // 点完就收。不收的话菜单停在原地，浏览器还会把它滚到刚点的那个 chip 上，
+    // 下次打开看到的是菜单中段——看起来像丢了上半截
+    closeMenuUI();
   });
   lastRun=-2;markChip();
 }
@@ -6076,7 +6085,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v104';
+const BUILD='v105';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');

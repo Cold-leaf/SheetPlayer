@@ -206,16 +206,20 @@ async def main():
 
         # --- 2. 工具栏 ---
         await scan("工具栏",PANELS[0][1],PANELS[0][2])
-        # 段落条：真的切出 RUNS（小节号往回跳 = 新的一遍）
+        # 段落条：真的切出 RUNS（小节号往回跳 = 新的一遍）。
+        # v105 起它住在「曲目」菜单里，量之前得先把那一组打开（关着时 chip 的 rect 恒为 0×0）
         await pg.evaluate("""()=>{M=[];E=[];
           for(let r=0;r<4;r++)for(let m=1;m<=4;m++){
             if(r===0)M.push({page:1,nx:.1+.11*m,ny:.3,m,h:.06});
             E.push({m,t:(r*4+m)*2,src:'tap'});}
           M.push({page:1,nx:.7,ny:.3,m:5,h:.06});syncNext();layout()}""")
         await pg.wait_for_timeout(400)
+        await pg.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()")
+        await pg.wait_for_timeout(250)
         n=await pg.evaluate("document.querySelectorAll('#chips .chip').length")
         print(ok(n>0), f"段落条切出 {n} 个 chip")
         await scan("段落 chips","#chips",".chip")
+        await pg.evaluate("closeMenuUI()"); await pg.wait_for_timeout(150)
 
         # --- 3. 各浮层 ---
         # v101：菜单拆成五组，一次只露一组，所以逐组打开各扫一遍。
@@ -471,7 +475,7 @@ async def main():
         print(ok(d["bPlay"]["w"]==d["bPlay"]["h"]==40), f"桌面播放键仍是 40×40 正圆: {d['bPlay']['w']}×{d['bPlay']['h']}")
         print(ok(d["rowWrap"]=="wrap" and d["rowOx"]=="visible"),
               f"桌面工具栏仍然折行、不横滑: flex-wrap={d['rowWrap']} overflow-x={d['rowOx']}")
-        print(ok(d["chipWrap"]=="wrap"), f"桌面段落条仍然折行铺开: flex-wrap={d['chipWrap']}")
+        print(ok(d["chipWrap"]=="wrap"), f"段落条在菜单里仍然折行铺开: flex-wrap={d['chipWrap']}")
         print(ok(d["bBar"]["h"]<44 and d["bPerf"]["h"]<44),
               f"桌面按钮保持紧凑密度: 收起键 {d['bBar']['h']}px / 编辑锁 {d['bPerf']['h']}px")
         # 桌面同样切出段落条，量一下 chip 没被触屏规则带大
@@ -481,10 +485,14 @@ async def main():
             E.push({m,t:(r*4+m)*2,src:'tap'});}
           M.push({page:1,nx:.7,ny:.3,m:5,h:.06});syncNext();layout()}""")
         await pg2.wait_for_timeout(400)
+        # v105：段落条搬进「曲目」菜单，量化之前得把那一组打开（关着时 rect 恒为 0）
+        await pg2.evaluate("document.querySelector('#menubar .mb[data-menu=play]').click()")
+        await pg2.wait_for_timeout(250)
         ch=await pg2.evaluate("""()=>{const c=document.querySelector('.chip');
             if(!c)return null;const r=c.getBoundingClientRect();
             return {h:Math.round(r.height),n:document.querySelectorAll('#chips .chip').length}}""")
         print(ok(ch and ch["h"]<44), f"桌面 chip 保持 28px 高: {ch['h'] if ch else '没有 chip'}px（{ch['n'] if ch else 0} 个）")
+        await pg2.evaluate("closeMenuUI()")
 
         # --- 手机：菜单内容远高于可视高度，帮助/安装必须在第一屏 ---
         pgm=await b.new_page(viewport={"width":390,"height":844},has_touch=True,device_scale_factor=2)
