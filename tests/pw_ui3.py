@@ -82,7 +82,7 @@ async def main():
             ({id:r.id||String(r.className), ox:getComputedStyle(r).overflowX,
               sw:r.scrollWidth, cw:r.clientWidth}))""")
         print(ok(all(r["ox"]=="auto" for r in rows2)), f"窄屏每行仍是横滑容器: {[r['ox'] for r in rows2]}")
-        # v105：播放条只剩三件，装得下；溢出的是菜单栏那一行（五个菜单名 + 曲名按钮 + 曲目库）
+        # v105：播放条只剩三件，装得下；溢出的是菜单栏那一行（菜单名 + 曲名按钮 + 曲目库）
         over=[r for r in rows2 if r["sw"]>r["cw"]+2]
         print(ok(len(over)>0), f"放不下时由横滑条兜住（不搬家、不第二份状态）: {[(r['id'],r['sw'],r['cw']) for r in over]}")
         mv=await pg2.evaluate("""()=>({follow:!!document.getElementById('chkFollow').closest('#menu'),

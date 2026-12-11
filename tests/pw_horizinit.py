@@ -38,7 +38,7 @@ async def probe(b,w,h,touch,errs):
     await pg.evaluate("setPerf(false)")
     await pg.set_input_files("#fPdf",PDF)
     await pg.wait_for_function("()=>document.querySelector('.page[data-page=\"1\"]')?.dataset.done",timeout=40000)
-    # v101：菜单拆成五组之后仍可以这样裸开——#menu 在**没有** data-open 时把五组全摆出来
+    # v101：菜单拆成多组之后仍可以这样裸开——#menu 在**没有** data-open 时把四组全摆出来
     # （见 player.html 里 #menu:not([data-open]) > .mset 那条）。保留这个姿势是有意的：
     # 下面的断言要量 #bHoriz 的位置，而它住在「视图」那一组里
     await pg.evaluate("$('menu').style.display='block'"); await asyncio.sleep(0.2)
@@ -105,7 +105,7 @@ async def main():
             return {at0,atEnd,vw:innerWidth,
                     menuSw:menuRow.scrollWidth,menuCw:menuRow.clientWidth,
                     playSw:playRow.scrollWidth,playCw:playRow.clientWidth,maxed}}""")
-        # 五个菜单名 + 曲名按钮 + 曲目库在 390px 一行里放不下（实测 300 > 269），
+        # 四个菜单名 + 曲名按钮 + 曲目库在 390px 一行里放不下（实测 > 可视宽），
         # 所以菜单栏也是横滑容器。v103 之后没有「菜单索引」兜底了，
         # 靠的是 sysBox 里的「编辑锁 / ▲」两个键始终钉在行尾（它们在 .rowScroll 外面）
         print(ok(mb["menuSw"]>mb["menuCw"]+2),

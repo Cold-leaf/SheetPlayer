@@ -222,9 +222,10 @@ async def main():
         await pg.evaluate("closeMenuUI()"); await pg.wait_for_timeout(150)
 
         # --- 3. 各浮层 ---
-        # v101：菜单拆成五组，一次只露一组，所以逐组打开各扫一遍。
-        # v103 删掉了 ☰「菜单」键与它打开的索引组——现在五个菜单名就是全部入口
-        for gname in ["file","edit","view","play","help"]:
+        # v101：菜单拆成多组，一次只露一组，所以逐组打开各扫一遍。
+        # v103 删掉了 ☰「菜单」键与它打开的索引组；v106 又删掉了整个「帮助」菜单
+        # （它那三件在曲库「管理 → 应用」与行尾 #bPerf 里都有正门）
+        for gname in ["file","edit","view","play"]:
             await pg.evaluate(f"document.querySelector('#menubar .mb[data-menu={gname}]').click()")
             await pg.wait_for_timeout(220)
             await scan(f"菜单·{gname}",PANELS[1][1],PANELS[1][2])

@@ -38,7 +38,8 @@ async def main():
 
         # --- 菜单 ---
         # v103：☰「菜单」键删了。它打开的是一份索引，而索引指向的分组就在左端一行里排着；
-        # 它独有的第三处「切成演奏态」跟行尾的 #bPerf 只隔几像素。现在五个菜单名就是五个入口
+        # 它独有的第三处「切成演奏态」跟行尾的 #bPerf 只隔几像素。现在菜单名自己就是入口
+# v106 又删掉了整个「帮助」菜单，剩四个：文件 / 编辑 / 视图 / 曲目
         print(ok(await pg.is_visible("#menu")==False), "菜单初始隐藏")
         await pg.click("#menubar .mb[data-menu=file]"); await asyncio.sleep(0.2)
         print(ok(await pg.is_visible("#menu")), "点菜单名打开那一组下拉")

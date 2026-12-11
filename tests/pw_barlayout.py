@@ -43,7 +43,7 @@ async def main():
         cen=await pg.evaluate("getComputedStyle(document.querySelector('.row')).justifyContent")
         print(ok("center" in cen), f"工具栏行居中: justify-content={cen}")
 
-        # v103：菜单全靠五个菜单名打开，没有 ☰ 那个总入口了
+        # v103：菜单全靠菜单名打开，没有 ☰ 那个总入口了；v106 起剩四个（帮助整组删掉）
         await pg.click("#menubar .mb[data-menu=play]"); await pg.wait_for_timeout(200)
         bar,items=await check(pg,"desktop")
         for name,gap,r in items:
