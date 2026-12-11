@@ -48,7 +48,7 @@ async def swap_via_lib(pg,path,h_old):
     # （实测踩过：第三条拿到的是一条**上一次**的消息，哈希没变却"通过"了等待）
     await pg.evaluate("$('msg').textContent=''")
     pg.once("dialog",lambda dlg:asyncio.create_task(dlg.accept()))   # 「换谱：… 个小节标记原样保留」
-    await pg.click(".libCard button.repl")                   # 换谱 → 先问来源
+    await card_menu(pg,"换一份谱子")                   # 换谱 → 先问来源
     async with pg.expect_file_chooser() as fc:
         await pg.click("#dlgPickBtns button >> nth=0")
     await (await fc.value).set_files(path)
@@ -67,6 +67,16 @@ async def wait_meta(pg,t=15000):
         await pg.wait_for_function("()=>audUrl!==null&&aud.readyState>=1&&aud.duration>0",timeout=t)
         return True
     except Exception: return False
+
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
 
 async def main():
     errs=[]
@@ -166,7 +176,7 @@ async def main():
             seen["m"]=d.message
             asyncio.create_task(d.dismiss())             # 取消
         pg.once("dialog",on_dlg)
-        await pg.click('.libCard button.repl[data-h="'+yiPid+'"]')   # 换谱 → 先问来源
+        await card_menu(pg,"换一份谱子",yiPid)   # 换谱 → 先问来源
         async with pg.expect_file_chooser() as fc:
             await pg.click("#dlgPickBtns button >> nth=0")
         await (await fc.value).set_files(A)              # 跟乙现在的谱子不同 → 会弹确认框

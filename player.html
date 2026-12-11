@@ -573,25 +573,29 @@ body.perf .editOnly{display:none}
 #libQ::placeholder{color:var(--text-dim)}
 /* 一行一首 → 网格。auto-fill 而不是加断点：项目只承认 max-width:700px 那一个版式断点，
    不引入第二个魔数（宽度自己会选：1500px 三列 / iPad 竖屏 834 两列 / 手机两列小卡）。
-   300px 这个下限是照着「5 个按钮排一行」定的：按钮连 gap 实测要 288px（「加入列表」
-   4 个字 72 + 其余 4 个各 46 + 4×8px gap），所以卡片宽过 ~320px 就一行放得下 */
+   300px 下限现在只是「两行曲名 + 一行统计读得舒服」的宽度：v108 起卡面不再排五个按钮，
+   当初那条「288px 才排得下一行按钮」的约束已经不存在了。手机那档另有 max-width:700px
+   的两列覆盖（列宽 175px，靠压字号而不是压列宽） */
 /* grid-auto-rows:1fr = 整张网格所有行等高（auto 高度容器里 1fr 解析成最高那一行的
    max-content），不只是同一行几张卡齐。曲名一行/两行、带谱面胶囊、模式名超长的卡，
    从此全长一个样——这才是"统一标准化"，也是参差的根因（v96 起桌面手机同一套） */
 #libList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
   grid-auto-rows:1fr;gap:10px;align-items:stretch}
-/* 卡片只有「名字 / 小字 / 操作」三段，桌面和手机是同一套（v96 统一）。
-   桌面原来是竖排大卡：16px 标题 + 两行 12px 元信息 + 五个按钮 + 「导出本曲标注」
-   独占一行，触屏上量到 232px，一屏放不下几首。现在按手机那套收：标题 15px、
-   三行小字各自两行封顶、谱面选择器收成 20px 胶囊、导出收成一行小字，
-   触屏 44px 按钮下 170px、手机 127px。桌面仍把五个常用动作排在卡底（鼠标就在手边，
-   多一层菜单没必要），⋯ 只在手机那套版式里露面（见 max-width:700px 那段） */
+/* 卡片只有「名字 / 小字 / 操作」三段，桌面和手机是同一套（v96 收尺寸，v108 收按钮）。
+   v96 之前桌面是竖排大卡：16px 标题 + 两行 12px 元信息 + 五个按钮 + 「导出本曲标注」
+   独占一行，触屏上量到 232px，一屏放不下几首。
+   v108 起连「五个按钮排在卡底」也不要了：卡面只剩右上角一个 ⋯，六个动作全进它肚子里，
+   整张卡就是「打开」——桌面 115px、手机 109px、320px 122px（旧大卡 232px）。
+   为什么不做「桌面留按钮、手机收菜单」两套：同一份卡片 DOM 两套版式，
+   每次动按钮都要在两边各改一遍、各测一遍（v96–v107 就是这么过来的）。 */
 .libCard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;
-  display:flex;flex-direction:column;gap:3px;position:relative}
+  display:flex;flex-direction:column;gap:3px;position:relative;cursor:pointer}
+.libCard:active{background:var(--surface-2)}
 .libCard.legacy{border-style:dashed}
 /* 当前开着的那首。抄 .plRow.cur：outline 不占布局，高亮跳转时卡片不会挪 1px */
 .libCard.cur{background:var(--accent-bg);outline:1px solid var(--accent)}
-.libCard .nm{display:flex;flex-direction:column;gap:1px;min-width:0}
+/* 右边留出 ⋯ 的位置（44 + 4），否则标题会钻到按钮底下 */
+.libCard .nm{display:flex;flex-direction:column;gap:1px;min-width:0;padding-right:44px}
 /* 曲名两行封顶：一屏十几张卡，一行放不下的长名字截断比把整张卡顶高划算 */
 .libCard .nm .t{font-size:15px;font-weight:600;line-height:1.28;word-break:break-word;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -621,13 +625,22 @@ body.perf .editOnly{display:none}
    浏览器照样把 select 弹开。左右不扩：两个胶囊会贴到同排另一张卡上。
    桌面（含 iPad 那档粗指针）同样需要这层：v96 起胶囊尺寸是两边共用的 */
 .libCard .libSheet::after{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-6px}
-/* 五个按钮必须排在一行（卡片才不会被顶高）：实测 276px 就够——
-   「加入列表」4 个字 52 + 其余四个 26×4 + padding 5×18 + 边框 10 + gap 4×5。
-   300px 的下限减掉 20 padding 与 2 边框还剩 278，留 2px 余量，再宽就掉到第二行 */
-.libCard .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
-/* ⋯ 只在手机那套版式里露面（见下面 max-width:700px 那段）：桌面上五个按钮排得下、
-   「导出本曲标注」也在卡面上，多一个 ⋯ 只是多一个重复入口 */
-.libCard .dots{display:none;position:absolute;right:4px;top:2px;z-index:3;
+/* v108 起桌面也收成手机那套：卡面上不再排五个按钮，只剩右上角一个 ⋯。
+   做法是把「打开」摊成整张卡那么大的透明热区——.acts 自己零高，其余四个动作
+   display:none 全进 ⋯ 的肚子里。
+   不用 JS 接管整卡点击，是因为辅助技术和 Playwright 都还得能「点 .libCard button.open」；
+   用真按钮当热区，两边都不用改（手机上这套已经跑了一年多） */
+.libCard .acts{position:static;margin:0;padding:0;display:block}
+.libCard .acts>.open{position:absolute;inset:0;opacity:0;z-index:1;
+  width:100%;height:100%;margin:0;padding:0;border:0;font-size:0}
+.libCard .acts>button:not(.open){display:none}
+/* ⋯ 是卡面上唯一的按钮（v108 起桌面也是）：五个动作 + 「导出本曲标注」全在它肚子里。
+   视觉只有一个字那么大：20px 圆角框 + 15px 的三个点（跟 14.5px 的曲名等量级），
+   盒子仍是 44×44——触摸目标的下限是硬的（pw_touch_targets 逐面板量），能缩的只有画出来的那层。
+   盒子整体压在卡内（top:2px → 占 2..46）：44px 比 20px 的框大 24px，一旦往上越出卡片上沿，
+   就会伸进卡片之间那 8px 的缝、压到上一张卡——实测 top:-11 时点上一张卡底部 3px 会开出下面
+   这张的菜单（命中归属被偷）。窄屏那 8px 缝更窄，但桌面同样适用，所以这条留在基础规则里 */
+.libCard .dots{display:flex;position:absolute;right:4px;top:2px;z-index:3;
   width:44px;height:44px;min-height:44px;padding:3px 0 0;
   align-items:flex-start;justify-content:center;
   background:transparent;border:0;border-radius:0;
@@ -640,11 +653,10 @@ body.perf .editOnly{display:none}
 /* 全局 button:active 是整体降透明度，这里换成压深底框——那个小框淡下去更像"没点中" */
 .libCard .dots:active{opacity:1}
 .libCard .dots:active::before{background:var(--border)}
-/* 「导出本曲标注」不再是一个 44px 高的整行按钮，收成一行小字链接（桌面）。
-   它是低频动作，不值得占掉一整行——卡片高度就是这么从 232 掉到 ~150 的。
-   pw_shared_sync 直接点 .share，所以它必须仍然可见可点，不能 display:none；
-   手机上另有 ⋯ 里的那一项，这里才收起来（见 max-width:700px 那段） */
-.libCard .libShare{display:flex;margin-top:2px}
+/* 「导出本曲标注」不进卡面（v108 起桌面也是）：它是低频动作，价值上跟「改名」「删除」一样，
+   所以跟它们一起收进 ⋯——以前是桌面露一行小字、手机藏进 ⋯，两套版式两处维护。
+   .share 那套观感留着：#libPop 里那一项就是照它做的，pw_shared_sync 也改成走 ⋯ 了 */
+.libCard .libShare{display:none}
 .libCard .share{background:transparent;border-color:transparent;color:var(--text-dim);
   padding:2px 6px;font-size:11.5px}
 .libCard .share:hover{color:var(--accent);border-color:var(--border)}
@@ -849,54 +861,23 @@ body.hidebar #reh{display:flex}
 #plPanel.empty #plList{display:block;max-height:none;overflow:visible}
 #plPanel.empty .plEmpty{padding:0;font-size:12px}
 
-/* ---------- 手机端曲目库：两列小卡 + 整卡可点 + ⋯ 菜单 ----------
-   桌面那张卡是竖排三段（两行标题 / 三行元信息 / 五个按钮），1440px 三列时正好；
-   压到手机单列 358px 宽还是同一套竖排，高度 232px——一屏只剩 2.8 首。
-   手机改成两列（175px）后按「两行标题 → 一行统计 → 整卡就是打开」重排，
-   五个按钮全收进右上角 ⋯，一屏 9~14 首。
-   175px 放不下 5 个 44px 按钮（合计 272px），这不是取舍问题——不收进去，
-   按钮会被挤成竖排字（「打」「开」各占一行），卡片反而更高。 */
-/* 只按宽度切，不带 pointer:coarse：iPad 竖屏 834px 上两列每列 400px，
-   五个按钮排得下，没有必要也把按钮收进 ⋯。只有真窄（≤700）才换成小卡 */
+/* ---------- 手机端曲目库：两列小卡 ----------
+   窄屏只做两件事：网格改成两列（175px 一列），字号再压一档。
+   「整卡可点 + 五个动作全进 ⋯」v108 起是**两边共用**的基础规则——
+   桌面那张竖排大卡（232px，一屏两三首）就是被这一套取代掉的，
+   所以这里不再重复写一遍（重复写会让人误以为只有手机上才这样）。 */
 @media (max-width:700px){
   /* 两列而不是 auto-fill：手机上一列 390px 太宽，一屏只剩 4 首。
      行高沿用基础规则的 grid-auto-rows:1fr（整张网格所有行等高），这里不再重复 */
   #libList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   /* 手机上再收一点内边距（8/10 → 4/8）：两列每列才 175px，留白最不值钱 */
-  .libCard{padding:4px 8px;gap:2px;cursor:pointer;min-height:0}
-  /* 两列 175px 的列宽里五个 44px 按钮根本排不下，动作全进 ⋯，卡面上不留按钮行 */
-  .libCard .acts{margin-top:0}
-  .libCard:active{background:var(--surface-2)}
+  .libCard{padding:4px 8px;gap:2px;min-height:0}
   /* 曲名跟桌面同一套（两行封顶），只把字号按 175px 的列宽再压一档 */
-  /* 右边留出 ⋯ 的位置（44 + 4），否则标题会钻到按钮底下 */
-  .libCard .nm{padding-right:44px}
   .libCard .nm .t{font-size:14.5px;line-height:1.24}
-  .libCard .nm .tags,.libCard .meta,.libCard .updateTimes{font-size:10px;line-height:1.28}
   /* 统计行必须留着：8 个回归脚本靠 .libCard 里的「已标 N 小节」判断状态（见 pw_libgrid） */
-  /* 操作行整块脱离文档流（本身零高），里面：
-     · 「打开」摊成整张卡那么大、完全透明——它就是这个可点区域本身。
-       不用 JS 接管整卡点击，是因为 onboard 的辅助技术和 Playwright 都还得能
-       「点 .libCard button.open」；用真按钮当热区，两边都不用改。
-     · 其余四个动作 display:none，全部搬进 ⋯ 。
-     透明而不是 display:none：display:none 的按钮拿不到命中区，也不能被 .click() 触发 */
-  .libCard .acts{position:static;margin:0;padding:0;display:block}
-  .libCard .acts>.open{position:absolute;inset:0;opacity:0;z-index:1;
-    width:100%;height:100%;margin:0;padding:0;border:0;font-size:0}
-  .libCard .acts>button:not(.open){display:none}
-  /* 手机上「导出本曲标注」只在 ⋯ 里，卡面上不再留那一行 */
-  .libCard .libShare{display:none}
-  /* ⋯ 的盒子整体压在卡内（top:2px → 占 2..46）：44px 的盒子比 20px 的框大 24px，
-     一旦往上越出卡片上沿，就会伸进卡片之间那 8px 的缝、压到上一张卡
-     （实测 top:-11 时，点上一张卡底部 3px 会开出下面这张的菜单——命中归属被偷） */
-  /* ⋯ 的视觉只有一个字那么大：20px 圆角框 + 15px 的三个点，跟 14.5px 的曲名等量级。
-     按钮自己的盒子仍是 44×44 —— 触摸目标的下限是硬的（pw_touch_targets 逐面板量），
-     能缩的只有画出来的那一层。框画在 ::before 上，两者同心 */
-  .libCard .dots{display:flex;right:4px;top:2px}
-  /* 库头一行：标题可收缩，按钮不缩。320px 下四件套（曲目库 / 新建 / 管理 / 回到谱面）
-     本来排不下，标题让位比把按钮压成两行好——按钮的 44px 下限是硬的，
-     而标题只是一个提示（这本来就是曲目库这一屏） */
-  /* 一行排不下就换行，而不是把「回到谱面」截成「面」——390px 上四件套合计约 420px，
-     硬挤的结果是右边那个按钮只剩一个"面"字 */
+  .libCard .nm .tags,.libCard .meta,.libCard .updateTimes{font-size:10px;line-height:1.28}
+  /* 库头一行：排不下就换行，而不是把「回到谱面」截成「面」——390px 上四件套合计约 420px，
+     硬挤的结果是右边那个按钮只剩一个"面"字；把标题压成省略号也治不了（按钮的 44px 下限是硬的） */
   #libHd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
   #libHd b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
   #libHd>button{flex:none}
@@ -6137,7 +6118,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v107';
+const BUILD='v108';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -7189,6 +7170,19 @@ function renderLib(rows){
         ' title="更多操作" aria-label="《'+esc(nm.title)+'》的更多操作">⋯</button>'+
     '</div>';
   }).join('');
+  // 谱面胶囊：桌面点它没反应（手机可以）。原因是那层把命中区上下各撑 6px 的 ::after——
+  // 它盖在 select 上面，于是 mousedown 落在 label 上；label 会把这一下**转发**成 select 的
+  // click，可 Chrome 是在 mousedown 那一刻才弹下拉的，转发出来的 click 不会弹。
+  // 所以干脆自己弹：点在 label 上（不是 select 本身）就 preventDefault 再 showPicker()。
+  // showPicker 没有就退回 focus——老 Safari 是点 select 自己弹，那条路本来就在。
+  list.querySelectorAll('.libSheet').forEach(lab=>{
+    const sel=lab.querySelector('select');if(!sel)return;
+    lab.addEventListener('click',e=>{
+      if(e.target===sel)return;          // 点在 select 自己身上：交给浏览器，别弹两次
+      e.preventDefault();
+      try{sel.showPicker()}catch(err){sel.focus()}
+    });
+  });
   list.querySelectorAll('[data-sheet-project]').forEach(sel=>sel.onchange=async()=>{
     const p=await idbGet(idb,'projects',sel.dataset.sheetProject);if(!p)return;
     ensureSheets(p);

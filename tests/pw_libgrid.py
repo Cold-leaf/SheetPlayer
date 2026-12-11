@@ -106,23 +106,29 @@ async def main():
         print(ok("\n" not in by.get("四海",{}).get("meta","")), "元信息压成一行")
 
         # --- 2. 卡片纵向三段：名字 / 元信息 / 操作（v96 起桌面也是小卡，段序不变）---
+        # v108 起桌面也收成手机那套：卡面上只剩右上角一个 ⋯，五个动作 + 导出全在它肚子里。
+        # 段序（名字 → 小字 → 操作）没变，只是操作行零高、靠透明热区接点击
         bands=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
             const g=s=>{const e=c.querySelector(s);return e?Math.round(e.getBoundingClientRect().top):null};
-            const btns=[...c.querySelectorAll('.acts button')].map(b=>Math.round(b.getBoundingClientRect().top));
-            return {nm:g('.nm'),meta:g('.meta'),acts:g('.acts'),h:Math.round(c.getBoundingClientRect().height),
+            const btns=[...c.querySelectorAll('.acts button')];
+            const shown=btns.filter(b=>getComputedStyle(b).display!=='none').map(b=>b.className);
+            const o=c.querySelector('.open'),or=o.getBoundingClientRect(),cr=c.getBoundingClientRect();
+            const d=c.querySelector('.dots'),dr=d.getBoundingClientRect();
+            return {nm:g('.nm'),meta:g('.meta'),h:Math.round(cr.height),
                     share:getComputedStyle(c.querySelector('.libShare')).display,
-                    dots:getComputedStyle(c.querySelector('.dots')).display,
-                    n:btns.length,rows:new Set(btns).size}}""")
-        print(ok(bands["nm"] is not None and bands["nm"]<bands["meta"]<bands["acts"]),
-              f"名字 → 元信息 → 操作 自上而下（{bands['nm']} < {bands['meta']} < {bands['acts']}）")
-        # 一行放得下是设计意图（卡片高度才不失控），所以连行数一起断言
-        print(ok(bands["n"]==5 and bands["rows"]==1),
-              f"5 个按钮一个没少、且排在一行（{bands['n']} 个，占 {bands['rows']} 行）")
-        # v96：桌面跟手机是同一套小卡——不再是大卡（232px），也不再靠 ⋯ 才够得到导出。
-        # 判据用「卡片明显比旧大卡矮 + 五个动作仍直接排在卡底 + 导出露在卡面」，
-        # 不写死像素（调字号不该让这条假红）
-        print(ok(bands["h"]<232 and bands["share"]!="none" and bands["dots"]=="none"),
-              f"桌面是小卡不是大卡（{bands['h']}px，旧版 232px）：五个动作直接排在卡底、导出也在卡面，不用进 ⋯")
+                    dots:getComputedStyle(d).display,
+                    dotsBox:[Math.round(dr.width),Math.round(dr.height)],
+                    n:btns.length,shown:shown,
+                    covers:Math.abs(or.width-cr.width)<=2&&Math.abs(or.height-cr.height)<=2,
+                    opacity:getComputedStyle(o).opacity}}""")
+        print(ok(bands["nm"] is not None and bands["nm"]<bands["meta"]),
+              f"名字 → 元信息 自上而下（{bands['nm']} < {bands['meta']}）")
+        print(ok(bands["n"]==5 and bands["shown"]==["open"]),
+              f"五个动作一个没少，卡面上只留「打开」（DOM {bands['n']} 个，露出来的 {bands['shown']}）")
+        print(ok(bands["covers"] and bands["opacity"]=="0"),
+              "「打开」摊成整张卡的透明热区（点卡片任何地方都是打开它）")
+        print(ok(bands["h"]<160 and bands["share"]=="none" and bands["dots"]=="flex"),
+              f"桌面是小卡（{bands['h']}px，旧大卡 232px）：导出收进 ⋯，卡面只剩一个 ⋯ {bands['dotsBox']}")
 
         # --- 3. 排序：标注过的排到最前（updatedAt 最旧也算最近动过）---
         t0=await titles()

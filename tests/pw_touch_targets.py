@@ -150,6 +150,16 @@ def line(it):
     via=f"（经 {it['via']} 的 label）" if it['via'] else ''
     return f"    FAIL {name} 「{it['txt']}」 命中 {it['w']}×{it['h']}{via}"
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     errs=[]
     async with async_playwright() as p:
@@ -369,7 +379,7 @@ async def main():
         # 播放列表默认收起（粗指针），空列表时整块 #plHd 又只剩一行提示——
         # 这两种状态下 .plRow 与折叠开关是 0 尺寸，scan 会静默跳过，等于没量。
         # 所以先加一首进列表、再把面板展开，按用户真会看到的样子量一遍
-        await pgl.click(".libCard .pladd"); await pgl.wait_for_timeout(600)
+        await card_menu(pgl,"加入播放列表"); await pgl.wait_for_timeout(600)
         if await pgl.evaluate("getComputedStyle($('lib')).display")=="none":
             await pgl.evaluate("$('bLib').onclick()"); await pgl.wait_for_timeout(400)
         await pgl.evaluate("plCol=false;savePlCol();drawPL()"); await pgl.wait_for_timeout(400)

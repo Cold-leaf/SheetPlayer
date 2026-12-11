@@ -9,6 +9,16 @@ socketserver.TCPServer.allow_reuse_address=True
 srv=socketserver.TCPServer(("127.0.0.1",8770),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
 def ok(c): return "OK   " if c else "FAIL "
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     errs=[]
     async with async_playwright() as p:
@@ -71,7 +81,7 @@ async def main():
         # 删除项目：标注/项目记录/文件全部级联清掉
         await pg.evaluate("$('bLib').onclick()"); await pg.wait_for_timeout(500)
         pg.once("dialog",lambda d:asyncio.create_task(d.accept()))
-        await pg.click(".libCard button.del")
+        await card_menu(pg,"删除")
         await pg.wait_for_timeout(800)
         print(ok(await pg.evaluate("document.querySelectorAll('.libCard').length")==0), "删除后列表为空")
         print(ok(await pg.evaluate("""(async()=>{const db=await new Promise(r=>{const o=indexedDB.open('sheetplayer');o.onsuccess=()=>r(o.result)});

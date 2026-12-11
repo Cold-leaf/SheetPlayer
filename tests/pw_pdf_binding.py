@@ -18,6 +18,16 @@ def pdf_bytes():
     data += b''.join(f'{o:010d} 00000 n \n'.encode() for o in offsets[1:])
     return data + f'trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode()
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -85,7 +95,7 @@ async def main():
         # Actual library replacement entry: current numbered score must not be overwritten.
         numbered_hash = await page.evaluate('pdfHash')
         await page.evaluate('async()=>{showLib(true);await drawLib()}')
-        await page.locator('.libCard .repl').click()
+        await card_menu(page,'换一份谱子')
         async with page.expect_file_chooser() as chooser:
             await page.get_by_role('button', name='从本机选一份…', exact=True).click()
         replacement = dict(upload, name='线谱笔记.pdf', buffer=pdf_bytes()+b'\n% staff notes\n')

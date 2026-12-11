@@ -26,6 +26,16 @@ async def add_track(pg,pdf,aud):
     await pg.click("#dlgModeOk")
     await pg.wait_for_function("()=>track&&track.audios.length>0",timeout=20000)
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     errs=[]
     async with async_playwright() as p:
@@ -42,7 +52,15 @@ async def main():
         print(ok(cards==2), f"库里 {cards} 首曲目")
 
         # 加入播放列表（两首）
-        await pg.evaluate("document.querySelectorAll('.libCard button.pladd').forEach(b=>b.click())")
+        # v108 起卡面上只剩 ⋯：逐张卡开菜单 → 点「加入播放列表」。
+        # 不能一次把两张卡的 ⋯ 都点开——openLibPop 会把前一个关掉，只剩最后一张。
+        for i in range(2):
+            await pg.evaluate("""(i)=>{
+              const cs=[...document.querySelectorAll('.libCard')];
+              cs[i].querySelector('.dots').click()}""", i)
+            await pg.wait_for_selector('#libPop button', state='visible')
+            await pg.click("#libPop button:has-text('加入播放列表')")
+            await pg.wait_for_timeout(250)
         await pg.wait_for_function("()=>PL.items.length===2",timeout=10000)
         print(ok(await pg.evaluate("PL.items.length")==2), "两首都加入播放列表")
         # 列表渲染到**两个**容器：曲目库屏上的 #plList + 弹层 #plPopList（同一个 renderPL 渲染两遍），

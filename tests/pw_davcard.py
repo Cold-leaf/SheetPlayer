@@ -42,6 +42,16 @@ async def card_click(pg, name, sel):
 async def highlighted(pg):
     return await pg.evaluate("(document.querySelector('#dlgProjList .pjRow.on .pjName')||{}).textContent||''")
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     errs = []
     async with async_playwright() as p:
@@ -119,7 +129,7 @@ async def main():
         await pg.evaluate("""async(h)=>{await idbPut(idb,'marks',{pid:h,data:{v:6,M:[{page:1,nx:.3,ny:.4,m:1,h:.09}],
             modes:{'标准':{E:[]}},activeMode:'标准',ts:Date.now()}})}""", pidA)
         await asyncio.sleep(0.5)
-        await card_click(pg, 'BW_不忘初心', 'button.repl'); await asyncio.sleep(0.4)
+        await card_menu(pg,'换一份谱子'); await asyncio.sleep(0.4)
         print(ok(await pg.evaluate("$('dlgPick').style.display==='flex'")), "「换谱」也先问来源")
         await pg.click("#dlgPickBtns button >> nth=1"); await asyncio.sleep(0.6)
         print(ok(await pg.evaluate("davTarget") == pidA), "记下的是被点的那张卡片")

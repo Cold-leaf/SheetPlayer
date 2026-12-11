@@ -27,6 +27,16 @@ def remote(item, revision):
     return [{'item': item, 'revision': revision}]
 
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     errors = []
     async with async_playwright() as pw:
@@ -73,7 +83,7 @@ async def main():
         # The card downloads the final uploadable file directly, without a bundle or script.
         await page.evaluate('drawLib()')
         async with page.expect_download() as event:
-            await page.click('.share[data-h="p-shared-test"]')
+            await card_menu(page,'导出本曲标注','p-shared-test')
         download = await event.value
         filename = download.suggested_filename
         uploaded_raw = Path(await download.path()).read_text()

@@ -271,23 +271,29 @@ async def main():
           return Math.round($('reh').getBoundingClientRect().top-last.bottom)}""")
         print(ok(gap>=0), f"滚到底时最后一行卡片与底条不重叠（留 {gap}px）")
 
-        # --- 5. 平板/桌面不该跟着变：834px 仍是桌面那套（五按钮一行、没有 ⋯）---
+        # --- 5. 平板/桌面也是同一套小卡（v108 起连「五个按钮排一行」那套也没了）---
+        # v96 只是把尺寸收小、按钮仍留在卡底；v108 把桌面也换成手机那套：
+        # 卡面只剩一个 ⋯，五个动作 + 导出全进它肚子里。所以这里判的是「跟手机一模一样」，
+        # 而不是「桌面不该跟着变」——那条例已经作废了。
         await pg.evaluate("()=>{aud.removeAttribute('src');aud.load();plOn=false;syncReh()}")
         await pg.set_viewport_size({"width":834,"height":1194}); await pg.wait_for_timeout(500)
         ipad=await pg.evaluate("""()=>{const c=document.querySelector('.libCard');
           const bs=[...c.querySelectorAll('.acts button')];
+          const o=c.querySelector('.open'),o2=o.getBoundingClientRect(),cr=c.getBoundingClientRect();
           return {cols:getComputedStyle($('libList')).gridTemplateColumns.split(' ').filter(Boolean).length,
-                  n:bs.length,rows:new Set(bs.map(x=>Math.round(x.getBoundingClientRect().top))).size,
+                  n:bs.length,
+                  hidden:bs.filter(x=>getComputedStyle(x).display==='none').map(x=>x.className),
                   dots:getComputedStyle(c.querySelector('.dots')).display,
                   share:getComputedStyle(c.querySelector('.libShare')).display,
-                  h:Math.round(c.getBoundingClientRect().height)}}""")
-        print(ok(ipad["cols"]==2 and ipad["n"]==5 and ipad["rows"]==1 and ipad["dots"]=="none"),
-              f"834px（iPad 竖屏）：两列、五个按钮仍排一行、没有 ⋯（{ipad['n']} 个占 {ipad['rows']} 行）")
-        # v96：桌面不再是大卡。判据从「正好 232px」改成「小卡 + 导出仍在卡面上」——
-        # 触屏下按钮撑到 44px、卡片约 195px（带第二份谱面 +20），都明显矮于旧的 232px 大卡。
-        # 不钉死像素：真正要钉的是「桌面不用进 ⋯ 就够得到导出」，字号一调就不该假红
-        print(ok(ipad["share"]!="none" and ipad["h"]<232),
-              f"834px 也是小卡（{ipad['h']}px < 旧版 232px），「导出本曲标注」仍直接露在卡面上")
+                  covers:Math.abs(o2.width-cr.width)<=2&&Math.abs(o2.height-cr.height)<=2,
+                  h:Math.round(cr.height)}}""")
+        print(ok(ipad["cols"]==2 and ipad["n"]==5
+                 and sorted(ipad["hidden"])==sorted(["del","pladd","ren","repl"])),
+              f"834px（iPad 竖屏）：两列、五个动作仍在 DOM 里、四个收进 ⋯（{ipad['hidden']}）")
+        # 桌面不再是「五个按钮排一行 + 导出露在卡面」那套，而是跟手机同一套：
+        # 卡面只有 ⋯、导出也在 ⋯ 里。钉的是这三条，不是像素
+        print(ok(ipad["dots"]=="flex" and ipad["share"]=="none" and ipad["covers"]),
+              f"834px 也是小卡（{ipad['h']}px）：卡面只剩 ⋯、导出进 ⋯、「打开」是整卡热区")
 
         # --- 6. 「选择曲目」弹层只显示曲名 ---
         # 库里 12 首有 10 首叫「XX_曲名[线][SATB+T+Pn]标注」。整串铺在按钮上，

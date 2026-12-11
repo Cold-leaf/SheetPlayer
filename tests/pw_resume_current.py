@@ -15,6 +15,16 @@ def check(value,label):
 async def library(pg):
     await pg.click('#bLib')
     await pg.wait_for_selector('.libCard')
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
   with tempfile.TemporaryDirectory() as tmp:
     files=[]
@@ -43,7 +53,7 @@ async def main():
       check(await pg.evaluate('!aud.paused && aud.currentTime>=8 && loads===0'),'播放中从曲目库返回不中断、不归零')
       await pg.evaluate('aud.pause();aud.currentTime=11')
       # 行内播放键已去掉，整行本身就是「从这首开始播」。等的是列表渲染出来
-      await library(pg);await pg.click('.libCard .pladd');await pg.wait_for_selector('#plList .plRow')
+      await library(pg);await card_menu(pg,'加入播放列表');await pg.wait_for_selector('#plList .plRow')
       await pg.click('#plList .plRow .nm >> nth=0')
       await pg.wait_for_function('()=>!aud.paused')
       check(await pg.evaluate('aud.currentTime>=11 && aud.src===window.source && pdf===window.score && loads===0'),'播放列表播放当前曲目从暂停位置继续')

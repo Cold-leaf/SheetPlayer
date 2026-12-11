@@ -22,6 +22,16 @@ DB="""(async()=>{const db=await new Promise(r=>{const o=indexedDB.open('sheetpla
 async def marks(pg):
     return await pg.evaluate("M.map(x=>x.m).join(',')")
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     errs=[]
     async with async_playwright() as p:
@@ -73,7 +83,7 @@ async def main():
 
         # ② 「换谱」按钮：换成一份完全不同的谱子，标注一个字都不能少
         pg.once("dialog",lambda dlg:asyncio.create_task(dlg.accept()))
-        await pg.click(".libCard button.repl")               # 换谱 → 先问来源
+        await card_menu(pg,"换一份谱子")               # 换谱 → 先问来源
         async with pg.expect_file_chooser() as fc:
             await pg.click("#dlgPickBtns button >> nth=0")
         await (await fc.value).set_files(C)

@@ -34,6 +34,16 @@ DB = """(async()=>{const db=await new Promise(r=>{const o=indexedDB.open('sheetp
  const P=await g('projects'),M=await g('marks'),F=await g('files');
  return {p:P,m:M,f:F.filter(x=>x.kind==='pdf').map(x=>({hash:x.hash,size:x.size,name:x.name}))}})()"""
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    直接点 .acts 里那些按钮已经是 display:none——真实用户点不到，测试也不该绕过去。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     errs = []
     dialogs = []
@@ -71,10 +81,10 @@ async def main():
         async def openLib():
             if await pg.evaluate("$('lib').style.display!=='flex'"):
                 await pg.evaluate("$('bLib').onclick()")
-            await pg.wait_for_selector(".libCard button.repl")
+            await pg.wait_for_selector(".libCard button.repl", state="attached")
         dialogs.clear()
         await openLib()
-        await pg.click(".libCard button.repl")               # 换谱 → 先问来源
+        await card_menu(pg,"换一份谱子")               # 换谱 → 先问来源
         async with pg.expect_file_chooser() as fc:
             await pg.click("#dlgPickBtns button >> nth=0")
         await (await fc.value).set_files(NEW)
@@ -97,7 +107,7 @@ async def main():
         print("--- 对照组：换成完全不同的谱子 ---")
         dialogs.clear()
         await openLib()
-        await pg.click(".libCard button.repl")
+        await card_menu(pg,"换一份谱子")
         async with pg.expect_file_chooser() as fc:
             await pg.click("#dlgPickBtns button >> nth=0")
         await (await fc.value).set_files(CTRL_NAME)

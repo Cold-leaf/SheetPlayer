@@ -21,6 +21,16 @@ async def dlg(pg,text):
     await pg.fill("#dlgInp",text)
     await pg.click("#dlgOk")
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    直接点 .acts 里那些按钮已经是 display:none——真实用户点不到，测试也不该绕过去。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     errs=[]
     async with async_playwright() as p:
@@ -38,7 +48,7 @@ async def main():
             await pg.mouse.click(bb["x"]+bb["width"]*fx,bb["y"]+bb["height"]*0.4)
         await asyncio.sleep(0.9)
         await pg.evaluate("$('bLib').onclick()"); await pg.wait_for_timeout(400)
-        await pg.click(".libCard button.ren")
+        await card_menu(pg,"改名")
         await dlg(pg,"斯卡布罗")
         await pg.wait_for_timeout(400)
         print(ok(await pg.evaluate("track.aka")==[ORIG]), "改名后原名进 aka: "+json.dumps(await pg.evaluate("track.aka"),ensure_ascii=False))

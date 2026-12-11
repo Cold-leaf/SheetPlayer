@@ -19,6 +19,16 @@ def check(value, message):
     assert value, message
     print('OK   ' + message)
 
+
+async def card_menu(pg, label, track=None):
+    """卡面上的动作 v108 起全在 ⋯ 里（桌面也一样）：先开那张卡的菜单，再点菜单项。
+    .acts 里那些按钮现在是 display:none——真实用户点不到，测试也不该绕过版式。"""
+    await pg.evaluate("""(t)=>{
+      const c=t?document.querySelector('.libCard[data-track="'+t+'"]'):document.querySelector('.libCard');
+      c.querySelector('.dots').click()}""", track)
+    await pg.wait_for_selector("#libPop button", state="visible")
+    await pg.click(f"#libPop button:has-text('{label}')")
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch()
@@ -99,7 +109,7 @@ async def main():
         await page.keyboard.press('Escape')
         check(await page.evaluate("window.answer===null && !topModal()"), '选项目弹窗正常取消并结束等待')
         check(not await page.is_visible('#plStart'), '空播放列表不展示无效播放操作')
-        await page.click('.libCard .pladd')
+        await card_menu(page,'加入播放列表')
         await page.wait_for_selector('#plStart', state='visible')
         check(await page.is_visible('#plStart'), '加入曲目后恢复完整播放列表操作')
         page.once('dialog', lambda dialog: asyncio.create_task(dialog.accept()))
