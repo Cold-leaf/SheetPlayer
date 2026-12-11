@@ -1985,12 +1985,39 @@ function syncModalBackground(){
     inertBefore.set(el,el.inert);el.inert=true;
   }
 }
+/* ---------- 浮层归位（v106） ----------
+   所有弹层都靠 position:fixed 定位，按"文档根"算坐标；它们必须是 body 的直接孩子。
+   这一次就是这条不成立：div 少一个闭合，浏览器纠错把 #libPop / #help / #instPop /
+   #davPop / #gen / #beatPanel 全挂进了 #lib，而 #lib 默认 display:none ——
+   弹层自己设成 flex 也一个像素都不显示，同时整页已被 inert，看着就是"点了没反应、然后卡住"。
+   HTML 那处已经补上了；这里再兜一道：万一以后再出现同样的结构漂移（手写 HTML 难免），
+   打开任何弹层之前先把它们挪回 body，不让一个结构错误变成"点了没反应"。
+   代价是一次 contains 比较；只在这些 id 上做，不遍历整棵树 */
+const OVERLAY_IDS=['help','instPop','davPop','gen','beatPanel','libPop','plPop','loopPop','panel','choiceDialog','dlg','dlgMode','dlgPick','dlgProj','menu'];
+function adoptOverlays(){
+  for(const id of OVERLAY_IDS){
+    const el=$(id);
+    // #menu 的定位是相对工具栏算的，但它自己也用 position:fixed——同样该在 body 下
+    if(el&&el.parentElement&&el.parentElement!==document.body)document.body.appendChild(el);
+  }
+}
+adoptOverlays();
+
 function showModal(id){
+  adoptOverlays();
   const el=$(id);
   if(!modalStack.some(x=>x.el===el))modalStack.push({el,opener:document.activeElement});
   el.style.display='flex';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   el.tabIndex=-1;
   syncModalBackground();
+  // 只为看得见的失败：弹层"打开了"却拿不到任何几何（display:flex 被上层 display:none 压住）
+  // 时，用户看到的是"点了没反应"，而我们这边日志一声不响。量一下，别让它静默。
+  // 正常路径不会有第二条：adoptOverlays() 已经把结构归位了
+  if(!el.getClientRects().length){
+    adoptOverlays();
+    if(!el.getClientRects().length)
+      msg('「'+id+'」弹层没能显示——它被一个 display:none 的容器包着（页面结构问题，刷新一下即可）',1);
+  }
   // 默认聚焦容器，不在触屏上无意唤起软键盘；输入型弹窗随后自行聚焦输入框。
   el.focus({preventScroll:true});
 }
@@ -6110,7 +6137,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v106';
+const BUILD='v107';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
