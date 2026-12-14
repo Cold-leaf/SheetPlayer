@@ -1076,6 +1076,37 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   #bar #rowState{min-height:18px;padding:0}
   #bar #rowState .sBarBtn{min-height:16px;height:16px}
 }
+/* 手机排练；编辑态继续用完整工作台。 */
+#mTop,#mDeck{display:none}
+@media(max-width:700px){
+ body.perf #rowMenu,body.perf #rowPlay{display:none}
+ body.perf #bar{padding-block:env(safe-area-inset-top) 3px;gap:0}
+ body.perf #mTop{display:block}
+ #mTop>div,#mDeck>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+ #mTop button,#mDeck button{display:flex;align-items:center;justify-content:center;gap:5px;font:500 14px system-ui;min-height:44px;min-width:44px;padding:0;border:0;background:none;color:var(--text);border-radius:22px;cursor:pointer}
+ #mTop button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #mTop #mTitle{min-width:0;flex:1;font-size:18px;font-weight:650}
+ #mTop .chips button{flex:1;min-width:0;font-size:13px;padding-inline:7px;background:linear-gradient(var(--surface-2),var(--surface-2)) center/100% 32px no-repeat}
+ #mTop #mAudio{flex:1.45}
+ #mTop .pick:after{content:"";width:5px;height:5px;flex:none;border:solid var(--text-dim);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+ #mTop svg,#mDeck svg{width:22px;height:22px}
+ body.perf:not(.hidebar):not(.libopen) #mDeck{display:block;position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 14px max(8px,env(safe-area-inset-bottom));background:var(--bar-bg);box-shadow:0 -2px 12px var(--shadow-soft)}
+ #mDeck .times{font:12px system-ui;font-variant-numeric:tabular-nums;color:var(--text-dim);gap:10px}
+ #mSeek{flex:1;min-width:0;height:44px;accent-color:var(--accent);margin:0}
+ #mDeck #mPlay{background:var(--accent);color:var(--on-accent);width:54px;height:54px;border-radius:50%}
+ #mDeck #mLoop.on{background:var(--accent-bg);color:var(--accent)}
+ #mDeck button:disabled,#mTop button:disabled{opacity:.48}
+ body.perf #choiceDialog,body.perf #dlgPick{align-items:flex-end}
+ body.perf #choiceDialog>div,body.perf #dlgPick>div,body.perf #plPop{width:100%;max-width:100%;min-width:0;max-height:78dvh;box-sizing:border-box;border-radius:20px 20px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));overflow:auto}
+ body.perf #plPop{top:auto!important;bottom:0!important;left:0;transform:none}
+ body.perf #dlgPickBtns{flex-direction:column;flex-wrap:nowrap}
+ body.perf #dlgPickBtns button,body.perf #choiceItems button{min-height:46px;text-align:left;border:none;border-radius:10px;background:var(--surface-2);overflow-wrap:anywhere}
+ body.perf #choiceItems button[aria-pressed=true]{background:var(--accent-bg)}
+body.perf #choiceCurrent{overflow-wrap:anywhere}
+ body.perf :is(#choiceHead,#dlgPickMsg,#plPopHd){touch-action:pan-x}
+ body.perf #choiceHead{position:sticky;top:0;background:var(--bg-soft);z-index:1}
+ body.perf #choiceItems button{scroll-margin-top:56px}
+}
 </style>
 <script>
 /* 主题必须在 body 渲染前落到 <html> 上，否则白天主题会先闪一帧深色（首屏就是一整块黑）。
@@ -1092,6 +1123,10 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
 </head>
 <body>
 <div id="bar">
+<div id="mTop">
+ <div><button id="mLibrary" aria-label="曲目库"></button><button id="mTitle" class="pick"><span></span></button><button id="mMore" aria-label="更多"></button></div>
+ <div class="chips"><button id="mMode" class="pick"><span></span></button><button id="mAudio" class="pick"><span></span></button><button id="mSheet" class="pick"><span></span></button></div>
+</div>
  <!-- ============ 第 1 行：菜单栏 ============
       v101：工具栏按「上一层的东西」重排成三段——菜单栏（命令）/ 播放条（放音）/ 状态栏（读数）。
       这一行只放命令与身份：左端是四个顶层菜单（下拉内容见 #menu），
@@ -1402,6 +1437,10 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
   <button id="bLoopClr" title="清除循环区间">清除</button>
  </div>
  <span id="loopTxt">未设区间</span>
+</div>
+<div id="mDeck">
+ <div class="times"><span id="mCur">0:00</span><input id="mSeek" aria-label="播放进度" type="range" min="0" max="1" step="any" value="0"><span id="mDur">0:00</span></div>
+ <div><button id="mRate" aria-label="播放速度">1×</button><button id="mPrev" aria-label="上一曲"></button><button id="mPlay" aria-label="播放"></button><button id="mNext" aria-label="下一曲"></button><button id="mLoop" aria-label="A–B 循环"></button></div>
 </div>
 <div id="wrap"><div id="pages"></div></div>
 <div id="specBox">
@@ -1910,6 +1949,10 @@ function openChoice(selectId,title){
     }else $('choiceItems').appendChild(button);
   }
   showModal('choiceDialog');
+  if($('mTop').offsetHeight){
+    $('choiceItems').parentElement.scrollTop=0;
+    $('choiceItems').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+  }
 }
 $('choiceClose').onclick=()=>hideModal('choiceDialog');
 $('choiceDialog').onclick=e=>{if(e.target===$('choiceDialog'))hideModal('choiceDialog')};
@@ -2836,6 +2879,7 @@ function barHpx(){return document.body.classList.contains('hidebar')?0:$('bar').
 // 量到视口底（而不是 offsetHeight）是因为底距是 max(16px, 安全区)，机型不同；
 // 胶囊在工具栏展开时是 display:none，高度天然是 0，不用额外判分支
 function rehHpx(){
+  if($('mDeck').offsetHeight)return $('mDeck').offsetHeight;
   const r=$('reh');
   return r&&r.offsetHeight?Math.max(0,innerHeight-r.getBoundingClientRect().top):0;
 }
@@ -6118,7 +6162,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v108';
+const BUILD='v109';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -8555,11 +8599,98 @@ $('chkHoriz').onchange();                    // 同步 horiz 类与按钮文字
 // 触屏笔记本插着鼠标时 pointer 是 fine，也不收。这跟版式/方向那几条正好相反：
 // 那几条刻意不看 pointer（怕触屏笔记本被当成手机），这条恰恰要看，因为判的是"设备拿来干嘛"。
 // 不持久化：跟 chkNum/chkProg/chkFollow/初始方向一致，刷新即回默认；想编辑就点 ▼ 或胶囊的 ↑
-if(matchMedia('(pointer:coarse)').matches)setBarHidden(true);
+// 手机面板只转发操作，不复制项目、播放列表或音频状态。
+(()=>{
+  const phone=matchMedia('(max-width:700px)');
+  // 只在抽屉标题上响应下滑，避免干扰选项滚动和列表拖序。
+  for(const id of ['choiceHead','dlgPickMsg','plPopHd']){
+    const head=$(id);
+    head.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||!$('mTop').offsetHeight||e.target.closest('button,label,input'))return;
+      head.setPointerCapture(e.pointerId);
+      const end=p=>{
+        if(p.pointerId!==e.pointerId)return;
+        head.removeEventListener('pointerup',end);
+        head.removeEventListener('lostpointercapture',end);
+        if(p.type==='pointerup'&&p.clientY-e.clientY>55&&Math.abs(p.clientX-e.clientX)<45)closeTopLayer();
+      };
+      head.addEventListener('pointerup',end);head.addEventListener('lostpointercapture',end);
+    });
+  }
+  const icon=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  $('mLibrary').innerHTML=icon('M4 4v16M9 4v16M14 5l6 14');
+  $('mMore').innerHTML=icon('M5 12h.5M12 12h.5M19 12h.5');
+  $('mPrev').innerHTML=icon('M5 5v14M19 5L8 12l11 7Z');
+  $('mNext').innerHTML=icon('M19 5v14M5 5l11 7-11 7Z');
+  $('mLoop').innerHTML=icon('M3 11V9q0-3 3-3h14l-3-3m3 3-3 3M21 13v2q0 3-3 3H4l3 3m-3-3 3-3');
+  const links={mLibrary:'bLib',mTitle:'pickTrack',mMode:'pickMode',mAudio:'pickAudio',mSheet:'pickSheet',mPrev:'rehPrev',mNext:'rehNext'};
+  for(const [id,target] of Object.entries(links))$(id).onclick=()=>$(target).click();
+  function label(id,key,text){
+    const el=$(id),span=el.firstElementChild;
+    if(span.textContent===text)return;
+    span.textContent=text;el.title=key+' · '+text;el.setAttribute('aria-label',el.title);
+  }
+  function refresh(){
+    if(!phone.matches)return;
+    const opt=$('audSel').selectedOptions[0];
+    const a=track?.audios?.find(x=>x.hash===opt?.value);
+    label('mTitle','播放列表',$('pickTrackName').textContent);
+    label('mMode','模式',activeMode||'标准');
+    label('mAudio','音频',a?(audLocal.has(a.hash)?'':'⚠ ')+(shortAudioName(track,a)||a.name):'＋ 音频');
+    label('mSheet','谱面',track&&$('sheetSel').selectedOptions[0]?.textContent||'谱面');
+    $('mSheet').disabled=!track||$('sheetSel').disabled;
+    $('mPrev').disabled=$('rehPrev').disabled;$('mNext').disabled=$('rehNext').disabled;
+    $('mLoop').classList.toggle('on',loop.on);
+    $('mLoop').setAttribute('aria-pressed',String(loop.on));
+  }
+  const observer=new MutationObserver(refresh);
+  for(const id of ['pickTrackName','pickMode','audSel','sheetSel','rehPrev','rehNext','bLoop'])
+    observer.observe($(id),{childList:true,subtree:true,attributes:true});
+  const seek=$('mSeek');
+  function progress(){
+    if(!phone.matches)return;
+    const d=Number.isFinite(aud.duration)?aud.duration:0;
+    seek.disabled=!d;seek.max=d||1;seek.value=aud.currentTime;
+    $('mCur').textContent=fmt(aud.currentTime);$('mDur').textContent=fmt(d);
+  }
+  seek.oninput=()=>{if(Number.isFinite(aud.duration)){aud.currentTime=+seek.value;lastSeek=null;dirty=true;progress()}};
+  function transport(){
+    const playing=!aud.paused;
+    $('mPlay').innerHTML=icon(playing?'M8 5v14M16 5v14':'M6 4l13 8-13 8Z');
+    $('mPlay').setAttribute('aria-label',playing?'暂停':'播放');
+    $('mRate').textContent=aud.playbackRate+'×';
+  }
+  for(const event of ['timeupdate','durationchange','emptied'])aud.addEventListener(event,progress);
+  for(const event of ['play','pause','ratechange','emptied'])aud.addEventListener(event,transport);
+  $('mPlay').onclick=()=>$(aud.src?'bPlay':'pickAudio').click();
+  $('mRate').onclick=()=>openChoice('rate','播放速度');
+  $('mLoop').onclick=async()=>{
+    const options=[{label:'设置起点 A',v:'bA'},{label:'设置终点 B',v:'bB'},{label:'清除区间',v:'bLoopClr'}];
+    if(!$('bLoop').disabled)options.unshift({label:loop.on?'关闭循环':'开启循环',v:'bLoop'});
+    const id=await askPick('A–B 循环 · '+$('loopTxt').textContent,options);
+    if(id)$(id).click();
+  };
+  $('mMore').onclick=async()=>{
+    const action=await askPick('排练设置',[
+      {label:'沉浸排练',v:'bBar'},
+      {label:$('chkFollow').checked?'关闭自动跟随':'开启自动跟随',v:'chkFollow'},
+      {label:curTheme()==='light'?'夜间模式':'日间模式',v:'bTheme'},
+      {label:'文件与导入',v:'file'},{label:'视图设置',v:'view'},{label:'曲目与段落',v:'play'},
+      {label:'进入编辑工作台',v:'bPerf'},{label:'取消',v:null}
+    ]);
+    if(!action)return;
+    if(['file','view','play'].includes(action))openMenuFor(action,$('mMore'));
+    else $(action).click();
+  };
+  function sync(){refresh();progress();transport()}
+  phone.addEventListener('change',sync);sync();
+  new ResizeObserver(syncBarH).observe($('mDeck'));
+})();
+if(matchMedia('(pointer:coarse) and (min-width:701px)').matches)setBarHidden(true);
 // 同一台设备顺带进演奏态：收起工具栏和「锁成只放音」讲的是同一件事，只是前者管可见性、
 // 后者管工具栏展开后还剩什么。判据同源（pointer 而非窗口宽），触屏笔记本插鼠标时两者都不触发。
 // 不持久化，刷新即回默认；想编辑点工具栏上的「演奏」键
-if(matchMedia('(pointer:coarse)').matches)setPerf(true);
+if(matchMedia('(pointer:coarse), (max-width:700px)').matches)setPerf(true);
 boot();
 
 /* ---------- PWA：注册 service worker（https 才生效，file:// 下静默跳过） ---------- */
