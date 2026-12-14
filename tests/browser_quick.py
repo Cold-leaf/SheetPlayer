@@ -65,6 +65,13 @@ CHECK = """<script>
   $("gaFold").click();document.body.click();check(guide.k===target&&ga.classList.contains("small"),"fold");
   $("gaFold").click();endGuide();openGen();$("gaStart").click();
   check(guide?.history.length===1&&guide.k===target,"restore");
+  check($("gaBudget").value==="10"&&$("gaReason").textContent.includes("边界"),"budget");
+  $("gaBudget").value="5";$("gaBudget").onchange();
+  const realStep=guide.model.step;guide.model.step=known=>({next:known.length,pred:Array.from({length:40},(_,i)=>2*i),ranges:[{a:0,b:10,drift:.4}]});
+  renderGuide(Array.from({length:5},(_,k)=>({k,t:2*k})));
+  check(guide.k<0&&!$("gaMore").hidden&&!$("gaReview").hidden&&!E.length,"budget preview");
+  $("gaMore").click();check(guide.k===5&&guide.history.length===5&&$("gaBudget").value==="10","resume");
+  guide.model.step=realStep;renderGuide([{k:0,t:0}]);
   accept=false;$("gaCancel").click();check(guide.history.length===1,"cancel discard");accept=true;
   $("gaBack").click();check(guide.k===0,"back");
   $("gaCancel").click();check(!guide&&!E.length,"abandon");

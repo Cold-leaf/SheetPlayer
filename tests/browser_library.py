@@ -30,6 +30,7 @@ for(let i=0;i<COUNT;i++){
  row.used=[];window.confirm=()=>true;
  openGen();$("gaStart").click();
  if(!guide)throw Error($("msg").textContent);
+ $("gaBudget").value="BUDGET";$("gaBudget").onchange();
  while(guide.k>=0){
   const k=guide.k;if(row.used.includes(k))throw Error("Repeated anchor "+k);
   row.used.push(k);
@@ -40,7 +41,7 @@ for(let i=0;i<COUNT;i++){
  row.points=E.map(({m,seg,t,src})=>({m,seg,t,src}));
  }catch(e){row.guideError=e.message;if(guide)endGuide()}
  await fetch("/TOKEN/result",{method:"POST",body:JSON.stringify(row)});
-} })();</script>""".replace("TOKEN",token).replace("COUNT",str(len(cases)))
+} })();</script>""".replace("TOKEN",token).replace("COUNT",str(len(cases))).replace("BUDGET",{"quick":"5","balanced":"10","fine":"0"}[os.getenv("GUIDE_MODE","fine")])
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path!="/"+token+"/result":return self.send_error(404)

@@ -1718,7 +1718,10 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
 </style>
  <div id="gaPanel" hidden>
 <div id="gaHead"><strong id="gaGrip">⠿ 引导补点</strong><button id="gaFold">收起</button></div>
-<div id="gaBody"><div id="gaInfo" aria-live="polite"></div>
+<div id="gaBody">
+<label>补点策略 <select id="gaBudget"><option value="5">快速 · 5 处</option><option value="10" selected>均衡 · 10 处</option><option value="0">精细 · 动态</option></select></label> <span id="gaCount"></span>
+<progress id="gaProgress" aria-label="确认预算用量" style="width:100%;height:7px;accent-color:#007879"></progress><div id="gaReason"></div><button id="gaMore" hidden>继续提高精度</button>
+<div id="gaInfo" aria-live="polite"></div>
 <div id="gaEntry">
 <style>#gaClock{background:#e7f1f6;border-radius:8px;padding:7px;font-variant-numeric:tabular-nums}#gaClock.hit{background:#ffe59b;color:#643200}#gaDelta{float:right}#gaRail{height:6px;position:relative;margin:8px 3px;background:#aac6d2}#gaRail:before{content:"";position:absolute;left:50%;top:-4px;height:14px;border-left:3px solid #df1761}#gaDot{position:absolute;width:10px;height:10px;border-radius:50%;background:#006d75;top:-2px;transform:translateX(-50%)}#gaPanel.hit #gaGrip{background:#ffe59b}body.gaHit .mk[data-ga=target]{outline:7px solid #ffb000;background:#ffcf5266}</style>
 <div id="gaClock"><strong id="gaDelta"></strong>播放 <span id="gaNow"></span> 秒<div id="gaRail"><i id="gaDot"></i></div></div>
@@ -5167,7 +5170,7 @@ window.addEventListener('keydown',e=>{
   if(guide&&!document.body.classList.contains("perf")&&(k===" "||k==="Enter")){
     e.preventDefault();if(e.repeat)return;
     if(k===" ")aud.paused?aud.play().catch(()=>msg("试听失败",1)):aud.pause();
-    else if(guide.k>=0&&!ga.classList.contains("small"))$("gaMark").click();return;
+    else if(guide.k>=0&&$("gaReview").hidden&&!ga.classList.contains("small"))$("gaMark").click();return;
   }
   if(k===' '||k==='Enter'){
     e.preventDefault();
@@ -6389,7 +6392,7 @@ function adaptive(base,known,q,t,w){
  }
  return linear;
 }
-function suggest(base,known){
+function suggest(base,known,ranges){
  if(known.length<2)return nextBar(base,known,true);
  let top=0,index=-1;
  for(let i=1;i<known.length;i++){
@@ -6410,6 +6413,7 @@ function suggest(base,known){
    if(bins.every(x=>x.n>=8&&x.sum>.55*x.n))continue;
   }
   const score=span*Math.min(3,drift);
+  if(drift>.17||span>30)ranges.push({a:a.k,b:b.k,drift});
   if((drift>.17||span>30)&&score>=top){top=score;index=a.k+Math.floor(span/2)}
  }
  return index;
@@ -6429,30 +6433,31 @@ function suggest(base,known){
   }
   const need=multi?[0,base.length-1,...changes]:[0,base.length-1];
   const missing=need.find(k=>!at(k));
-  if(missing!==undefined)return {next:missing,pred:null,reason:"定位边界"};
+  if(missing!==undefined)return {next:missing,remaining:need.filter(k=>!at(k)).length,pred:null,reason:"定位边界"};
   if(multi){
-   let top=-1,index=-1;
+   const ranges=[];let top=-1,index=-1;
    for(let i=1;i<known.length;i++){
     const a=known[i-1],b=known[i],span=b.k-a.k;if(span<2)continue;
     const r=60*(q[b.k]-q[a.k])/(b.t-a.t);
     let score=0,n=0,y=0;
     for(let z=0;z<t.length;z++)if(t[z]>=a.t&&t[z]<b.t){score+=Math.cos((t[z]-a.t-.045)*r*Math.PI/15);y+=Math.sin((t[z]-a.t-.045)*r*Math.PI/15);n++}
     const risk=(b.t-a.t)*(1.05-Math.hypot(score,y)/(n||1));
+    ranges.push({a:a.k,b:b.k,risk});
     if(risk>top){top=risk;index=a.k+Math.floor(span/2)}
    }
-   return {next:known.length>=48?-1:index,pred:interpolate(q.slice(0,-1),known),reason:"分段细分"};
+   return {ranges,pick:index,next:known.length>=48?-1:index,pred:interpolate(q.slice(0,-1),known),reason:"分段细分"};
   }
-  const j=suggest(base,known);
-  return {next:known.length>=32?-1:j,pred:adaptive(base,known,q,t,w),reason:j<0?"阈值":"达上限"};
+  const ranges=[],j=suggest(base,known,ranges);
+  return {ranges,pick:j,next:known.length>=32?-1:j,pred:adaptive(base,known,q,t,w),reason:j<0?"阈值":"达上限"};
  }
- return {base,step,estimate:jump?plan.grid:base};
+ return {cap:multi?48:32,base,step,estimate:jump?plan.grid:base};
 }
 /* ASSIST-END */
 let guide=null;
 const ga=$("gaPanel");document.body.append(ga);
 function guideKey(){return JSON.stringify([pid,pdfName,activeSheet,activeMode,loadedAudioHash,METER,M.map(x=>x.m),TEMPO,FORM])}
 function draftKey(){return "sheet:guide:"+JSON.stringify([pid||pdfName,activeSheet,activeMode,loadedAudioHash,SPEC.dur,SPEC.onsets.length,SPEC.onsets[0]])}
-function stashGuide(){if(!guide)return;try{const {key,form,history,draft}=guide;localStorage.setItem(draft,JSON.stringify({key,form,history}))}catch{msg("补点草稿未能写入本机",1)}}
+function stashGuide(){if(!guide)return;try{const {key,form,history,draft}=guide;localStorage.setItem(draft,JSON.stringify({key,form,history,budget:$("gaBudget").value}))}catch{msg("补点草稿未能写入本机",1)}}
 function paintGuide(k){
  document.querySelectorAll(".mk[data-ga]").forEach(el=>el.removeAttribute("data-ga"));
  if(!guide)return;
@@ -6484,11 +6489,22 @@ function guideAction(id,fn){$(id).onclick=()=>{try{guardGuide();fn()}catch(e){ms
 function renderGuide(history,alternate=null){
  const g=guide,known=history.slice().sort((a,b)=>a.k-b.k);
  if(known.some((p,i)=>!Number.isFinite(p.t)||p.t<0||p.t>=SPEC.dur||(i&&p.t<=known[i-1].t)))throw Error("请核对时间范围和先后顺序");
- const {next,pred,reason}=g.model.step(known),k=alternate??next;
+ const {next,pred,reason,ranges=[],pick=next,remaining}=g.model.step(known);
+ const limit=Math.min(g.seq.length,Number($("gaBudget").value)||g.model.cap);
+ const stop=!!pred&&next>=0&&history.length>=limit,k=stop?-1:alternate??next;
+ const range=ranges.find(r=>r.a+Math.floor((r.b-r.a)/2)===pick);
+ const label=i=>`第${g.seq[i].seg+1}段小节${g.seq[i].m}`;
+ const detail=range?`${label(range.a)} 至 ${label(range.b)}：`+(range.risk!=null?"时长与节拍相位综合风险最高。":range.drift>.17?`区间时长与估算相差 ${range.drift.toFixed(2)} 秒。`:"跨度超过 30 小节，核对中点。 "):"";
+ $("gaCount").textContent=`已确认 ${history.length} / 预算 ${limit}`;
+ $("gaProgress").max=limit;$("gaProgress").value=Math.min(limit,history.length);
+ $("gaMore").hidden=!stop;g.pick=pick;
+ $("gaReason").textContent=alternate!==null?"临时换点，确认后将重新评估。":!pred?
+  (remaining?`定位边界 · 还需 ${remaining} 处${history.length>=limit?"（生成前必须补齐，超出预算）":""}。`+(k===0?"确定开头位置。":k===g.seq.length-1?"确定末小节起点。":"核对变拍分界。 "):"核对变拍点，用于对齐后半段。 "):
+  ranges.length?`局部校准 · ${ranges.length} 个待核对区间。${detail}`:"当前没有更多推荐区间。";
  Object.assign(g,{history,k,pred});
  g.alternate=alternate!==null;$("gaReview").hidden=true;$("gaPreview").disabled=!pred;
  $("gaApply").disabled=!pred;$("gaBack").disabled=!history.length;$("gaEntry").hidden=k<0;ga.hidden=false;$("gaSkip").hidden=k<0;
- let text=g.warning+`已确认 ${history.length} 处。`;
+ let text=g.warning;
  if(k>=0){
   const s=g.seq[k],near=known.reduce((a,b)=>!a||Math.abs(b.k-k)<Math.abs(a.k-k)?b:a,null);
   const estimate=pred?.[k]??(g.model.estimate[k]+(near?near.t-g.model.estimate[near.k]:0));
@@ -6496,8 +6512,9 @@ function renderGuide(history,alternate=null){
   g.estimate=$("gaTime").valueAsNumber;const visits=g.seq.filter(x=>x.m===s.m).length,visit=g.seq.slice(0,k+1).filter(x=>x.m===s.m).length;
   text+=`第 ${s.seg+1} 段 · 小节 ${s.m}（第 ${visit}/${visits} 遍，序号 ${k+1}） · 预计 ${estimate.toFixed(3)} 秒。${byM.has(s.m)?"":"未画小节线。"}`;
   $("gaSkip").textContent=g.alternate?"返回推荐点":"换一处核对";
- }else text+=`本轮推荐结束（${reason}），请试听复核。`;
+ }else text+=stop?"已用完本轮预算，先试听，或继续提高精度。":next<0&&ranges.length?"已达精细上限，请重点复核剩余区间。":"推荐结束，请试听复核。";
  $("gaInfo").textContent=text;
+ $("gaPreview").hidden=k<0;$("gaPreview").textContent="结束补点并预览";
  grip.textContent=`⠿ 补点 · ${k<0?"待复核":"小节 "+g.seq[k].m} · 已确认 ${history.length}`;
  stashGuide();locateGuide(k,k<0?null:g.estimate);if(k<0&&pred)showGuidePreview();guideClock();
 }
@@ -6519,6 +6536,7 @@ guideAction("gaStart",()=>{
  if(warning&&!confirm(warning+"请核对播放顺序是否包含这些小节。仍要继续？"))return;
  const model=makeAudioAssistant(q,SPEC.onsets,SPEC.onsetStr,SPEC.dur);
  guide={model,seq,form,warning,key:guideKey(),sp:SPEC,draft:draftKey()};
+ $("gaBudget").value=restore&&["0","5","10"].includes(saved.budget)?saved.budget:"10";
  try{hideModal("gen");foldGuide(false);renderGuide(restore?saved.history:[])}catch(e){endGuide();throw e}
 });
 let gaFrame=0;
@@ -6557,14 +6575,17 @@ ga.querySelectorAll("[data-shift]").forEach(b=>b.onclick=()=>{const input=$("gaT
 $("gaCancel").onclick=()=>{if(confirm("放弃本轮补点并删除本机草稿？"))endGuide(true)};
 function showGuidePreview(){
  const g=guide,fixed=new Set(g.history.map(p=>p.k));
- g.colors=g.seq.map((s,i)=>fixed.has(i)?"fixed":i===g.k||!byM.has(s.m)||Math.abs(g.pred[i]-g.model.estimate[i])>.15?"review":"auto");
+ g.colors=g.seq.map((s,i)=>fixed.has(i)?"fixed":i===g.pick||!byM.has(s.m)||Math.abs(g.pred[i]-g.model.estimate[i])>.15?"review":"auto");
  $("gaList").replaceChildren(...g.seq.map(({seg,m},i)=>{
   const b=document.createElement("button");b.textContent=`${({fixed:"🟢",review:"🟠",auto:"🔵"})[g.colors[i]]} 第${seg+1}段 · 小节${m} · ${g.pred[i].toFixed(3)} 秒`;
   b.onclick=()=>{locateGuide(i,g.pred[i]);g.playing=true;aud.play().catch(()=>msg("试听失败",1))};return b;
  }));
  $("gaReview").hidden=false;paintGuide(g.k);guideClock();
+ $("gaEntry").hidden=$("gaSkip").hidden=true;$("gaPreview").textContent="返回补点";guideClock();
 }
-guideAction("gaPreview",()=>{$("gaReview").hidden?showGuidePreview():($("gaReview").hidden=true,paintGuide(guide.k),guideClock())});
+guideAction("gaPreview",()=>{if($("gaReview").hidden)showGuidePreview();else renderGuide(guide.history,guide.alternate?guide.k:null)});
+$("gaBudget").onchange=()=>{try{guardGuide();renderGuide(guide.history)}catch(e){msg(e.message,1)}};
+guideAction("gaMore",()=>{$("gaBudget").value=$("gaBudget").value==="5"&&guide.history.length<10?"10":"0";renderGuide(guide.history)});
 guideAction("gaPlay",()=>{guide.playing=true;aud.currentTime=0;aud.play().catch(()=>msg("试听失败",1))});
 aud.addEventListener("timeupdate",()=>{
  if(!guide||aud.paused||$("gaReview").hidden||!guide.pred)return;
@@ -6798,7 +6819,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v124';
+const BUILD='v125';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
