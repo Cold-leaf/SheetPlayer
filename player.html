@@ -6392,6 +6392,17 @@ function adaptive(base,known,q,t,w){
  }
  return linear;
 }
+// Check the actual two-anchor prediction, not the uncorrected tempo grid.
+function phaseSupport(grid,a,b){
+ let k=a;const bins=Array.from({length:8},()=>({sum:0,n:0}));
+ for(const onset of t){
+  const u=onset-.04;if(u<grid[a]||u>=grid[b])continue;
+  while(k+1<b&&grid[k+1]<=u)k++;
+  const bin=bins[Math.floor(8*(k-a)/(b-a))];
+  bin.sum+=Math.cos(4*Math.PI*(u-grid[k])*(q[k+1]-q[k])/(grid[k+1]-grid[k]));bin.n++;
+ }
+ return bins.map(x=>x.n>=5?x.sum/x.n:-1);
+}
 function suggest(base,known,ranges){
  if(known.length<2)return nextBar(base,known,true);
  let top=0,index=-1;
@@ -6399,7 +6410,7 @@ function suggest(base,known,ranges){
   const a=known[i-1],b=known[i],span=b.k-a.k;
   if(span<2)continue;
   const drift=Math.abs(b.t-a.t-base[b.k]+base[a.k]);
-  // 端点一致且各四分区的起音均支持原网格，才跳过中点。
+  if(span<=6&&drift<=.5)continue;
   if(span>30&&drift<.08&&known.length===2&&Math.abs(a.t-base[a.k])<.08){
    const bins=Array.from({length:4},()=>({sum:0,n:0}));
    let j=a.k;
@@ -6445,10 +6456,35 @@ function suggest(base,known,ranges){
     ranges.push({a:a.k,b:b.k,risk});
     if(risk>top){top=risk;index=a.k+Math.floor(span/2)}
    }
-   return {ranges,pick:index,next:known.length>=48?-1:index,pred:interpolate(q.slice(0,-1),known),reason:"分段细分"};
+   const pred=interpolate(q.slice(0,-1),known);
+   const region=ranges.find(r=>r.a<index&&index<r.b);
+   if(region&&region.b-region.a>=4){
+    const {a,b}=region;let best=-Infinity;
+    for(let i=a+1;i<b;i++){
+     const u=(i-a)/(b-a);if(u<.2||u>.8)continue;
+     const beat=(pred[i+1]-pred[i])/(q[i+1]-q[i]);
+     let sum=0,n=0;
+     for(const onset of t){
+      const d=onset-pred[i]-.04;if(Math.abs(d)>4*beat)continue;
+      sum+=Math.cos(4*Math.PI*d/beat);n++;
+     }
+     // Half-beat disagreement, with a penalty for splitting near an endpoint.
+     const score=-sum/(n||1)-Math.abs(u-.5);
+     if(score>best){best=score;index=i}
+    }
+   }
+   const done=top<6;
+   return {ranges:done?[]:ranges,pick:done?-1:index,next:done||known.length>=48?-1:index,pred,reason:"分段细分"};
   }
-  const ranges=[],j=suggest(base,known,ranges);
-  return {ranges,pick:j,next:known.length>=32?-1:j,pred:adaptive(base,known,q,t,w),reason:j<0?"阈值":"达上限"};
+  const pred=adaptive(base,known,q,t,w),ranges=[];
+  const a=known[0],b=known.at(-1),drift=Math.abs(b.t-a.t-base[b.k]+base[a.k]);
+  if(known.length===2&&drift<=1.2&&b.k>=32){
+   const support=phaseSupport(pred,0,b.k);
+   if(support.every(v => v > .2) || (Math.min(...support) > .1 && support.filter(v => v > .4).length >= 7) || (drift < .08 && Math.min(...support) > 0))
+    return {ranges,next:-1,pred,reason:"八区起音支持"};
+  }
+  const j=suggest(base,known,ranges);
+  return {ranges,pick:j,next:known.length>=32?-1:j,pred,reason:j<0?"阈值":"达上限"};
  }
  return {cap:multi?48:32,base,step,estimate:jump?plan.grid:base};
 }
@@ -6492,7 +6528,7 @@ function renderGuide(history,alternate=null){
  const {next,pred,reason,ranges=[],pick=next,remaining}=g.model.step(known);
  const limit=Math.min(g.seq.length,Number($("gaBudget").value)||g.model.cap);
  const stop=!!pred&&next>=0&&history.length>=limit,k=stop?-1:alternate??next;
- const range=ranges.find(r=>r.a+Math.floor((r.b-r.a)/2)===pick);
+ const range=ranges.find(r=>r.a<pick&&pick<r.b);
  const label=i=>`第${g.seq[i].seg+1}段小节${g.seq[i].m}`;
  const detail=range?`${label(range.a)} 至 ${label(range.b)}：`+(range.risk!=null?"时长与节拍相位综合风险最高。":range.drift>.17?`区间时长与估算相差 ${range.drift.toFixed(2)} 秒。`:"跨度超过 30 小节，核对中点。 "):"";
  $("gaCount").textContent=`已确认 ${history.length} / 预算 ${limit}`;
@@ -6819,7 +6855,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v125';
+const BUILD='v126';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
