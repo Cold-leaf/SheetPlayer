@@ -49,11 +49,26 @@ CHECK = """<script>
   E=[];METER=[{sig:[4,4],ranges:[]}];openGen();
   $("gaStart").click();check(guide?.k===0,"start: "+$("msg").textContent);
   $("gaTime").value="-1";$("gaNext").click();check(!guide.history.length,"invalid accepted");
-  $("gaTime").value="0";$("gaNext").click();$("gaBack").click();check(guide.k===0,"back");
+  check(!topModal()&&ga.parentElement===document.body&&!ga.hidden&&!ga.inert,"floating");
+  const marker=document.createElement("div");marker.className="mk";wrap.append(marker);byM.set(1,[marker]);
+  $("gaLocate").click();check(marker.dataset.ga==="target","target highlight");
+  $("gaSkip").click();check(guide.k===0,"no visible alternative");
+  byM.set(2,[document.createElement("div")]);$("gaSkip").click();check(guide.k===1,"alternate");
+  $("gaSkip").click();check(guide.k===0,"return");
+  ga.querySelector("[data-shift='0.1']").click();check($("gaTime").valueAsNumber===.1,"nudge");
+  $("gaMark").click();check(guide.history.length===1,"direct mark");$("gaBack").click();
+  marker.remove();byM.delete(1);byM.delete(2);
+  $("gaTime").value="0";$("gaNext").click();const target=guide.k;
+  $("gaFold").click();document.body.click();check(guide.k===target&&ga.classList.contains("small"),"fold");
+  $("gaFold").click();endGuide();openGen();$("gaStart").click();
+  check(guide?.history.length===1&&guide.k===target,"restore");
+  accept=false;$("gaCancel").click();check(guide.history.length===1,"cancel discard");accept=true;
+  $("gaBack").click();check(guide.k===0,"back");
   $("gaCancel").click();check(!guide&&!E.length,"abandon");
   $("gaStart").click();
   for(let i=0;guide.k>=0&&i<10;i++){ $("gaTime").value=2*guide.k;$("gaNext").click() }
   check(guide.k<0&&guide.pred,"unfinished");
+  check(!$("gaReview").hidden&&$("gaList").children.length===40&&!E.length,"preview");
   accept=false;$("gaApply").click();check(!E.length&&guide,"cancel apply");
   const taps=guide.history.length;accept=true;$("gaApply").click();
   check(!guide&&E.length===40&&E.filter(p=>p.src==="tap").length===taps,"apply: "+$("msg").textContent);
