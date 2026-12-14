@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const html=fs.readFileSync(require('path').join(__dirname,'../player.html'),'utf8');
+const c=vm.createContext({TEMPO:[{m:1,bpm:120}],METER:[{sig:[4,4],ranges:[]}],FORM:[{from:1,to:6},{from:1,to:7}],M:[{m:1}],E:[{m:1,t:0,src:'tap'},{m:7,t:24.37,src:'tap'}]});
+vm.runInContext(html.slice(html.indexOf('function measDurOf('),html.indexOf('function parseSig('))+html.slice(html.indexOf('function expandForm('),html.indexOf('function genTimeline('))+html.slice(html.indexOf('function genTimeline(')).split('\n}')[0]+'\n}',c);
+const sp={onsets:Array.from({length:96},(_,i)=>.01+i*.25+(i>=48?.37:0))};
+const orig=c.genTimeline(null,false),r=c.genTimeline(null,false,sp);
+assert.equal(r.delays.length,1);assert.equal(r.delays[0].at,5);
+assert.equal(r.grid[5].t,10);assert.equal(r.grid[6].seg,1);assert(Math.abs(r.grid[6].t-12.37)<1e-9);
+assert.equal(r.grid.at(-1).t,24.37);assert.equal(r.E.filter(e=>e.src==='tap').length,2);
+assert(r.grid.every((e,i)=>!i||e.t>r.grid[i-1].t));
+assert.deepEqual(c.genTimeline(null,false,{onsets:[]}),orig);
+assert.equal(c.genTimeline(null,false,{onsets:sp.onsets.map((_,i)=>i*24.37/96+.01)}).delays.length,0);
+c.E.pop();assert.deepEqual(c.genTimeline(null,false,sp),c.genTimeline(null,false));
+console.log('PASS delay placement, repeated section, fixed anchors, uniform tempo and fallback');

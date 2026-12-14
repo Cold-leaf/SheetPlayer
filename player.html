@@ -1707,6 +1707,17 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
  <h4>速度 <span class="ginfo">（很少变，通常就一行）</span></h4>
  <div class="ginfo">不知道 BPM 可以留空。先标同一速度段内至少两个实测点，再点击下方「按实测点分段反推 BPM」。各段速度确定后才能生成。</div>
  <div id="gTempo"></div>
+ <button id="gQuick">一键生成 · 自动估计起点</button>
+ <button id="gaStart">引导补点（实验）</button>
+ <div id="gaPanel" hidden>
+  <div id="gaInfo" class="ginfo"></div>
+  <div id="gaEntry"><label>小节起点（秒）<input id="gaTime" type="number" min="0" step="0.001"></label>
+  <button id="gaListen">提前 2 秒试听</button><button id="gaMark">取当前播放时间</button><button id="gaNext">确认此点</button></div>
+  <button id="gaBack">撤回上一点</button><button id="gaApply">预览并应用</button><button id="gaCancel">放弃补点</button>
+ </div>
+ <div class="ginfo">仅用于未打时间的恒速或慢引子音频。按当前拍号和播放顺序自动估速，确认后直接生成，不使用下方校准选项。</div>
+<button id="gAudioTempo">从音频估算主 BPM</button>
+<div class="ginfo">实验功能 · 先设置拍号和播放顺序。仅估算恒速，不识别首拍；已有多段速度时只提示。</div>
  <button id="gAddT">+ 变速</button>
 
  <h4>拍号 <span class="ginfo">（一个拍号一行，后面写它管哪些小节，写法同播放顺序：<code>1, 3, 5-25, 27</code>；<b>留空</b>的那行兜底管其余全部）</span></h4>
@@ -1732,6 +1743,8 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
   <button id="gAncNow">用当前播放位置</button></div>
 
  <h4>校准</h4>
+ <label><input type="checkbox" id="gLocalDelay">尝试局部延长纠错（实验）</label>
+ <div class="ginfo">需频谱和两个实测锚点。仅在起音证据支持时把多出的时间集中到一个小节，否则仍按比例插值。请试听复核。</div>
  <div class="grow"><button id="gCal">按实测点分段反推 BPM</button>
   <span id="gCalInfo" class="ginfo">各速度段独立反推平均 BPM；需有覆盖同段时长的两个实测点，变速小节起点可作为前段终点。渐慢也会计入段平均。</span></div>
 
@@ -2046,6 +2059,7 @@ function showModal(id){
   el.focus({preventScroll:true});
 }
 function hideModal(id){
+  if(id==="gen")endGuide();
   const el=$(id),i=modalStack.findIndex(x=>x.el===el),wasTop=topModal()===el;
   const entry=i<0?null:modalStack.splice(i,1)[0];
   el.style.display='none';el.removeAttribute('aria-modal');
@@ -4818,7 +4832,41 @@ function anchorInfo(){
   }catch(err){}
   return {taps,anc,ratios,matched:new Set(anc.map(a=>a.ai))};
 }
-function genTimeline(manual,ignoreTaps){
+// 相邻锚点间比较均匀拉伸与单小节延长；证据不足时返回空表。
+function localDelays(rel,beats,anc,sp){
+  const delays=new Map();
+  if(!sp?.onsets?.length)return delays;
+  for(let i=1;i<anc.length;i++){
+    const A=anc[i-1],B=anc[i],a=A.k,b=B.k,len=rel[b]-rel[a],extra=B.t-A.t-len;
+    if(b-a<5||extra<.2||extra>Math.min(6,len*.12))continue;
+    const start=k=>A.t+rel[k]-rel[a];
+    function agreement(u,v,count){
+      let lo=0,hi=sp.onsets.length;
+      while(lo<hi){const m=(lo+hi)>>1;if(sp.onsets[m]<u)lo=m+1;else hi=m}
+      let s=0,w=0;
+      for(let j=lo;j<sp.onsets.length&&sp.onsets[j]<v;j++){
+        const weight=Math.sqrt(sp.onsetStr?.[j]??1);
+        s+=weight*Math.cos(4*Math.PI*count*(sp.onsets[j]-u)/(v-u));w+=weight;
+      }
+      return w?s/w:0;
+    }
+    let linear=0,right=0,left=0,best=-Infinity,at=a;
+    const before=[],after=[];
+    for(let k=a;k<b;k++){
+      const u=start(k),v=start(k+1),scale=1+extra/len;
+      linear+=agreement(A.t+(u-A.t)*scale,A.t+(v-A.t)*scale,beats[k]);
+      before[k]=agreement(u,v,beats[k]);after[k]=agreement(u+extra,v+extra,beats[k]);right+=after[k];
+    }
+    for(let k=a;k<b;k++){
+      right-=after[k];
+      if(left+right>best){best=left+right;at=k}
+      left+=before[k];
+    }
+    if(best>.22*(b-a)&&best-linear>Math.max(1.5,.12*(b-a)))delays.set(a,{at,extra});
+  }
+  return delays;
+}
+function genTimeline(manual,ignoreTaps,localSpec=null){
   if(!TEMPO.length)throw new Error('速度表是空的');
   if(!METER.length)throw new Error('拍号表是空的');
   for(const t of TEMPO)if(!Number.isFinite(t.bpm)||!(t.bpm>0))throw new Error('从小节 '+t.m+' 起的 BPM 未填写或无效：请填写，或补实测点后点击「按实测点分段反推 BPM」');
@@ -4852,12 +4900,15 @@ function genTimeline(manual,ignoreTaps){
   }
   // 首尾之外用【首末锚点的全局比例】外推。原来拿相邻那一小段的比例外推，
   // 只要那一段短又不准（比如相邻两小节被打歪了），后面几十小节会被整体放大到离谱。
+  const delays=localSpec?localDelays(rel,seq.map(s=>{const [n,d]=meterAt(s.m);return n*4/d}),anc,localSpec):new Map();
   const mapT=k=>{
     if(anc.length===1)return anc[0].t+(rel[k]-rel[anc[0].k]);
     if(k<=A0.k)return A0.t+(rel[k]-rel[A0.k])*gs;
     if(k>=AZ.k)return AZ.t+(rel[k]-rel[AZ.k])*gs;
     let i=0;while(i<anc.length-2&&k>=anc[i+1].k)i++;
     const A=anc[i],B=anc[i+1],dr=rel[B.k]-rel[A.k];
+    const delay=delays.get(A.k);
+    if(delay)return A.t+(rel[k]-rel[A.k])+(k>delay.at?delay.extra:0);
     return A.t+(rel[k]-rel[A.k])*(Math.abs(dr)>1e-9?(B.t-A.t)/dr:gs);
   };
   const drop=fromE?new Set(anc.map(a=>a.k)):new Set();    // 锚点本身已经在 E 里，别生成重复的
@@ -4874,6 +4925,7 @@ function genTimeline(manual,ignoreTaps){
   const fixed=new Set(anc.map(a=>a.k));
   const grid=seq.map((s,k)=>({...s,k,t:Math.max(0,mapT(k)),fixed:fixed.has(k)}));
   return {E:[...keptTaps,...gen],grid,seq,anc,fromE,scales,gs,
+          delays:[...delays.values()],
           unmatched:taps.length-anc.length,
           span:[mapT(0),mapT(seq.length-1)]};
 }
@@ -5867,10 +5919,10 @@ async function previewBrightAlignment(){
   $('gBrightInfo').textContent='正在分析亮部证据…';$('gBrightDetails').innerHTML='';$('gRun').disabled=true;
   try{
     if(!SPEC?.cv)throw new Error('请先加载音频，等待频谱分析完成');
-    const sp=SPEC,o=genOpts(),r=genTimeline(o.manual,o.ignoreTaps),settings=brightSettings(),key=brightStateKey(r);
+    const sp=SPEC,r=panelTimeline(),settings=brightSettings(),key=brightStateKey(r);
     const candidates=await brightCandidates(sp,settings,()=>job!==brightJob||SPEC!==sp);
     if(job!==brightJob)return;
-    if(!candidates||SPEC!==sp||key!==brightStateKey(genTimeline(genOpts().manual,genOpts().ignoreTaps)))
+    if(!candidates||SPEC!==sp||key!==brightStateKey(panelTimeline()))
       throw new Error('设置或音频已改变，请重新预览');
     brightPlan={...brightGeneration(r,candidates,settings),key,sp};
     showBrightPlan(brightPlan);
@@ -5878,7 +5930,7 @@ async function previewBrightAlignment(){
   finally{if(job===brightJob){brightBusy=false;$('gBrightPreview').disabled=false;preview()}}
 }
 function generationForApply(){
-  const o=genOpts(),r=genTimeline(o.manual,o.ignoreTaps);
+  const r=panelTimeline();
   if(!$('gBrightEnabled').checked)return r;
   if(brightBusy||!brightPlan||brightPlan.sp!==SPEC||brightPlan.key!==brightStateKey(r))
     throw new Error('请先预览当前设置下的亮部校准结果');
@@ -5886,7 +5938,179 @@ function generationForApply(){
 }
 
 /* ---------- 生成面板 ---------- */
+/* AUDIO-TEMPO-CORE */
+function audioTempo(times,strength,dur,beats){
+  if(!(dur>8&&beats>=12&&times?.length>=16))throw Error("音频太短或起音不足，请手动填写速度");
+  const avg=60*beats/(dur-3), step=Math.max(1,Math.ceil(times.length/1800));
+  let best=0,bpm=0;
+  // 在整曲时长附近搜索，允许起拍偏移，不把最响的音当成第一拍。
+  function scan(lo,hi,inc){
+    for(let rate=lo;rate<=hi;rate+=inc){
+      let x=0,y=0,u=0,v=0,total=0;
+      for(let i=0;i<times.length;i+=step){
+        const w=Math.sqrt(strength?.[i]??1),a=times[i]*rate*Math.PI/30,c=Math.cos(a),s=Math.sin(a);
+        x+=w*c;y+=w*s;u+=w*(c*c-s*s);v+=w*2*c*s;total+=w;
+      }
+      const score=(.4*Math.hypot(x,y)+.6*Math.hypot(u,v))/total-.5*Math.abs(rate/avg-1);
+      if(score>best){best=score;bpm=rate}
+    }
+  }
+  scan(Math.max(25,avg*.94),Math.min(320,avg*1.12),.025);
+  if(!bpm)throw Error("未找到可用速度，请检查拍号、反复及音频版本");
+  scan(bpm-.03,bpm+.03,.001);
+  return {bpm:+bpm.toFixed(3),score:best,tail:dur-60*beats/bpm};
+}
+function slowIntro(q,t,w,dur,bpm){
+ const main=Math.round(bpm*2)/2,p=60/main,tail=dur-p*q.at(-1);
+ if(tail<3||!w||t.length>4000)return null;
+ const weights=w.map(Math.sqrt),total=weights.reduce((a,b)=>a+b,0);
+ function score(rate,start){
+  let sum=0;for(let j=0;j<t.length;j++){
+   const x=Math.cos((t[j]-.035-start)*rate*Math.PI/30);
+   sum+=weights[j]*(.35*x+.65*(2*x*x-1));
+  }return sum/total;
+ }
+ let best=null,base=score(main,0);
+ for(let k=1;k<=Math.min(24,Math.floor(q.length/3));k++){
+  for(let r=Math.ceil(main*.45);r<main*.98;r++){
+   const cut=q[k]*60/r,delta=cut-p*q[k],end=tail-delta;
+   if(end<-.3||end>8||delta<.2)continue;
+   let sum=0,early=0,n=0;
+   for(let j=0;j<t.length;j++){
+    const first=t[j]<cut,x=Math.cos((t[j]-.035-(first?0:delta))*(first?r:main)*Math.PI/30);
+    const v=weights[j]*(.35*x+.65*(2*x*x-1));sum+=v;if(first){early+=v;n+=weights[j]}
+   }
+   const gain=sum/total-base,boundary=t.some(x=>x>=cut-.02&&x<=cut+.11),rank=gain+(boundary ? .025 : 0)-.002*Math.abs(end-2)+.04*early/(n||1);
+   if(!best||rank>best.rank)best={k,r,rank,gain,early:early/n,end,grid:q.slice(0,-1).map((v,i)=>i<k?v*60/r:p*v+delta)};
+  }
+ }return best;
+}
+/* AUDIO-TEMPO-END */
+function suggestAudioTempo(){
+  if(!readForm())return;
+  try{
+    if(!SPEC?.onsets)throw Error("请先加载音频并等待频谱分析完成");
+    if(!METER.length||METER.filter(r=>!r.ranges.length).length>1)throw Error("请检查拍号表");
+    const seq=expandForm(FORM.length?FORM:[{from:minM(),to:maxM()}]);
+    if(!seq.length||seq.length>20000)throw Error("请检查播放顺序");
+    let beats=0;
+    for(const {m} of seq){
+      if(!meterCovered(m))throw Error("小节 "+m+" 缺少拍号");
+      const [n,d]=meterAt(m);beats+=n*4/d;
+    }
+    const {bpm,score,tail}=audioTempo(SPEC.onsets,SPEC.onsetStr,SPEC.dur,beats);
+    if(score<.16)throw Error("全曲节奏不稳定，建议分段设速或补实测点");
+    const note="主速度候选 ♩="+bpm+"（"+seq.length+" 小节）。";
+    if(TEMPO.length!==1||tail<-.5||tail>Math.max(9,SPEC.dur*.035)){
+      msg(note+"已有分段或全曲时长不符，仅供参考，未改速度表。",1);return;
+    }
+    if(!confirm(note+"仅适合恒速曲目，请先核对拍号和反复。填入速度表并预览？不改时间点。"))return;
+    TEMPO[0].bpm=bpm;drawSig();
+  }catch(err){msg(err.message,1)}
+}
+$('gAudioTempo').onclick=suggestAudioTempo;
+// 仅在首批拍点连续、整曲支持同一相位且零相位明显较弱时平移。
+function tailShift(grid,t,bpm){
+ const p=60/bpm,n=grid.length;
+ const at=v=>t.some(u=>Math.abs(u-v-.035)<.09);
+ for(let k=n-6;k<=n-3;k++){
+  if(k<3||!at(grid[k-1])||at(grid[k])||!at(grid[k]+p))continue;
+  if(t.some(u=>u>grid[k]-.4*p&&u<grid[k]+.7*p))continue;
+  let extra=0,old=0;
+  for(let i=k;i<n;i++){extra+=+at(grid[i]+p);old+=+at(grid[i])}
+  if(extra===n-k&&old<=Math.floor(extra/3))return k;
+ }
+ return -1;
+}
+function audioStart(sp,bpm,tail){
+ const p=60/bpm,t=sp.onsets,first=t[0];
+ if(first<.2||first>3||tail<first||t.length<24)return 0;
+ const tol=Math.min(.075,p*.12);
+ for(let i=1;i<6;i++)if(!t.some(v=>Math.abs(v-first-i*p)<tol))return 0;
+ for(let bin=0;bin<3;bin++){
+  let gain=0,n=0;
+  for(const v of t){
+   if(Math.floor(3*v/sp.dur)!==bin)continue;
+   const phase=2*Math.PI*(v-first)/p;
+   gain+=Math.cos(phase)-Math.cos(phase+2*Math.PI*first/p);n++;
+  }
+  if(n<6||gain/n<1.0)return 0;
+ }
+ return first;
+}
+function quickAudioPlan(){
+  if(E.length||Object.keys(BEATS).length)throw Error("已有时间点或拍点，请使用下方锚点生成，保留已有标注");
+  if(TEMPO.length!==1)throw Error("已有分段速度，请使用下方常规生成");
+  if(!SPEC?.onsets?.length)throw Error("请先加载音频并等待频谱分析完成");
+  const form=parseForm($("gForm").value),seq=expandForm(form.length?form:[{from:minM(),to:maxM()}]);
+  if(!seq.length||seq.length>20000)throw Error("请核对播放顺序");
+  const marked=new Set(M.map(m=>m.m));
+  const missing=[...new Set(seq.map(x=>x.m).filter(m=>!marked.has(m)))];
+  if(!marked.size||missing.length===new Set(seq.map(x=>x.m)).size)throw Error("播放顺序中没有已标记的小节");
+  let beats=0;const q=[0];
+  for(const {m} of seq){
+    if(!meterCovered(m))throw Error("请补齐拍号："+m);
+    const [n,d]=meterAt(m);beats+=4*n/d;q.push(beats);
+  }
+  const {bpm,score,tail}=audioTempo(SPEC.onsets,SPEC.onsetStr,SPEC.dur,beats);
+  const candidate=slowIntro(q,SPEC.onsets,SPEC.onsetStr,SPEC.dur,bpm);
+  const split=candidate&&candidate.k>=4&&candidate.early>.4&&candidate.gain>.015&&candidate.end>=0&&candidate.end<=5?candidate:null;
+  if(!split&&(score<.16||tail<-.5||tail>Math.max(9,SPEC.dur*.035)))throw Error("主速度或时长不可靠，请补实测锚点后分段生成");
+  const tempo=[{m:seq[0].m,bpm}];
+  if(split){
+    const m=seq[split.k].m;
+    if(seq.some((s,i)=>s.m<seq[0].m||(s.m<m)!==(i<split.k)))throw Error("慢引子与反复顺序冲突，请手动设置分段速度");
+    tempo[0].bpm=split.r;tempo.push({m,bpm:Math.round(bpm*2)/2});
+  }
+  const oldTempo=TEMPO,oldForm=FORM;
+  try{
+    TEMPO=tempo;FORM=form;
+    const start=split?0:audioStart(SPEC,bpm,tail);
+    const r=genTimeline({m:seq[0].m,t:start},true);
+    let extension="";
+    if(!split&&tail-start>=60/bpm&&seq.length>=6){
+      const k=tailShift(r.grid.map(p=>p.t),SPEC.onsets,bpm);
+      if(k>=0){
+        for(let i=k;i<seq.length;i++){r.grid[i].t+=60/bpm;r.E[i].t=r.grid[i].t}
+        r.span[1]+=60/bpm;
+        extension=`疑似尾奏延长，从第${seq[k].seg+1}段小节${seq[k].m}起推迟 ${(60/bpm).toFixed(3)} 秒。请试听核对，速度表不记录该停顿。`;
+      }
+    }
+    if(r.span[1]>=SPEC.dur)throw Error("末小节超出音频，请检查反复与速度");
+    const warning=missing.length?`小节 ${missing.slice(0,10).join("、")}（共 ${missing.length} 个）没有谱面位置，只会生成时间点。请核对播放顺序。`:"";
+    const timing=split?`疑似慢引子，请试听小节${tempo[1].m}（${r.grid[split.k].t.toFixed(2)} 秒）后确认。`:quickReview(SPEC,bpm,tail-start,r.grid);
+    return {r,bpm,form,tempo,review:[warning,extension,timing].filter(Boolean).join("\n")};
+  }finally{TEMPO=oldTempo;FORM=oldForm}
+}
+function quickReview(sp,bpm,tail,grid){
+  // 12 秒窗口只用于提示；切分、弱起与混响也会影响半拍相位。
+  const bins=[];
+  for(let j=0;j<sp.onsets.length;j++){
+    const t=sp.onsets[j],k=Math.floor(t/12),w=Math.sqrt(sp.onsetStr?.[j]??1);
+    const b=bins[k]??={sum:0,w:0,n:0};
+    b.sum+=w*Math.cos(4*Math.PI*(t-grid[0].t)*bpm/60);b.w+=w;b.n++;
+  }
+  const weak=bins.findIndex((b,k)=>b?.n>=5&&b.sum<-.15*b.w&&bins[k+1]?.n>=5&&bins[k+1].sum<-.15*bins[k+1].w);
+  if(weak<0&&tail<=5)return "";
+  const target=weak<0?grid.at(-1).t:weak*12+6;
+  const p=grid.reduce((a,b)=>Math.abs(a.t-target)<Math.abs(b.t-target)?a:b);
+  const reason=weak<0?`预计曲末还剩 ${tail.toFixed(1)} 秒`:`约 ${weak*12} 秒起连续两段起音偏离拍网`;
+  return `${reason}。建议取消并核对第${p.seg+1}段小节${p.m}（${p.t.toFixed(2)} 秒），补实测点后再生成。`;
+}
+$('gQuick').onclick=()=>{
+  try{
+    const {r,form,review,tempo}=quickAudioPlan();
+    const rates=tempo.map(x=>`小节${x.m}起 ♩=${x.bpm}`).join("，");
+    const samples=[...new Set([0,Math.floor(r.grid.length/2),r.grid.length-1])].map(i=>{
+      const p=r.grid[i];return `第${p.seg+1}段 / 小节${p.m}：${p.t.toFixed(2)} 秒`;
+    });
+    if(!confirm(`${review?review+"\n":""}从 ${r.grid[0].t.toFixed(3)} 秒起算，${rates}，共 ${r.grid.length} 小节。\n${samples.join("\n")}\n起点和变速请试听核对。确认生成？`))return;
+    snap();FORM=form;TEMPO=tempo;E=r.E;tapM=null;lastSeek=null;
+    layout();save();hideModal("gen");msg("已按音频生成，请试听首尾和变速处");
+  }catch(err){msg(err.message,1)}
+};
 function openGen(){
+  $('gLocalDelay').checked=false;
   if(!M.length)return msg('先标几个小节位置',1);
   ++brightJob;brightBusy=false;brightPlan=null;$('gBrightPreview').disabled=false;
   $('gBrightRange').innerHTML=$('specRange').innerHTML;$('gBrightRange').value=$('specRange').value;
@@ -5981,6 +6205,284 @@ function readForm(){
     return true;
   }catch(err){$('gFormInfo').className='gerr';$('gFormInfo').textContent=err.message;return false}
 }
+/* ASSIST-CORE */
+function makeAudioAssistant(q,t,w,dur){
+function trackBars(q,t,w,dur,bpm){
+ const p=60/bpm,step=.025;let beam=[{time:0,v:0,speed:1}];
+ for(let j=1;j<q.length;j++){
+  const next=new Map(),span=p*(q[j]-q[j-1]);
+  for(const prev of beam){
+   const a=prev.time;let lo=0,hi=t.length;while(lo<hi){const m=(lo+hi)>>1;if(t[m]<a-.02)lo=m+1;else hi=m}
+   for(let k=-8;k<=20;k++){
+    const speed=1+k*.025,b=a+speed*span;
+    if(b+(q.at(-1)-q[j])*p*.8>dur+1)break;
+    let v=prev.v-6*Math.abs(speed-1)-8*Math.abs(speed-prev.speed);
+    for(let z=lo;z<t.length&&t[z]<b-.02;z++){
+     const f=(t[z]-a-.035)/(speed*p),x=Math.cos(2*Math.PI*f);
+     v+=Math.sqrt(w[z])*(.35*x+.65*(2*x*x-1));
+    }
+    const key=Math.round(b/step);if(!next.has(key)||next.get(key).v<v)next.set(key,{v,time:b,prev,speed});
+   }
+  }
+  beam=[...next.values()].sort((a,b)=>b.v-a.v).slice(0,64);
+ }
+ const score=x=>x.v-.6*Math.abs(dur-2-x.time);
+ let node=beam.sort((a,b)=>score(b)-score(a))[0];const pred=[];
+ while(node?.prev){node=node.prev;pred.push(node.time)}return pred.reverse();
+}
+// Estimate on alternating events, score on excluded events (global BPM still shared).
+function chooseTrack(q,t,w,dur,bpm,pred){
+ const fixed=q.slice(0,-1).map(v=>v*60/bpm);
+ if(pred.length!==fixed.length||pred.at(-1)>=dur)return {times:fixed,reason:"时长异常"};
+ if(!pred.some((v,j)=>Math.abs(v-fixed[j])>.15))return {times:fixed,reason:"差异小"};
+ const gains=[];
+ for(let fold=0;fold<2;fold++){
+  const train=(_,j)=>j%2!==fold;
+  const test=trackBars(q,t.filter(train),w.filter(train).map(v=>4*v),dur,bpm);
+  if(test.length!==fixed.length)return {times:fixed,reason:"验证路径不完整"};
+  function fit(grid){
+   let sum=0,weight=0,k=0;
+   for(let j=fold;j<t.length;j+=2){
+    while(k+1<grid.length&&grid[k+1]<=t[j]-.035)k++;
+    const period=k+1<grid.length?(grid[k+1]-grid[k])/(q[k+1]-q[k]):60/bpm;
+    const x=Math.cos(2*Math.PI*(t[j]-.035-grid[k])/period),a=Math.sqrt(w[j]);
+    sum+=a*(.35*x+.65*(2*x*x-1));weight+=a;
+   }
+   return weight?sum/weight:0;
+  }
+  gains.push(fit(test)-fit(fixed));
+ }
+ const use=gains.every(g=>g>.02);
+ return {times:use?pred:fixed,reason:use?"分段":"恒速",gains};
+}
+function solve(q,t,w,dur,bpm){
+ const cuts=[0];for(let j=1;j<q.length-1;j++)if(q[j+1]-q[j]!==q[j]-q[j-1])cuts.push(j);cuts.push(q.length-1);
+ if(cuts.length<3||cuts.length>5||cuts.some((x,i)=>i&&x-cuts[i-1]<8))return null;
+ let beam=[{time:0,value:0,rates:[],grid:[]}];
+ for(let i=1;i<cuts.length;i++){
+  const start=cuts[i-1],end=cuts[i],beats=q[end]-q[start],next=[];
+  for(const path of beam){
+   for(let r=Math.max(30,Math.floor(.45*bpm));r<=Math.min(320,bpm*1.9);r++){
+    const b=path.time+60*beats/r,tail=dur-b;
+    if(i===cuts.length-1?(tail<-.5||tail>9):tail<60*(q.at(-1)-q[end])/(1.9*bpm))continue;
+    let score=0;for(let j=0;j<t.length;j++){
+     if(t[j]<path.time||t[j]>=b)continue;
+     const c=Math.cos((t[j]-path.time-.035)*r*Math.PI/30);
+     score+=Math.sqrt(w[j])*(.25*c+.75*(2*c*c-1));
+    }
+    const value=path.value+score-2*Math.abs(Math.log2(r/bpm))-(i===cuts.length-1?Math.abs(tail-2)*.4:0);
+    next.push({value,time:b,rates:[...path.rates,r],grid:path.grid.concat(q.slice(start,end).map(v=>path.time+(v-q[start])*60/r))});
+   }
+  }
+  beam=next.sort((a,b)=>b.value-a.value).slice(0,80);
+ }
+ if(cuts.length===3){
+  let best=null;const k=cuts[1];
+  for(let r=Math.floor(.45*bpm);r<=bpm*1.4;r++){
+   const first=q[k]*60/r;
+   for(let s=Math.floor(.6*bpm);s<=bpm*1.6;s++){
+    const span=(q.at(-1)-q[k])*60/s;if(dur-first-span<0||dur-first-span>13)continue;
+    for(let gap=0;gap<=4;gap+=.05){
+     const cut=first+gap,tail=dur-cut-span;if(tail<0||tail>9)continue;
+     let value=-3*Math.abs(tail-3)-.25*gap;
+     for(let j=0;j<t.length;j++){
+      const c=Math.cos((t[j]-.035-(t[j]>=cut?cut:0))*(t[j]>=cut?s:r)*Math.PI/30);
+      value+=Math.sqrt(w[j])*(.15*c+.85*(2*c*c-1));
+     }
+     if(!best||best.value<value)best={value,time:cut+span,rates:[r,gap.toFixed(2)+"s",s],grid:q.slice(0,-1).map((v,j)=>j<k?v*60/r:cut+(v-q[k])*60/s)};
+    }
+   }
+  }
+  return best;
+ }
+ return beam[0];
+}
+function interpolate(base,known){
+ if(!known.length)return base;
+ if(known.length===1)return base.map(t=>t+known[0].t-base[0]);
+ let i=1;return base.map((t,j)=>{
+  while(j>known[i].k)i++;const a=known[i-1],b=known[i];
+  return a.t+(t-base[a.k])*(b.t-a.t)/(base[b.k]-base[a.k]);
+ });
+}
+function prefixFit(base,known,q,t,w){
+ const pred=interpolate(base,known);
+ for(let i=1;i<known.length;i++){
+  const a=known[i-1],b=known[i],n=b.k-a.k;
+  const delta=b.t-a.t-(base[b.k]-base[a.k]);
+  if(n<16||Math.abs(delta)>Math.min(6,(b.t-a.t)*.12)||Math.abs(delta)<.18)continue;
+  function quality(grid){
+   let score=0,k=a.k;
+   for(let z=0;z<t.length;z++){
+    const u=t[z]-.035;if(u<a.t||u>=b.t)continue;
+    while(k+1<b.k&&grid[k+1]<=u)k++;
+    const f=(u-grid[k])*(q[k+1]-q[k])/(grid[k+1]-grid[k]);
+    const c=Math.cos(2*Math.PI*f);score+=Math.sqrt(w[z])*(.35*c+.65*(2*c*c-1));
+   }
+   return score;
+  }
+  let best=quality(pred)+Math.max(2,.12*n),win=null;
+  for(const side of [a]){
+   const alt=pred.slice();
+   for(let j=a.k+1;j<b.k;j++){
+    alt[j]=base[j]+side.t-base[side.k];
+    alt[j]=Math.max(a.t+.5*(base[j]-base[a.k]),Math.min(b.t-.5*(base[b.k]-base[j]),alt[j]));
+   }
+   if(alt[b.k-1]>=b.t||alt[a.k+1]<=a.t)continue;
+   const score=quality(alt);if(score>best){best=score;win=alt}
+  }
+  if(win)for(let j=a.k+1;j<b.k;j++)pred[j]=win[j];
+ }
+ return pred;
+}
+function adaptive(base,known,q,t,w){
+ const linear=interpolate(base,known),prefix=prefixFit(base,known,q,t,w);
+ for(let i=1;i<known.length;i++){
+  const a=known[i-1],b=known[i];
+  if(prefix[a.k+1]===linear[a.k+1])continue;
+  // Verify phase support in multiple parts rather than trusting one loud passage.
+  const bins=Array.from({length:4},()=>({gain:0,weight:0,count:0}));
+  function metric(grid,u,k){
+   const f=(u-grid[k])*(q[k+1]-q[k])/(grid[k+1]-grid[k]);
+   const c=Math.cos(2*Math.PI*f);return .35*c+.65*(2*c*c-1);
+  }
+  let l=a.k,p=a.k;
+  for(let j=0;j<t.length;j++){
+   const u=t[j]-.035;if(u<a.t||u>=b.t)continue;
+   while(l+1<b.k&&linear[l+1]<=u)l++;
+   while(p+1<b.k&&prefix[p+1]<=u)p++;
+   const bin=bins[Math.min(3,Math.floor(4*(u-a.t)/(b.t-a.t)))],weight=Math.sqrt(w[j]);
+   bin.gain+=weight*(metric(prefix,u,p)-metric(linear,u,l));bin.weight+=weight;bin.count++;
+  }
+  const beat=(base[a.k+1]-base[a.k])/(q[a.k+1]-q[a.k]);
+  const votes=bins.filter(x=>x.count>=5&&x.gain>.06*x.weight).length;
+  const drift=Math.abs(b.t-a.t-base[b.k]+base[a.k]);
+  if(votes>=3&&drift<=2*beat)for(let j=a.k+1;j<b.k;j++)linear[j]=prefix[j];
+ }
+ return linear;
+}
+function suggest(base,known){
+ if(known.length<2)return nextBar(base,known,true);
+ let top=0,index=-1;
+ for(let i=1;i<known.length;i++){
+  const a=known[i-1],b=known[i],span=b.k-a.k;
+  if(span<2)continue;
+  const drift=Math.abs(b.t-a.t-base[b.k]+base[a.k]);
+  // 端点一致且各四分区的起音均支持原网格，才跳过中点。
+  if(span>30&&drift<.08&&known.length===2&&Math.abs(a.t-base[a.k])<.08){
+   const bins=Array.from({length:4},()=>({sum:0,n:0}));
+   let j=a.k;
+   for(const v of t){
+    if(v<base[a.k]||v>=base[b.k])continue;
+    while(j+1<b.k&&base[j+1]<=v)j++;
+    const p=(base[j+1]-base[j])/(q[j+1]-q[j]);
+    const bin=bins[Math.floor(4*(j-a.k)/span)];
+    bin.sum+=Math.cos(4*Math.PI*(v-base[j]-.045)/p);bin.n++;
+   }
+   if(bins.every(x=>x.n>=8&&x.sum>.55*x.n))continue;
+  }
+  const score=span*Math.min(3,drift);
+  if((drift>.17||span>30)&&score>=top){top=score;index=a.k+Math.floor(span/2)}
+ }
+ return index;
+}
+ const {bpm}=audioTempo(t,w,dur,q.at(-1)),a=slowIntro(q,t,w,dur,bpm);
+ const base=a&&a.k>=4&&a.early>.4&&a.gain>.015&&a.end>=0&&a.end<=5?a.grid:chooseTrack(q,t,w,dur,bpm,trackBars(q,t,w,dur,bpm)).times;
+ const plan=solve(q,t,w,dur,bpm);
+ const beats=q.slice(1).map((x,i)=>x-q[i]);
+ const changes=beats.flatMap((x,i)=>i&&x!==beats[i-1]?[i]:[]);
+ const jump=plan&&typeof plan.rates[1]==="string"&&plan.rates[2]>1.5*plan.rates[0];
+ const multi=plan&&!jump&&Math.max(...plan.rates)>1.5*Math.min(...plan.rates);
+ function step(known){
+  const at=k=>known.find(p=>p.k===k);
+  if(jump&&known.every(p=>p.k===changes[0])){
+   const j=changes[0],p=at(j);
+   return {reason:"变拍平移",next:p?-1:j,pred:p?plan.grid.map((v,i)=>i<j?v:v+p.t-plan.grid[j]):null};
+  }
+  const need=multi?[0,base.length-1,...changes]:[0,base.length-1];
+  const missing=need.find(k=>!at(k));
+  if(missing!==undefined)return {next:missing,pred:null,reason:"定位边界"};
+  if(multi){
+   let top=-1,index=-1;
+   for(let i=1;i<known.length;i++){
+    const a=known[i-1],b=known[i],span=b.k-a.k;if(span<2)continue;
+    const r=60*(q[b.k]-q[a.k])/(b.t-a.t);
+    let score=0,n=0,y=0;
+    for(let z=0;z<t.length;z++)if(t[z]>=a.t&&t[z]<b.t){score+=Math.cos((t[z]-a.t-.045)*r*Math.PI/15);y+=Math.sin((t[z]-a.t-.045)*r*Math.PI/15);n++}
+    const risk=(b.t-a.t)*(1.05-Math.hypot(score,y)/(n||1));
+    if(risk>top){top=risk;index=a.k+Math.floor(span/2)}
+   }
+   return {next:known.length>=48?-1:index,pred:interpolate(q.slice(0,-1),known),reason:"分段细分"};
+  }
+  const j=suggest(base,known);
+  return {next:known.length>=32?-1:j,pred:adaptive(base,known,q,t,w),reason:j<0?"阈值":"达上限"};
+ }
+ return {base,step,estimate:jump?plan.grid:base};
+}
+/* ASSIST-END */
+let guide=null;
+function endGuide(){
+ if(guide?.playing)aud.pause();
+ guide=null;$("gaPanel").hidden=true;
+}
+function guideKey(){return JSON.stringify([$("gForm").value,METER,M.map(x=>x.m),TEMPO])}
+function guardGuide(){
+ if(E.length||Object.keys(BEATS).length||TEMPO.length!==1)throw Error("已有标注或分段速度，请用常规生成");
+ if(guide&&(SPEC!==guide.sp||guideKey()!==guide.key))throw Error("音频或谱面已改变，请放弃并重新开始");
+}
+function guideAction(id,fn){$(id).onclick=()=>{try{guardGuide();fn()}catch(e){msg(e.message,1)}}}
+function renderGuide(history){
+ const g=guide,known=history.slice().sort((a,b)=>a.k-b.k);
+ if(known.some((p,i)=>!Number.isFinite(p.t)||p.t<0||p.t>=SPEC.dur||(i&&p.t<=known[i-1].t)))throw Error("请核对时间范围和先后顺序");
+ const {next:k,pred,reason}=g.model.step(known);
+ Object.assign(g,{history,k,pred});
+ $("gaPanel").hidden=false;$("gaEntry").hidden=k<0;$("gaBack").disabled=!history.length;$("gaApply").disabled=!pred;
+ let text=g.warning+`已确认 ${history.length} 处。`;
+ if(k>=0){
+  const s=g.seq[k],near=known.reduce((a,b)=>!a||Math.abs(b.k-k)<Math.abs(a.k-k)?b:a,null);
+  const estimate=pred?.[k]??(g.model.estimate[k]+(near?near.t-g.model.estimate[near.k]:0));
+  $("gaTime").value=Math.max(0,Math.min(SPEC.dur-.001,estimate)).toFixed(3);
+  text+=`请核对第 ${s.seg+1} 段小节 ${s.m}（播放序号 ${k+1}）。预填值是估计，不是实测。`;
+ }else text+=`本轮推荐结束（${reason}），请试听复核。`;
+ $("gaInfo").textContent=text;
+}
+guideAction("gaStart",()=>{
+ if(guide)throw Error("请先放弃本轮补点");
+ if(!SPEC?.onsets?.length||!SPEC.onsetStr)throw Error("请等待频谱分析完成");
+ const form=parseForm($("gForm").value),seq=expandForm(form.length?form:[{from:minM(),to:maxM()}]);
+ if(seq.length<2||seq.length>400||SPEC.onsets.length>4000)throw Error("引导适用于 2–400 小节的短曲");
+ const q=[0],marked=new Set(M.map(x=>x.m));
+ const missing=[...new Set(seq.map(x=>x.m).filter(m=>!marked.has(m)))];
+ const warning=missing.length?`小节 ${missing.slice(0,10).join("、")}（共 ${missing.length} 个）缺少谱面位置，只生成时间，不显示定位。`:"";
+ for(const {m} of seq){
+  if(!meterCovered(m))throw Error("请补齐拍号："+m);
+  const [n,d]=meterAt(m);q.push(q.at(-1)+4*n/d);
+ }
+ if(warning&&!confirm(warning+"请核对播放顺序是否包含这些小节。仍要继续？"))return;
+ const model=makeAudioAssistant(q,SPEC.onsets,SPEC.onsetStr,SPEC.dur);
+ guide={model,seq,form,warning,key:guideKey(),sp:SPEC};renderGuide([]);
+});
+guideAction("gaListen",()=>{aud.currentTime=Math.max(0,$("gaTime").valueAsNumber-2);guide.playing=true;aud.play().catch(()=>msg("试听失败",1))});
+guideAction("gaMark",()=>{$("gaTime").value=aud.currentTime.toFixed(3);aud.pause()});
+guideAction("gaNext",()=>{if(guide.playing)aud.pause();renderGuide([...guide.history,{k:guide.k,t:$("gaTime").valueAsNumber}])});
+guideAction("gaBack",()=>renderGuide(guide.history.slice(0,-1)));
+$("gaCancel").onclick=endGuide;
+guideAction("gaApply",()=>{
+ const {seq,form,pred,history}=guide;
+ if(!pred||pred.length!==seq.length||pred.some((t,i)=>!Number.isFinite(t)||t<0||t>=SPEC.dur||(i&&t<=pred[i-1]))||history.some(p=>Math.abs(pred[p.k]-p.t)>1e-6))throw Error("推算越界或锚点冲突，请撤回并核对");
+ const fixed=new Set(history.map(p=>p.k));
+ const points=seq.map(({m,seg},i)=>({m,seg,t:pred[i],src:fixed.has(i)?"tap":"gen"}));
+ const samples=[0,Math.floor(seq.length/2),seq.length-1].map(i=>`第${seq[i].seg+1}段小节${seq[i].m}：${pred[i].toFixed(2)} 秒`);
+ if(!confirm(`将保存 ${fixed.size} 个确认点、${seq.length-fixed.size} 个推算点。速度表不变。\n${samples.join("\n")}\n确认应用？`))return;
+ snap();FORM=form;E=points;tapM=null;lastSeek=null;layout();save();hideModal("gen");msg("已应用引导时间轴，请试听复核");
+});
+function panelTimeline(){
+  const o=genOpts(),local=$('gLocalDelay').checked;
+  if(local&&!SPEC?.onsets?.length)throw Error("请等待频谱分析完成或关闭局部延长纠错");
+  const r=genTimeline(o.manual,o.ignoreTaps,local?SPEC:null);
+  if(local&&(r.anc.length<2||r.unmatched))throw Error("局部纠错需要至少两个实测锚点，且全部匹配播放顺序");
+  return r;
+}
 function genOpts(){
   const useTap=$('gAncTap').checked&&!$('gAncTap').disabled;
   return {manual:{m:+$('gAncM').value||1,t:+$('gAncT').value||0},ignoreTaps:!useTap};
@@ -6040,6 +6542,27 @@ function drawAnchors(){
     msg('已删掉 '+kill.size+' 个对不上播放顺序的点');
   };
 }
+// Endpoints first. Split the longest uncertain interval, not the largest reference error.
+function nextBar(base,known,active){
+ if(!base.length)return -1;
+ if(!known.length||known[0].k>0)return 0;
+ if(known[known.length-1].k<base.length-1)return base.length-1;
+ let best=-1,index=-1;
+ for(let i=1;i<known.length;i++){
+  const a=known[i-1],b=known[i],span=b.k-a.k;if(span<2)continue;
+  const drift=Math.abs((b.t-a.t)-(base[b.k]-base[a.k]));
+  const score=span*(active?1+Math.min(12,Math.max(0,drift-.12)*6):1);
+  if(score>best){best=score;index=a.k+Math.floor(span/2)}
+ }
+ return index;
+}
+function meterHint(beats,known){
+  for(let k=8;k<=beats.length-8;k++){
+    if(beats[k]===beats[k-1]||known.some(a=>a.k===k))continue;
+    if(beats.slice(k-8,k).every(x=>x===beats[k-1])&&beats.slice(k,k+8).every(x=>x===beats[k]))return k;
+  }
+  return -1;
+}
 function preview(){
   const box=$('gPrev'),enabled=$('gBrightEnabled').checked;
   $('gBrightOptions').hidden=!enabled;
@@ -6047,7 +6570,7 @@ function preview(){
   drawAnchors();
   if(!readForm()){$('gRun').disabled=true;return box.textContent=''}
   try{
-    const o=genOpts();let r=genTimeline(o.manual,o.ignoreTaps);
+    let r=panelTimeline();
     if(enabled){
       const fresh=brightPlan&&brightPlan.sp===SPEC&&brightPlan.key===brightStateKey(r);
       if(fresh){r=brightPlan.result;$('gRun').disabled=brightBusy}
@@ -6063,7 +6586,9 @@ function preview(){
       '覆盖 '+r.seq.length+' 个小节，全长 '+fmt(r.span[0])+' – '+fmt(r.span[1])+
       (dur?('　音频长 '+fmt(dur)):'')+'<br>'+
       '锚点：'+(r.fromE?(r.anc.length+' 个实测点'):'手动指定 1 个')+
-      (r.anc.length>=2?'（相邻锚点之间会按比例拉伸对齐）':'（只有 1 个锚点，整条时间轴按速度表平移）')+
+      (r.delays.length?'<br>疑似延长（段 / 小节）：'+r.delays.map(({at,extra})=>
+        (r.seq[at].seg+1)+' / '+r.seq[at].m+' +'+extra.toFixed(2)+' 秒').join('；'):
+        r.anc.length>=2?'（按比例插值）':'（按速度表平移）')+
       (over?'<br><span class="gerr">生成的时间轴到 '+fmt(r.span[1])+'，比音频还长 '+
         fmt(r.span[1]-dur)+'。多半是锚点配错了或速度表不对</span>':'')+
       (badSc.length?'<br><span class="gerr">有 '+badSc.length+' 段锚点之间的速度比例是 '+
@@ -6072,8 +6597,16 @@ function preview(){
       (r.unmatched>0?'<br><span class="gwarn">有 '+r.unmatched+' 个实测点对不上播放顺序，会原样保留</span>':'')+
       (missing.length?'<br><span class="gwarn">'+missing.length+' 个小节还没标位置（'+
         missing.slice(0,12).join(',')+(missing.length>12?'…':'')+'），时间会生成但谱面上看不到</span>':'');
+    if(r.fromE&&!r.unmatched&&!badSc.length){
+      const k=nextBar(relTimeline(r.seq),r.anc,true),p=r.grid[k];
+      if(p&&marked.has(p.m))box.insertAdjacentText("beforeend",`　建议试听第${p.seg+1}段小节${p.m}（推算 ${p.t.toFixed(2)} 秒），有偏差再补实测点。`);
+      const boundary=meterHint(r.seq.map(({m})=>{const [n,d]=meterAt(m);return 4*n/d}),r.anc);
+      const bar=r.grid[boundary];
+      if(bar&&marked.has(bar.m))box.insertAdjacentText("beforeend",`　另请核对变拍处：第${bar.seg+1}段小节${bar.m}。`);
+    }
   }catch(err){$('gRun').disabled=true;box.className='gerr';box.textContent=err.message}
 }
+$('gLocalDelay').onchange=preview;
 $('gBrightEnabled').onchange=preview;
 ['gBrightThreshold','gBrightWindow','gBrightRange'].forEach(id=>$(id).oninput=preview);
 $('gBrightPreview').onclick=previewBrightAlignment;
@@ -6162,7 +6695,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v109';
+const BUILD='v122';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
