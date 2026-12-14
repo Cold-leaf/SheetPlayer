@@ -1719,13 +1719,18 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
  <div id="gaPanel" hidden>
 <div id="gaHead"><strong id="gaGrip">⠿ 引导补点</strong><button id="gaFold">收起</button></div>
 <div id="gaBody"><div id="gaInfo" aria-live="polite"></div>
-<div id="gaEntry"><label>起点（秒）<input id="gaTime" type="number" min="0" step="0.001"></label><button id="gaLocate">定位小节</button><br>
+<div id="gaEntry">
+<style>#gaClock{background:#e7f1f6;border-radius:8px;padding:7px;font-variant-numeric:tabular-nums}#gaClock.hit{background:#ffe59b;color:#643200}#gaDelta{float:right}#gaRail{height:6px;position:relative;margin:8px 3px;background:#aac6d2}#gaRail:before{content:"";position:absolute;left:50%;top:-4px;height:14px;border-left:3px solid #df1761}#gaDot{position:absolute;width:10px;height:10px;border-radius:50%;background:#006d75;top:-2px;transform:translateX(-50%)}#gaPanel.hit #gaGrip{background:#ffe59b}body.gaHit .mk[data-ga=target]{outline:7px solid #ffb000;background:#ffcf5266}</style>
+<div id="gaClock"><strong id="gaDelta"></strong>播放 <span id="gaNow"></span> 秒<div id="gaRail"><i id="gaDot"></i></div></div>
+<button id="gaListen">提前试听</button><select id="gaLead" aria-label="提前试听秒数"><option value="2">提前 2 秒</option><option value="5" selected>提前 5 秒</option><option value="10">提前 10 秒</option></select><button id="gaPause">播放 / 暂停</button>
+<br><button id="gaMark">听到起拍，按此刻确认 →</button><button id="gaLocate">找回谱面</button>
+<div>候选点（秒）<input id="gaTime" aria-label="候选点秒数" type="number" min="0" step="0.001"><button id="gaExact">从候选点听</button></div>
 <button data-shift="-1">-1s</button>
 <button data-shift="-0.1">-0.1s</button>
 <button data-shift="0.1">+0.1s</button>
 <button data-shift="1">+1s</button>
-<button id="gaListen">提前 2 秒试听</button><br><button id="gaMark">按播放位置确认</button><button id="gaNext">确认输入值</button><button id="gaSkip">稍后核对</button></div>
-<button id="gaBack">撤回</button><button id="gaPreview">全曲预览</button><button id="gaCancel">放弃补点</button>
+<button id="gaNext">按候选值确认 →</button><div>绿点是播放位置，红线是候选点。± 只调候选，不确认。</div></div>
+<button id="gaBack">撤回上次确认</button><button id="gaSkip">换一处核对</button><button id="gaPreview">全曲预览</button><button id="gaCancel">放弃补点</button>
 <div id="gaReview" hidden>🟢 确认　🔵 推算　🟠 建议复核<div id="gaList"></div><button id="gaPlay">从头试听</button><button id="gaApply">保存时间轴</button></div></div>
  </div>
  <div class="ginfo">仅用于未打时间的恒速或慢引子音频。按当前拍号和播放顺序自动估速，确认后直接生成，不使用下方校准选项。</div>
@@ -6455,11 +6460,11 @@ function paintGuide(k){
  if(!$("gaReview").hidden)g.seq.forEach(({m},i)=>byM.get(m)?.forEach(el=>el.dataset.ga=g.colors[i]));
  const mark=g.seq[k];if(mark)byM.get(mark.m)?.forEach(el=>el.dataset.ga="target");
 }
-function locateGuide(k,time){paintGuide(k);follow(byM.get(guide.seq[k]?.m)?.[0],true);if(aud.src&&Number.isFinite(time)){aud.pause();aud.currentTime=Math.max(0,time-2)}}
+function locateGuide(k,time){paintGuide(k);follow(byM.get(guide.seq[k]?.m)?.[0],true);if(aud.src&&Number.isFinite(time)){aud.pause();aud.currentTime=Math.max(0,time-Number($("gaLead").value))}}
 function endGuide(remove=false){
  if(!guide)return;
  if(remove){try{localStorage.removeItem(guide.draft)}catch{}}
- if(guide.playing)aud.pause();guide=null;ga.hidden=true;paintGuide(-1);$("gaList").replaceChildren();
+ if(guide.playing)aud.pause();guide=null;ga.hidden=true;paintGuide(-1);$("gaList").replaceChildren();guideClock();
 }
 function foldGuide(v){ga.classList.toggle("small",v);$("gaFold").textContent=v?"展开":"收起";ga.style.top="";ga.style.left="";ga.style.bottom="";ga.style.right=""}
 $("gaFold").onclick=()=>foldGuide(!ga.classList.contains("small"));
@@ -6482,7 +6487,7 @@ function renderGuide(history,alternate=null){
  const {next,pred,reason}=g.model.step(known),k=alternate??next;
  Object.assign(g,{history,k,pred});
  g.alternate=alternate!==null;$("gaReview").hidden=true;$("gaPreview").disabled=!pred;
- $("gaApply").disabled=!pred;$("gaBack").disabled=!history.length;$("gaEntry").hidden=k<0;ga.hidden=false;
+ $("gaApply").disabled=!pred;$("gaBack").disabled=!history.length;$("gaEntry").hidden=k<0;ga.hidden=false;$("gaSkip").hidden=k<0;
  let text=g.warning+`已确认 ${history.length} 处。`;
  if(k>=0){
   const s=g.seq[k],near=known.reduce((a,b)=>!a||Math.abs(b.k-k)<Math.abs(a.k-k)?b:a,null);
@@ -6490,11 +6495,11 @@ function renderGuide(history,alternate=null){
   $("gaTime").value=Math.max(0,Math.min(SPEC.dur-.001,estimate)).toFixed(3);
   g.estimate=$("gaTime").valueAsNumber;const visits=g.seq.filter(x=>x.m===s.m).length,visit=g.seq.slice(0,k+1).filter(x=>x.m===s.m).length;
   text+=`第 ${s.seg+1} 段 · 小节 ${s.m}（第 ${visit}/${visits} 遍，序号 ${k+1}） · 预计 ${estimate.toFixed(3)} 秒。${byM.has(s.m)?"":"未画小节线。"}`;
-  $("gaSkip").textContent=g.alternate?"返回推荐点":"稍后核对";
+  $("gaSkip").textContent=g.alternate?"返回推荐点":"换一处核对";
  }else text+=`本轮推荐结束（${reason}），请试听复核。`;
  $("gaInfo").textContent=text;
  grip.textContent=`⠿ 补点 · ${k<0?"待复核":"小节 "+g.seq[k].m} · 已确认 ${history.length}`;
- stashGuide();locateGuide(k,k<0?null:g.estimate);if(k<0&&pred)showGuidePreview();
+ stashGuide();locateGuide(k,k<0?null:g.estimate);if(k<0&&pred)showGuidePreview();guideClock();
 }
 guideAction("gaStart",()=>{
  if(guide){hideModal("gen");foldGuide(false);return}
@@ -6516,11 +6521,31 @@ guideAction("gaStart",()=>{
  guide={model,seq,form,warning,key:guideKey(),sp:SPEC,draft:draftKey()};
  try{hideModal("gen");foldGuide(false);renderGuide(restore?saved.history:[])}catch(e){endGuide();throw e}
 });
-guideAction("gaListen",()=>{aud.currentTime=Math.max(0,$("gaTime").valueAsNumber-2);guide.playing=true;aud.play().catch(()=>msg("试听失败",1))});
+let gaFrame=0;
+function guideClock(now=aud.currentTime){
+ cancelAnimationFrame(gaFrame);
+ const active=guide&&guide.k>=0&&$("gaReview").hidden;
+ const delta=now-$("gaTime").valueAsNumber,hit=!!active&&delta>=0&&delta<.45;
+ document.body.classList.toggle("gaHit",hit);ga.classList.toggle("hit",hit);
+ if(!active)return;
+ $("gaClock").classList.toggle("hit",hit);$("gaNow").textContent=now.toFixed(2);
+ $("gaDelta").textContent=!Number.isFinite(delta)?"请输入候选值":hit?"到候选点了":(delta<0?"还差 ":"已过 ")+Math.abs(delta).toFixed(2)+" 秒";
+ $("gaDot").style.left=Math.max(0,Math.min(100,50+50*delta/Number($("gaLead").value)))+"%";
+ if(!aud.paused&&!aud.ended)gaFrame=requestAnimationFrame(()=>guideClock());
+}
+for(const event of ["playing","pause","seeked"])aud.addEventListener(event,()=>{if(guide)guideClock()});
+$("gaTime").oninput=$("gaLead").onchange=()=>guideClock();
+function listenGuide(lead){
+ const v=$("gaTime").valueAsNumber;if(!(v>=0&&v<SPEC.dur))throw Error("请核对候选时间");
+ $("gaReview").hidden=true;paintGuide(guide.k);aud.currentTime=Math.max(0,v-lead);guide.playing=true;guideClock();aud.play().catch(()=>msg("试听失败",1));
+}
+guideAction("gaListen",()=>listenGuide(Number($("gaLead").value)));
+guideAction("gaExact",()=>listenGuide(0));
+guideAction("gaPause",()=>{if(aud.paused){guide.playing=true;aud.play().catch(()=>msg("播放失败",1))}else aud.pause()});
 guideAction("gaMark",()=>{aud.pause();renderGuide([...guide.history,{k:guide.k,t:aud.currentTime}])});
 guideAction("gaNext",()=>{if(guide.playing)aud.pause();renderGuide([...guide.history,{k:guide.k,t:$("gaTime").valueAsNumber}])});
 guideAction("gaBack",()=>renderGuide(guide.history.slice(0,-1)));
-guideAction("gaLocate",()=>locateGuide(guide.k,$("gaTime").valueAsNumber));
+guideAction("gaLocate",()=>locateGuide(guide.k,null));
 guideAction("gaSkip",()=>{
  const g=guide;if(g.alternate)return renderGuide(g.history);
  const used=new Set([...g.history.map(p=>p.k),g.k]);
@@ -6528,7 +6553,7 @@ guideAction("gaSkip",()=>{
  const k=i<0?g.seq.findLastIndex((s,i)=>!used.has(i)&&byM.has(s.m)):i;
  if(k<0)throw Error("暂无其他可核对位置");renderGuide(g.history,k);
 });
-ga.querySelectorAll("[data-shift]").forEach(b=>b.onclick=()=>{const input=$("gaTime");input.value=Math.min(guide.sp.dur-.001,Math.max(0,input.valueAsNumber+Number(b.dataset.shift))).toFixed(3);if(aud.src){aud.pause();aud.currentTime=input.valueAsNumber}});
+ga.querySelectorAll("[data-shift]").forEach(b=>b.onclick=()=>{const input=$("gaTime");input.value=Math.min(guide.sp.dur-.001,Math.max(0,input.valueAsNumber+Number(b.dataset.shift))).toFixed(3);guideClock()});
 $("gaCancel").onclick=()=>{if(confirm("放弃本轮补点并删除本机草稿？"))endGuide(true)};
 function showGuidePreview(){
  const g=guide,fixed=new Set(g.history.map(p=>p.k));
@@ -6537,9 +6562,9 @@ function showGuidePreview(){
   const b=document.createElement("button");b.textContent=`${({fixed:"🟢",review:"🟠",auto:"🔵"})[g.colors[i]]} 第${seg+1}段 · 小节${m} · ${g.pred[i].toFixed(3)} 秒`;
   b.onclick=()=>{locateGuide(i,g.pred[i]);g.playing=true;aud.play().catch(()=>msg("试听失败",1))};return b;
  }));
- $("gaReview").hidden=false;paintGuide(g.k);
+ $("gaReview").hidden=false;paintGuide(g.k);guideClock();
 }
-guideAction("gaPreview",()=>{$("gaReview").hidden?showGuidePreview():($("gaReview").hidden=true,paintGuide(guide.k))});
+guideAction("gaPreview",()=>{$("gaReview").hidden?showGuidePreview():($("gaReview").hidden=true,paintGuide(guide.k),guideClock())});
 guideAction("gaPlay",()=>{guide.playing=true;aud.currentTime=0;aud.play().catch(()=>msg("试听失败",1))});
 aud.addEventListener("timeupdate",()=>{
  if(!guide||aud.paused||$("gaReview").hidden||!guide.pred)return;
@@ -6773,7 +6798,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v123';
+const BUILD='v124';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');

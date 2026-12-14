@@ -56,6 +56,9 @@ CHECK = """<script>
   byM.set(2,[document.createElement("div")]);$("gaSkip").click();check(guide.k===1,"alternate");
   $("gaSkip").click();check(guide.k===0,"return");
   ga.querySelector("[data-shift='0.1']").click();check($("gaTime").valueAsNumber===.1,"nudge");
+  guideClock(0);check($("gaDelta").textContent.includes("还差"),"countdown");
+  guideClock(.1);check(document.body.classList.contains("gaHit"),"hit");
+  guideClock(1);check($("gaDelta").textContent.includes("已过")&&!document.body.classList.contains("gaHit"),"after");
   $("gaMark").click();check(guide.history.length===1,"direct mark");$("gaBack").click();
   marker.remove();byM.delete(1);byM.delete(2);
   $("gaTime").value="0";$("gaNext").click();const target=guide.k;
