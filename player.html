@@ -407,12 +407,14 @@ body.perf .editOnly{display:none}
 #helpMouse{order:2}
 #helpGest{order:3}
 #helpLoop{order:4}
+#helpTimeline{order:5}
 /* 粗指针设备：手势段提到最前，键盘表沉底（但不隐藏） */
 @media (pointer:coarse),(any-pointer:coarse){
   #helpGest{order:1}
   #helpMouse{order:2}
   #helpLoop{order:3}
   #helpKeys{order:4}
+  #helpTimeline{order:5}
 }
 
 /* 安装到主屏幕：曲库「管理 → 应用」里的入口 + 一张按浏览器分列的说明卡。
@@ -1103,10 +1105,85 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
  body.perf #dlgPickBtns button,body.perf #choiceItems button{min-height:46px;text-align:left;border:none;border-radius:10px;background:var(--surface-2);overflow-wrap:anywhere}
  body.perf #choiceItems button[aria-pressed=true]{background:var(--accent-bg)}
 body.perf #choiceCurrent{overflow-wrap:anywhere}
- body.perf :is(#choiceHead,#dlgPickMsg,#plPopHd){touch-action:pan-x}
- body.perf #choiceHead{position:sticky;top:0;background:var(--bg-soft);z-index:1}
+body.perf :is(#choiceHead,#dlgPickMsg,#plPopHd){touch-action:pan-x}
+body.perf #choiceHead{position:sticky;top:0;background:var(--bg-soft);z-index:1}
  body.perf #choiceItems button{scroll-margin-top:56px}
 }
+</style>
+<style id="v129-desktop">
+/* ---------- v129 桌面曲目工作区（仅 body.desk，手机/窄屏保持原布局） ---------- */
+#pickAudioNow,#toolSeg,#timeline{display:none}
+body.desk{--statusH:24px}
+body.desk.perf,body.desk.hidebar{--statusH:0px}
+body.desk #pickAudioNow{display:inline-flex}
+body.desk #toolSeg{display:inline-flex}
+body.desk #timeline{display:flex}
+body.desk #lblModeTool{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;margin:0;padding:0;border:0}
+body.desk #mode{position:absolute;width:1px;height:1px;min-height:0!important;min-width:0!important;opacity:0;pointer-events:none;border:0;padding:0}
+body.desk #bar{padding:2px calc(6px + env(safe-area-inset-right)) 2px calc(6px + env(safe-area-inset-left));gap:0}
+body.desk #bar #rowMenu,body.desk #bar #rowPlay,body.desk #bar #rowEdit{padding:1px 0;min-height:0;box-sizing:border-box}
+body.desk #bar #rowMenu{height:28px;align-items:center}
+body.desk #bar #rowPlay{height:32px}
+body.desk #bar #rowEdit{height:32px}
+body.desk #rowMenu .rowScroll{flex-wrap:nowrap;min-width:0;gap:6px}
+body.desk #rowPlay .rowScroll{flex-wrap:nowrap;min-width:0;gap:6px}
+body.desk #bar #rowMenu #menubar .mb{display:inline-flex;align-items:center;height:26px;min-height:26px;min-width:0;padding:0 8px;font-size:12px}
+body.desk #bar #rowMenu .choiceButton,body.desk #bar #rowMenu #bLib{height:26px;min-height:26px;font-size:12px}
+body.desk #bar #rowMenu #pickTrack{width:auto;min-width:64px;max-width:min(180px,20vw);flex:0 1 auto;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:3px}
+body.desk #pickTrackName{max-width:none;min-width:0;flex:0 1 auto;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.desk #rowMenu #pickAudioNow{width:auto;min-width:78px;max-width:min(240px,24vw);flex:0 1 auto;display:inline-flex;align-items:center;gap:4px;padding:0 7px;font-size:12px;overflow:hidden}
+body.desk #pickAudioNow .audioGlyph{flex:none;color:var(--accent);font-size:12px}
+body.desk #pickAudioNowName{display:block;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.desk #pickAudioNow .caret{flex:none;opacity:.75;font-size:10px}
+body.desk #pickAudioNow.warn{color:var(--danger);border-color:var(--danger)}
+body.desk #bar #rowMenu #bLib{width:auto;min-width:0;max-width:none;flex:none;padding:0 8px}
+body.desk #bar #sysBox{gap:4px}
+body.desk #bar #sysBox button{height:26px;min-height:26px;min-width:26px;padding:0 7px;font-size:12px;box-sizing:border-box}
+body.desk #bar #bHelpSong{width:26px;min-width:26px;padding:0;font-weight:700;color:var(--text-dim)}
+body.desk #bar #bPerf{display:inline-flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:5px;overflow:hidden;background:var(--surface);flex:none}
+body.desk #bar #bPerf button{height:24px;min-height:24px;min-width:38px;border:0;border-radius:0;padding:0 8px;font-size:12px;background:transparent;margin:0}
+body.desk #bar #bPerf button+button{border-left:1px solid var(--border)}
+body.desk #bar #bBar{width:28px;min-width:28px;padding:0}
+body.desk #rowPlay #bPlay{width:30px;height:30px;min-width:30px;min-height:30px;padding:0}
+body.desk #rowPlay #tBox{max-width:none;min-width:48px;flex:none;line-height:1}
+body.desk #rowPlay #tName{display:none}
+body.desk #rowPlay #tTxt{font-size:12px}
+body.desk #rowPlay button,body.desk #rowPlay label{height:30px;min-height:30px;padding:0 8px;font-size:12px}
+body.desk #rowPlay select{height:24px;min-height:24px;padding:0 3px;font-size:12px}
+body.desk #rowPlay #bPlay{padding:0}
+body.desk #rowPlay #loopBox{display:flex;gap:4px;align-items:center}
+body.desk #timeline{position:relative;flex:1 1 180px;min-width:100px;max-width:360px;height:30px;align-items:center}
+body.desk #seekSlider{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;min-width:0;padding:0;background:transparent;accent-color:var(--accent);position:relative;z-index:1;cursor:pointer;touch-action:none}
+body.desk #bar #seekSlider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--surface-2)}
+body.desk #bar #seekSlider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--accent);border:1px solid var(--on-accent);box-sizing:border-box}
+body.desk #bar #seekSlider::-moz-range-track{height:4px;border-radius:2px;background:var(--surface-2)}
+body.desk #bar #seekSlider::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:1px solid var(--on-accent);box-sizing:border-box}
+body.desk #seekSlider:disabled{opacity:.4;cursor:default}
+#seekMarks{position:absolute;left:0;right:0;top:50%;height:14px;transform:translateY(-50%);pointer-events:none;z-index:2}
+#seekMarks .seekRun{position:absolute;top:3px;width:1px;height:8px;background:var(--text-dim);opacity:.65;transform:translateX(-.5px)}
+#seekMarks .seekLoop{position:absolute;top:1px;height:12px;border-radius:3px;background:var(--accent-bg);border-left:1px solid var(--accent);border-right:1px solid var(--accent);box-sizing:border-box}
+#seekMarks .seekA,#seekMarks .seekB{position:absolute;top:0;width:2px;height:14px;background:var(--accent);transform:translateX(-1px);border-radius:1px}
+#seekMarks .seekB{background:var(--info)}
+#seekPreview{position:absolute;bottom:calc(100% - 1px);left:50%;transform:translateX(-50%);display:none;z-index:30;pointer-events:none;white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums;background:var(--bg-soft);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px 6px;box-shadow:0 2px 8px var(--shadow-soft)}
+#seekPreview.on{display:block}
+body.desk #rowEdit{justify-content:center;gap:6px}
+body.desk #rowEdit button,body.desk #rowEdit label{height:30px;min-height:30px;padding:0 8px;font-size:12px}
+body.desk #rowEdit select{height:24px;min-height:24px;padding:0 3px;font-size:12px}
+body.desk #toolGroup{display:inline-flex;align-items:center;gap:4px;flex:none}
+body.desk #toolSeg{display:inline-flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:5px;overflow:hidden;background:var(--surface)}
+body.desk #toolSeg button{height:28px;min-height:28px;border:0;border-radius:0;padding:0 10px;margin:0;background:transparent;font-size:12px}
+body.desk #toolSeg button+button{border-left:1px solid var(--border)}
+body.desk #bBeatEdit{height:30px;min-height:30px;padding:0 9px;font-size:12px}
+#toolSeg button[aria-pressed=true],#bBeatEdit[aria-pressed=true]{background:var(--accent-bg)!important;color:var(--accent)!important;font-weight:650;box-shadow:inset 0 -2px 0 var(--accent)}
+#bPerf button[aria-pressed=true]{background:var(--accent-bg)!important;color:var(--accent)!important;font-weight:650;box-shadow:inset 0 -2px 0 var(--accent)}
+#toolSeg button[aria-pressed=true]::before,#bBeatEdit[aria-pressed=true]::before,#bPerf button[aria-pressed=true]::before{content:"✓";font-size:10px;margin-right:3px;font-weight:700}
+body.desk:not(.perf):not(.hidebar) #rowState{position:fixed;left:0;right:0;bottom:0;z-index:21;height:24px;min-height:24px;margin:0;padding:0 10px;box-sizing:border-box;background:var(--bar-bg);border-top:1px solid var(--border);box-shadow:0 -2px 8px var(--shadow-soft);display:flex;align-items:center;font-size:11px}
+body.desk #rowState .rowScroll{width:100%;flex-wrap:nowrap;overflow:hidden;gap:10px;justify-content:flex-start;align-items:center;scrollbar-width:none}
+body.desk #rowState .rowScroll::-webkit-scrollbar{display:none}
+body.desk #rowState #stat,body.desk #rowState #nowBox,body.desk #sBarPage,body.desk #sBarMeasure,body.desk #sBarTime,body.desk #sBarTools,body.desk #sBarZoom,body.desk #sBarBeats{font-size:11px;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+body.desk #rowState #sBarPage,body.desk #rowState #sBarMeasure,body.desk #rowState #sBarTime{color:var(--text)}
+body.desk #rowState #sBarTask{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--text-dim)}
+body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
 </style>
 <script>
 /* 主题必须在 body 渲染前落到 <html> 上，否则白天主题会先闪一帧深色（首屏就是一整块黑）。
@@ -1152,7 +1229,12 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
        在 834 宽的平板上就已经挤成三个省略号。
        v104：菜单里那个「播放列表…」删了（它跟这里开的是同一个 #plPop），
        所以这一格与手机胶囊上的曲名成了仅有的两个列表入口 -->
-  <button id="pickTrack" class="choiceButton" aria-haspopup="dialog"><span id="pickTrackName">未选</span> ▾</button><select id="trackSel" hidden></select>
+  <button id="pickTrack" class="choiceButton" aria-haspopup="dialog"><span id="pickTrackName">未选</span> ▾</button>
+  <!-- v129：桌面曲名旁常驻当前音频版本；点击走同一套 #audSel / #pickAudio 选择流程 -->
+  <button id="pickAudioNow" class="choiceButton audioNow" aria-haspopup="dialog" title="音频版本">
+   <span class="audioGlyph" aria-hidden="true">♪</span><span id="pickAudioNowName">未载入音频</span><span class="caret" aria-hidden="true">▾</span>
+  </button>
+  <select id="trackSel" hidden></select>
   <button id="bLib">曲目库</button>
   </div>
   <!-- sysBox：菜单入口 + 收起键。在 .rowScroll 之外，所以行内容怎么滑它都在 -->
@@ -1160,7 +1242,11 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
        而菜单要一次点击才展开；更要紧的是它在演奏态也必须在——放进状态栏就等于
        放进了演奏态整行收掉的那一行，锁上之后就没有解锁口了 -->
   <span id="sysBox">
-   <button id="bPerf" title="当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）">编辑</button>
+   <button id="bHelpSong" type="button" title="快捷键与操作说明（? 或 H）" aria-label="快捷键与操作说明">?</button>
+   <span id="bPerf" role="group" aria-label="编辑或演奏" title="编辑或演奏">
+    <button type="button" id="bPerfEdit" data-perf="edit" role="radio" aria-checked="true" aria-pressed="true">编辑</button>
+    <button type="button" id="bPerfPlay" data-perf="play" role="radio" aria-checked="false" aria-pressed="false">演奏</button>
+   </span>
    <button id="bBar" title="隐藏工具栏，给谱面腾地方">▲</button>
   </span>
  </div>
@@ -1177,7 +1263,7 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
        精细定位在排练胶囊那条进度条上（触屏没有 ←/→）；音量 iPad 有实体键、桌面用系统音量，不再重复 -->
   <audio id="aud" style="display:none"></audio>
   <span id="transport">
-   <button id="bPlay" class="primary" aria-label="播放" aria-pressed="false" title="播放/暂停">
+   <button id="bPlay" class="primary" aria-label="播放" aria-pressed="false" title="播放/暂停（空格或 K；打时间模式下空格/Enter 打点）">
     <svg id="icPlay" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>
     <svg id="icPause" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
    </button>
@@ -1189,7 +1275,12 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
     <span id="tTxt"><span id="tCur">0:00</span><span id="tDur"> / 0:00</span></span>
    </span>
   </span>
-  <label>速度<select id="rate">
+  <div id="timeline" aria-label="播放时间轴">
+   <div id="seekMarks" aria-hidden="true"></div>
+   <input type="range" id="seekSlider" min="0" max="1" step="0.1" value="0" aria-label="播放时间轴" title="时间轴：点击或拖动定位；获得焦点后左右方向键微调" disabled>
+   <div id="seekPreview" role="tooltip" aria-hidden="true"></div>
+  </div>
+  <label title="播放速度（- 减速 / = 加速 / 0 归位）">速度<select id="rate" title="播放速度（- 减速 / = 加速 / 0 归位）">
     <option>0.1</option><option>0.2</option><option>0.3</option><option>0.4</option>
     <option>0.5</option><option>0.6</option><option>0.7</option><option>0.8</option>
     <option>0.9</option><option selected>1</option><option>1.1</option><option>1.25</option><option>1.5</option>
@@ -1208,23 +1299,29 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
       演奏时都不需要，所以「锁上就真的没有编辑入口」是由**整行收掉**保证的，不是逐个 display:none。
       v101 第 2 步会把它们搬进「编辑 / 视图」菜单；第 1 步先原地留着，行为一点没变 -->
  <div class="row" id="rowEdit">
-  <label>工具<select id="mode">
+  <span id="toolGroup" role="group" aria-label="编辑工具">
+  <label id="lblModeTool">工具<select id="mode">
     <option value="play" selected>播放</option>
     <option value="mark">标小节</option>
     <option value="time">打时间</option>
   </select></label>
-  <button id="bBeatEdit" style="display:none">编辑拍点</button>
+  <span id="toolSeg" role="group" aria-label="编辑工具">
+   <button type="button" id="toolPlay" data-mode="play" role="radio" aria-checked="true" aria-pressed="true" title="播放工具：点击小节跳转">播放</button>
+   <button type="button" id="toolMark" data-mode="mark" role="radio" aria-checked="false" aria-pressed="false" title="标小节工具：点击谱面添加或编辑小节线">标小节</button>
+   <button type="button" id="toolTime" data-mode="time" role="radio" aria-checked="false" aria-pressed="false" title="打时间工具：点击竖线记录时间点">打时间</button>
+  </span>
+  <button type="button" id="bBeatEdit" role="radio" aria-checked="false" aria-pressed="false" style="display:none" title="编辑拍点：打开逐拍拍点编辑器">编辑拍点</button>
+  </span>
   <!-- 半自动只属于「标小节」：它是标小节的疏密档，不是一个独立的工具。
        只在标小节模式下露面（syncMode 控制），别的模式藏起来 -->
   <label id="lblAutoRow" style="display:none" title="点在空白处（比如行首），自动检测这一行剩下的印刷小节线、一次补齐整行。关掉就是点一下加一个。压在竖线上仍是编辑它"><input type="checkbox" id="chkAutoRow">整行补齐</label>
   <input type="range" id="zoom" min="0.05" max="10" step="0.05" value="1.3" hidden>
   <span id="zoomVal" hidden>130%</span>
   <span class="sep"></span>
-  <button id="bUndo">撤销</button>
+  <button id="bUndo" title="撤销上一步（Backspace，演奏模式不可用）">撤销</button>
   <button id="bGen">自动生成</button>
   <button id="bSpec">频谱</button>
-  <button id="bDelAud" title="删除当前选中的音频变体（连同它在本机的文件）">删音频</button>
- </div>
+</div>
  <!-- ============ 第 3 行：状态栏 ============
       一条 22px 的读数条（VSCode 状态栏的用法）：左边是播放到哪 / 打点目标，右边是工具、缩放、
       拍点这几个「当前档」的显示。演奏态整行收掉——那几项在演奏时都不可改，读它没有意义。
@@ -1233,8 +1330,12 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
       锁上之后会没有解锁口 -->
  <div class="row rowStatus" id="rowState">
   <div class="rowScroll">
+  <span id="sBarPage" hidden></span>
   <span id="nowBox" style="display:none">现在 —</span>
   <span id="stat"></span>
+  <span id="sBarMeasure" hidden></span>
+  <span id="sBarTime" hidden></span>
+  <span id="sBarTask" hidden></span>
   <span style="flex:1"></span>
   <span id="sBarTools">工具·播放</span>
   <span id="sBarZoom">130%</span>
@@ -1399,6 +1500,10 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
    <button id="bRenMode">改名当前模式</button>
    <button id="bDelMode">删除当前模式</button>
   </div>
+   <div class="msec">音频文件管理</div>
+   <div class="mrow">
+    <button id="bDelAud" title="删除当前选中的音频变体（连同它在本机的文件）；标注不受影响">删除当前音频变体…</button>
+   </div>
   </div>
  </div>
 </div>
@@ -1630,6 +1735,15 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
   弹窗打开时，播放、打点和撤销快捷键暂停；<kbd>Tab</kbd> 在弹窗内切换焦点。
  </section>
 
+  <section id="helpTimeline" class="hs">
+   <h3>时间轴（桌面）</h3>
+   播放时间与速度之间是时间轴：点击或拖动可定位，悬停预览时间；已有时间映射时一并显示小节号。
+   拖动中只预览、不跳转，松开才提交一次；<kbd>Esc</kbd>、指针取消或窗口失焦会放弃拖动并恢复原位，播放/暂停状态不变。
+   时间轴获得焦点后，<kbd>←</kbd> <kbd>→</kbd> 等方向键只调整时间轴一次；切轨时旧拖动自动作废。
+   段落刻度和 A/B 循环区间只读显示，定位不会清除循环；无音频或时长未知时滑块禁用。
+   工具栏的「?」按钮随时打开这份说明。
+  </section>
+
  <section id="helpLoop" class="hs">
   <h3>反复 / 练习</h3>
   <b>段落条</b>自动从打点数据切出来（小节号往回跳 = 新的一遍），点一下跳到那一段；<br>
@@ -1814,6 +1928,9 @@ const hOf=mk=>mk.h==null?DEF_H:mk.h;
 const spanOf=mk=>mk.span||1;                    // 这根竖线覆盖几个小节（多小节休止用，默认 1）
 let drag=null,curM=null,lastCur=null,lastSeek=null,tapM=null;
 let hist=[],dirty=true,lastT=-1,userScrollUntil=0,audUrl=null,loadedAudioHash='';
+/* v129：音频版本显示与时间轴拖动的 UI 状态。只记录「实际加载了什么」，不参与音轨选择策略。 */
+let audioUi={state:'none',name:'',hash:'',seq:0};
+let seekDrag=null,seekDragSeq=0,seekMetaKey='',pageStatusRaf=0;
 const pagesEl=$('pages'),wrap=$('wrap'),aud=$('aud'),panel=$('panel');
 // 清空 <audio> 的源：必须用 removeAttribute('src')，不能写 aud.src=''。
 // 赋空串会让浏览器把 src **解析成文档 URL**（player.html 自己），随即发起一次加载、
@@ -1827,6 +1944,9 @@ function clearAudSrc(){
   endGuide();
   if(audUrl){URL.revokeObjectURL(audUrl);audUrl=null}
   aud.removeAttribute('src');aud.load();aud.pause();
+  audioUi.seq++;audioUi.state='none';audioUi.name='';audioUi.hash='';
+  cancelSeekDrag(false);
+  syncAudioIdentity();syncTimeline();
 }
 
 /* ---------- 小工具 ---------- */
@@ -1948,6 +2068,25 @@ function syncChoiceButtons(){
   const selected=$('audSel').selectedOptions[0];
   $('pickAudio').textContent='音频'+(selected?.textContent.includes('不在本机')?'·本机缺失':
     !selected?.value||selected.value.startsWith('__')?'·未添加':'')+' ▾';
+  $('pickAudio').title=selected?.title?('选择音频版本 · 当前：'+selected.title):'选择音频版本';
+  syncAudioIdentity();
+}
+/* 音频身份只认实际加载状态（switchAudio / clearAudSrc / audio 事件维护），不从下拉选中项猜。
+  label 保留完整版本名的区别（T1 / T11 / T1_修改 / Tsolo 不合并），只在显示时去扩展名。 */
+function audioVersionLabel(name){return String(name||'').replace(/\.(mp3|m4a|wav|flac|aac|ogg|opus)$/i,'')}
+function syncAudioIdentity(){
+  const btn=$('pickAudioNow');if(!btn)return;
+  const nm=audioVersionLabel(audioUi.name),state=audioUi.state;
+  let txt='未载入音频';
+  if(state==='loading')txt=nm?(nm+' · 载入中…'):'载入中…';
+  else if(state==='error')txt=nm?(nm+' · 加载失败'):'加载失败';
+  else if(state==='ready')txt=nm||'已载入音频';
+  const el=$('pickAudioNowName');if(el&&el.textContent!==txt)el.textContent=txt;
+  const full=audioUi.name||'';
+  btn.title=full?('当前音频版本：'+full+'（点击切换音频）'):('音频版本：'+txt+'（点击选择音频）');
+  btn.setAttribute('aria-label','当前音频版本：'+txt+'，点击切换');
+  btn.dataset.state=state;
+  btn.classList.toggle('warn',state==='error');
 }
 // 弹层里那一长串名字只留曲名：库里 12 首有 10 首叫「XX_曲名[线][SATB+T+Pn]标注」，
 // 整串铺在按钮上，曲名只占中间一小截，得先跳过前缀和方括号才找得到歌。跟曲目卡片同一套拆法。
@@ -1957,7 +2096,7 @@ function choiceLabel(selectId,option){
   const raw=option.title||option.textContent||'';
   return selectId==='trackSel'?trackTitle(raw):raw;
 }
-function openChoice(selectId,title){
+function openChoice(selectId,title,opener){
   const sel=$(selectId),current=selectId==='trackSel'?pid:sel.value;
   $('choiceTitle').textContent='选择'+title;
   const opts=[...sel.options],chosen=opts.find(o=>o.value===current&&!o.value.startsWith('__'));
@@ -1978,14 +2117,14 @@ function openChoice(selectId,title){
       remove.setAttribute('aria-label','删除音频《'+(option.title||option.textContent)+'》');
       remove.onclick=async()=>{
         remove.disabled=true;
-        try{await deleteAudio(option.value);openChoice(selectId,title)}
+        try{await deleteAudio(option.value);openChoice(selectId,title,opener)}
         catch(err){msg('删除失败：'+err.message,1)}
         finally{remove.disabled=false}
       };
       row.append(button,remove);$('choiceItems').appendChild(row);
     }else $('choiceItems').appendChild(button);
   }
-  showModal('choiceDialog');
+  showModal('choiceDialog',opener);
   if($('mTop').offsetHeight){
     $('choiceItems').parentElement.scrollTop=0;
     $('choiceItems').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
@@ -1994,9 +2133,12 @@ function openChoice(selectId,title){
 $('choiceClose').onclick=()=>hideModal('choiceDialog');
 $('choiceDialog').onclick=e=>{if(e.target===$('choiceDialog'))hideModal('choiceDialog')};
 for(const [button,select,title] of [['plAll','trackSel','曲目'],['pickSheet','sheetSel','谱面'],['pickAudio','audSel','音频'],['pickMode','modeSel','模式']]){
-  $(button).onclick=async()=>{if(select==='trackSel')await syncTrackSel();openChoice(select,title)};
+  $(button).onclick=async()=>{if(select==='trackSel')await syncTrackSel();openChoice(select,title,$(button))};
   new MutationObserver(syncChoiceButtons).observe($(select),{childList:true,subtree:true,attributes:true});
 }
+/* v129：曲名旁的常驻音频版本入口。复用 #audSel / openChoice，不改音轨选择策略；
+   把可见的触发按钮作为弹层 opener，关闭后焦点回到它而不是菜单里被藏起来的按钮。 */
+$('pickAudioNow').onclick=()=>{syncAudSel();openChoice('audSel','音频',$('pickAudioNow'))};
 
 /* 模式下拉：列出所有模式 + 新建入口 */
 function syncModeSel(){
@@ -2064,10 +2206,10 @@ function adoptOverlays(){
 }
 adoptOverlays();
 
-function showModal(id){
+function showModal(id,opener){
   adoptOverlays();
   const el=$(id);
-  if(!modalStack.some(x=>x.el===el))modalStack.push({el,opener:document.activeElement});
+  if(!modalStack.some(x=>x.el===el))modalStack.push({el,opener:opener||document.activeElement});
   el.style.display='flex';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   el.tabIndex=-1;
   syncModalBackground();
@@ -2925,6 +3067,11 @@ function rehHpx(){
 // 但它盖在谱面下沿，"真正露着的谱面"要把它减掉，否则跟随会把当前小节停到它底下。
 // 它是 position:fixed，offsetHeight 照样有效；关着时 display:none，天然是 0
 function specHpx(){return specOn()?$('specBox').offsetHeight:0}
+// v129：桌面底栏 #rowState 固定到视口底部后占用的高度；手机/演奏/收起工具栏时为 0。
+function statusHpx(){
+  if(!document.body.classList.contains('desk')||document.body.classList.contains('perf')||document.body.classList.contains('hidebar'))return 0;
+  const el=$('rowState');return el&&el.getClientRects().length?el.offsetHeight:0;
+}
 
 /* 自动适配：把整页缩放到刚好装进视口。取「按宽度」和「按高度」里**更小**的那个。
    为什么不是只按一条边：只按宽度时，平板竖屏那种「页面比视口还高」的几何会把谱子
@@ -2939,13 +3086,13 @@ function fitZoom(){
   let w=0,h=0;
   for(let n=1;n<boxes.length;n++)if(pageVP[n]){w=Math.max(w,pageVP[n].width);h=Math.max(h,pageVP[n].height)}
   if(!w||!h)return null;
-  const availH=wrap.clientHeight-barHpx()-rehHpx()-24;
+  const availH=wrap.clientHeight-barHpx()-rehHpx()-statusHpx()-24;
   return Math.max(0.05,Math.min(10,Math.min((wrap.clientWidth-24)/w,availH/h)));
 }
 let autofit=true;                                // 用户自己动过缩放就置 false，之后不再插手
 // 上次适配时的"可用盒子"：适配依赖的每一项都进来，少一项就会出现"变了却不重算"。
 // 胶囊高度也要算——曲名换长的、窗口宽度变了都可能让胶囊从一行折成两行
-const fitBoxKey=()=>wrap.clientWidth+'x'+wrap.clientHeight+'x'+barHpx()+'x'+rehHpx();
+const fitBoxKey=()=>wrap.clientWidth+'x'+wrap.clientHeight+'x'+barHpx()+'x'+rehHpx()+'x'+statusHpx();
 let fitBox='';
 // 上次适配时的视口尺寸。只用来分辨"这次的盒子变化是不是切模式自己造成的"（见 absorbFitBox）
 let fitViewBox='';
@@ -3100,15 +3247,19 @@ function setPerf(v){
   syncStatusBar();                               // 状态栏右端「工具·X（已锁）」跟着变
   syncBarH();
 }
-$('bPerf').onclick=()=>setPerf(!document.body.classList.contains('perf'));
+$('bPerfEdit').onclick=()=>setPerf(false);
+$('bPerfPlay').onclick=()=>setPerf(true);
 /* 演奏/编辑这个开关 v106 只剩一处（行尾 #bPerf）：帮助菜单删掉之后，那里面那个
    「切成演奏态」也跟着走了——它本来只是同一件事的第二个按钮，而 #bPerf 就在同一行
    行尾、还看得见"现在是什么"。按钮文案写的是**当前状态**（点一下变成另一个） */
 function syncPerfLabel(){
   const v=document.body.classList.contains('perf');
-  $('bPerf').textContent=v?'演奏':'编辑';
-  $('bPerf').title=v?'当前是演奏模式：只放音、不给编辑。点一下切回编辑'
-                   :'当前是编辑模式。点一下锁成演奏模式（只放音、不给编辑）';
+  for(const [id,on,label] of [['bPerfEdit',!v,'编辑'],['bPerfPlay',v,'演奏']]){
+    const b=$(id);if(!b)continue;
+    b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.setAttribute('aria-pressed',String(on));
+    b.title=on?(label==='演奏'?'当前是演奏模式：只放音、不给编辑':'当前是编辑模式：可写标注'):(label==='演奏'?'切到演奏模式：只放音、不给编辑':'切回编辑模式：解锁写入工具');
+  }
+  $('bPerf').title=v?'当前：演奏（只放音、不给编辑）；点「编辑」解锁':'当前：编辑；点「演奏」锁定';
 }
 
 /* A–B 循环设置弹层。行上只留「循环」开关，起点/终点/清除收在这里 */
@@ -3145,8 +3296,151 @@ function syncReh(){
 function syncSeek(){                             // 只更新时间显示（进度条已删）
   $('tCur').textContent=fmt(aud.currentTime);
   $('tDur').textContent=' / '+fmt(isFinite(aud.duration)?aud.duration:0);
+  syncStatusTime();
+  syncTimeline();
 }
 $('rehPlay').onclick=()=>{if(aud.src)aud.paused?aud.play():aud.pause()};
+/* v129：桌面时间轴。原生 range 提供可访问的键盘/ARIA；指针拖动自己映射到整条轨道的 0..1，
+   与滑块的 value/时长一致（不是按 thumb 像素猜）。拖动只更新预览；松开提交一次；取消恢复。 */
+function timelineDuration(){const d=aud.duration;return Number.isFinite(d)&&d>0?d:0}
+function timelinePreviewText(t){
+  const m=measureAtTimeline(t);
+  return fmt(t)+(m!=null?' · 小节 '+m:'');
+}
+// 只使用已有可靠时间映射：t 落在 OCC 相邻两遍之间，或正好在最后一个 OCC 起点；不给尾部猜小节。
+function measureAtTimeline(t){
+  if(!OCC.length)return null;
+  const i=occIndex(t);if(i<0)return null;
+  return OCC[i].m;   // 与播放高亮/「现在」同一份 OCC 映射，不另算小节
+}
+function cleanupSeekDrag(){
+  if(!seekDrag)return;
+  window.removeEventListener('pointermove',onSeekDragMove);
+  window.removeEventListener('pointerup',onSeekDragUp);
+  window.removeEventListener('pointercancel',onSeekDragCancel);
+  window.removeEventListener('blur',onSeekDragCancel);
+  seekDrag=null;seekDragSeq++;
+}
+function cancelSeekDrag(redraw=true){
+  if(!seekDrag)return;cleanupSeekDrag();hideSeekPreview();
+  if(redraw)syncTimeline();
+}
+function hideSeekPreview(){const p=$('seekPreview');if(!p)return;p.classList.remove('on');p.setAttribute('aria-hidden','true')}
+function showSeekPreview(t,ratio){
+  const p=$('seekPreview'),tl=$('timeline');if(!p||!tl)return;
+  const txt=timelinePreviewText(t);if(p.textContent!==txt)p.textContent=txt;
+  p.classList.add('on');p.setAttribute('aria-hidden','false');
+  const w=tl.clientWidth,pw=p.offsetWidth||0;
+  const x=Math.max(pw/2,Math.min(w-pw/2,ratio*w));
+  p.style.left=x+'px';
+}
+function updateSeekDragFromClient(x){
+  if(!seekDrag)return;
+  const r=seekDrag.rect;if(!r||r.width<=0)return;
+  const ratio=Math.max(0,Math.min(1,(x-r.left)/r.width));
+  seekDrag.ratio=ratio;
+  const t=ratio*seekDrag.dur,slider=$('seekSlider');
+  if(slider){if(slider.max!==String(seekDrag.dur))slider.max=String(seekDrag.dur);slider.value=String(t);
+    slider.setAttribute('aria-valuetext',timelinePreviewText(t))}
+  showSeekPreview(t,ratio);
+}
+function onSeekDragMove(e){if(!seekDrag||e.pointerId!==seekDrag.id)return;e.preventDefault();updateSeekDragFromClient(e.clientX)}
+function commitSeekTimeline(t){
+  const d=timelineDuration();if(!d||!Number.isFinite(t))return;
+  t=Math.max(0,Math.min(d,t));
+  aud.currentTime=t;lastSeek=null;dirty=true;specDirty=true;   // 与点小节/段落一致：只定位，不碰循环与播放键
+}
+function onSeekDragUp(e){
+  if(!seekDrag||e.pointerId!==seekDrag.id)return;
+  const d=seekDrag;
+  if(Number.isFinite(e.clientX))updateSeekDragFromClient(e.clientX);
+  const target=Math.max(0,Math.min(d.dur,d.ratio*d.dur));
+  cleanupSeekDrag();hideSeekPreview();commitSeekTimeline(target);syncSeek();
+}
+function onSeekDragCancel(){cleanupSeekDrag();hideSeekPreview();syncTimeline()}
+/* 拖动中旧拖动在换轨/清源/禁用时被 cleanup 丢弃；指针事件继续到达也找不到 seekDrag。 */
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&seekDrag){e.preventDefault();e.stopImmediatePropagation();cancelSeekDrag()}
+},true);
+function timelineMetaKey(){
+  const d=timelineDuration();let k=d.toFixed(3)+'|';
+  for(let i=1;i<RUNS.length;i++)k+=RUNS[i].t0.toFixed(3)+',';
+  k+='|'+(loop.a&&Number.isFinite(loop.a.t)?loop.a.t.toFixed(3):'')+'|'+(loop.b&&Number.isFinite(loop.b.t)?loop.b.t.toFixed(3):'');
+  return k;
+}
+function renderSeekMarks(){
+  const box=$('seekMarks');if(!box)return;
+  const d=timelineDuration();box.replaceChildren();
+  if(!d)return;
+  const pct=t=>Math.max(0,Math.min(100,t/d*100)),frag=document.createDocumentFragment();
+  // 段落刻度来自已有的 RUNS 段首时间；密集时按 2.5% 间距抽稀，避免糊成一条线。
+  if(RUNS.length>1){
+    let last=-Infinity;
+    for(let k=1;k<RUNS.length;k++){
+      const t=RUNS[k].t0;if(!(t>0&&t<d))continue;
+      const p=pct(t);if(p-last<2.5)continue;last=p;
+      const el=document.createElement('span');el.className='seekRun';el.style.left=p+'%';el.dataset.run=String(k);
+      frag.appendChild(el);
+    }
+  }
+  const a=loop.a&&Number.isFinite(loop.a.t)?loop.a.t:null,b=loop.b&&Number.isFinite(loop.b.t)?loop.b.t:null;
+  if(a!=null&&b!=null){
+    const lo=Math.min(a,b),hi=Math.max(a,b),band=document.createElement('span');
+    band.className='seekLoop';band.style.left=pct(lo)+'%';band.style.width=Math.max(0,pct(hi)-pct(lo))+'%';frag.appendChild(band);
+  }
+  if(a!=null){const el=document.createElement('span');el.className='seekA';el.style.left=pct(a)+'%';frag.appendChild(el)}
+  if(b!=null){const el=document.createElement('span');el.className='seekB';el.style.left=pct(b)+'%';frag.appendChild(el)}
+  box.appendChild(frag);
+}
+function callTimelineResize(){seekMetaKey='';syncTimeline()}
+function syncTimeline(){
+  const slider=$('seekSlider');if(!slider)return;
+  const d=timelineDuration(),hasSrc=!!aud.getAttribute('src'),disabled=!hasSrc||!d;
+  if(disabled){
+    if(seekDrag)cleanupSeekDrag();
+    slider.disabled=true;slider.max='1';if(slider.value!=='0')slider.value='0';
+    slider.setAttribute('aria-valuetext',hasSrc?'时长未知':'无音频');
+    if(seekMetaKey!==''){seekMetaKey='';renderSeekMarks()}
+    hideSeekPreview();return;
+  }
+  slider.disabled=false;
+  if(slider.max!==String(d))slider.max=String(d);
+  const key=timelineMetaKey();if(key!==seekMetaKey){seekMetaKey=key;renderSeekMarks()}
+  if(seekDrag)return;                       // 拖动预览不被 tick 的播放位置抢回
+  const t=Math.max(0,Math.min(d,Number.isFinite(aud.currentTime)?aud.currentTime:0));
+  const tgt=String(t);if(Math.abs(Number(slider.value)-t)>0.0001)slider.value=tgt;
+  slider.setAttribute('aria-valuetext',timelinePreviewText(t));
+}
+(()=>{
+  const slider=$('seekSlider'),tl=$('timeline');if(!slider||!tl)return;
+  slider.addEventListener('pointerdown',e=>{
+    if(slider.disabled||(e.button!==0&&e.pointerType!=='touch'))return;
+    e.preventDefault();slider.focus({preventScroll:true});
+    const d=timelineDuration();if(!d)return;
+    const rect=slider.getBoundingClientRect();if(rect.width<=0)return;
+    if(seekDrag)cleanupSeekDrag();
+    seekDrag={id:e.pointerId,rect,dur:d,ratio:0,wasPaused:aud.paused,startTime:aud.currentTime};
+    updateSeekDragFromClient(e.clientX);
+    window.addEventListener('pointermove',onSeekDragMove,{passive:false});
+    window.addEventListener('pointerup',onSeekDragUp);
+    window.addEventListener('pointercancel',onSeekDragCancel);
+    window.addEventListener('blur',onSeekDragCancel);
+  });
+  // 键盘/辅助技术对 range 的修改：input 一次即提交一次；全局快捷键会跳过 INPUT，不会二次处理。
+  slider.addEventListener('input',()=>{
+    if(seekDrag)return;const d=timelineDuration();if(!d)return;
+    const t=Math.max(0,Math.min(d,+slider.value||0));
+    slider.setAttribute('aria-valuetext',timelinePreviewText(t));
+    commitSeekTimeline(t);syncSeek();
+  });
+  tl.addEventListener('pointermove',e=>{
+    if(seekDrag||slider.disabled)return;
+    const r=slider.getBoundingClientRect();if(r.width<=0||e.clientX<r.left||e.clientX>r.right)return;
+    const ratio=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),d=timelineDuration();
+    if(d)showSeekPreview(ratio*d,ratio);
+  });
+  tl.addEventListener('pointerleave',()=>{if(!seekDrag)hideSeekPreview()});
+})();
 $('rehPrev').onclick=()=>{if(plOn)plPlay(plIdx-1,!aud.paused)};
 $('rehNext').onclick=()=>{if(plOn)plPlay(plIdx+1,!aud.paused)};
 /* 胶囊进度条：点一下跳转、按住拖动走带。排练时手指正好在胶囊上，这是触屏上唯一的精细定位手段。
@@ -3224,6 +3518,8 @@ function syncBarH(){
   const h=barHpx();
   document.documentElement.style.setProperty('--barH',h+'px');
   document.documentElement.style.setProperty('--rehH',rehHpx()+'px');   // 频谱浮层据此让开胶囊
+  document.documentElement.style.setProperty('--statusH',statusHpx()+'px');
+  schedulePageStatus();
   scheduleFit();
 }
 /* 切模式是"换工具"，不是"窗口变了"。可模式自己的显隐会改工具栏高度（编辑行的按钮增减、
@@ -3242,7 +3538,21 @@ function absorbFitBox(){
 // 而收起按钮的点击可能被"点菜单外关菜单"的 capture 拦截，所以直接盯 class 变化
 new MutationObserver(syncBarH).observe(document.body,{attributes:true,attributeFilter:['class']});
 new ResizeObserver(syncBarH).observe($('bar'));
+new ResizeObserver(syncBarH).observe($('rowState'));
+new ResizeObserver(()=>callTimelineResize()).observe($('timeline'));
 addEventListener('resize',syncBarH);
+/* v129：桌面工具条（四工具分段 + 常驻音频版本 + 底栏 + 时间轴）只跟桌面鼠标输入同开同关。
+   手机和窄窗口保持原工具栏结构；窗口跨过断点时同步一次。 */
+const deskQuery=matchMedia('(min-width:701px) and (pointer:fine)');
+function syncDeskClass(){
+  const desk=deskQuery.matches;document.body.classList.toggle('desk',desk);
+  const sel=$('mode');if(sel){if(desk)sel.tabIndex=-1;else sel.removeAttribute('tabindex')}
+}
+function syncDeskMode(){const was=document.body.classList.contains('desk');syncDeskClass();
+  if(was!==document.body.classList.contains('desk')){syncMode();syncPerfLabel();syncStatusBar();syncBarH();}}
+deskQuery.addEventListener('change',syncDeskMode);
+syncDeskClass();
+wrap.addEventListener('scroll',schedulePageStatus,{passive:true});
 syncBarH();
 
 /* 菜单：点外面关闭，且这一次点击只用来关菜单，不落到谱面上（否则标小节会误加点）。
@@ -3405,7 +3715,7 @@ function layout(){                       // 结构变了才调用（增删标记
   refresh();
   if(guide)paintGuide(guide.focus);
 }
-function refresh(){                      // 只改状态，不重建 DOM
+function refresh(keepBeatPanel=false){    // 只改状态，不重建 DOM；异步识别回填只更新谱面，不关已开的拍点面板
   buildOcc();
   const meas=new Set(),comp=new Set();   // 三态：实测 / 推算（生成+插值） / 完全没时间
   for(const o of OCC)(o.exact&&!o.gen?meas:comp).add(o.m);
@@ -3414,9 +3724,10 @@ function refresh(){                      // 只改状态，不重建 DOM
     d.classList.toggle('calc',!meas.has(mk.m)&&comp.has(mk.m));
     d.classList.toggle('tap',mk.m===tapM);
   }
-  $('beatPanel').hidden=true;beatSelection=null;
+  if(!keepBeatPanel){$('beatPanel').hidden=true;beatSelection=null}
   renderBeats();
   dirty=true;lastIdx=-2;drawChips();updLoop();stat();
+  syncToolButtons();
 }
 function stat(){
   // 累计统计收进菜单（不再占工具栏一行）；状态栏只留「目标 → 小节」这个打时间时的实时状态
@@ -3442,14 +3753,15 @@ function syncMenuState(){
 }
 
 function syncStatusBar(){
-  const modeTxt={play:'播放',mark:'标小节',time:'打时间'}[$('mode').value]||'播放';
+  const editingBeats=beatEditing();
+  const modeTxt=editingBeats?'编辑拍点':({play:'播放',mark:'标小节',time:'打时间'}[$('mode').value]||'播放');
   const t=$('sBarTools');
   if(t){
     t.textContent='工具·'+modeTxt
       +(document.body.classList.contains('perf')?'（已锁）':'');
     t.title=document.body.classList.contains('perf')
       ?'演奏态：工具被锁在「播放」，点谱面只跳转不落点'
-      :'当前工具：'+modeTxt+'（在「编辑」菜单里换）';
+      :'当前工具：'+modeTxt+'（点编辑行的工具按钮切换）';
   }
   const z=$('sBarZoom');
   if(z){z.textContent=Math.round(zoom*100)+'%';z.title='当前缩放（「视图」菜单里换档，Ctrl+滚轮微调）'}
@@ -3461,7 +3773,72 @@ function syncStatusBar(){
     // 只有它会显示拍点时才提这件事，否则「拍点·关」在播放工具下会误导
     b.style.display=beatsOn()?'':'none';
   }
+  const task=$('sBarTask');
+  if(task){
+    const mode=$('mode').value;let txt='';
+    if(editingBeats)txt='编辑拍点 · 选择拍线或拍点后调整';
+    else if(mode==='mark')txt=$('chkAutoRow').checked?'标小节 · 点空白补齐整行，竖线可拖动':'标小节 · 点空白添加小节，竖线可拖动';
+    else if(mode==='time')txt=tapM!=null?('打时间 · 目标小节 '+tapM):'打时间 · 点击竖线记录时间';
+    else txt='播放 · 点小节跳转，空格或 K 播放/暂停';
+    task.textContent=txt;task.title=txt;task.hidden=!txt;
+  }
+  syncStatusMeasure();syncStatusTime();syncToolButtons();
 }
+/* v129：底栏的实时字段只读真实数据：小节取当前时间在 OCC 里的位置（没有音频时取打点目标）；
+   时间只在音频元数据给出有限时长后显示；翻页状态由视图页决定。 */
+function syncStatusMeasure(){
+  const el=$('sBarMeasure');if(!el)return;
+  let m=null;
+  if(aud.getAttribute('src')&&OCC.length){const i=occIndex(aud.currentTime);if(i>=0)m=OCC[i].m}
+  if(m==null&&tapM!=null)m=tapM;
+  if(m!=null){el.hidden=false;el.textContent='小节 '+m;el.title='当前小节 '+m}
+  else{el.hidden=true;el.textContent='';el.removeAttribute('title')}
+}
+function syncStatusTime(){
+  const el=$('sBarTime');if(!el)return;
+  const d=aud.duration;
+  if(aud.getAttribute('src')&&Number.isFinite(d)&&d>0){
+    el.hidden=false;el.textContent=fmt(aud.currentTime)+' / '+fmt(d);
+  }else{el.hidden=true;el.textContent=''}
+}
+function schedulePageStatus(){
+  if(pageStatusRaf)return;
+  pageStatusRaf=requestAnimationFrame(()=>{pageStatusRaf=0;syncPageStatus()});
+}
+function syncPageStatus(){
+  const el=$('sBarPage');if(!el)return;
+  const n=boxes.length>1?boxes.length-1:0;
+  if(!pdf||!n){el.hidden=true;el.textContent='';return}
+  const wr=wrap.getBoundingClientRect();
+  const top=wr.top+barHpx();
+  const bottom=Math.max(top+1,innerHeight-rehHpx()-statusHpx()-specHpx());
+  const mid=(top+bottom)/2;let best=1,bd=Infinity;
+  for(let p=1;p<=n;p++){
+    const b=boxes[p];if(!b)continue;const r=b.getBoundingClientRect();if(!r.width&&!r.height)continue;
+    const d=mid<r.top?r.top-mid:(mid>r.bottom?mid-r.bottom:0);
+    if(d<bd){bd=d;best=p}
+  }
+  el.hidden=false;el.textContent='第 '+best+' / '+n+' 页';
+  el.title='当前视图第 '+best+' 页（共 '+n+' 页）';el.dataset.page=String(best);
+}
+/* v129：四工具分段按钮。状态唯一来源仍是 #mode.value 与原 change 逻辑；
+   编辑拍点是上下文工具（面板打开即选中），不新增 #mode 值，不碰 #modeSel。 */
+function beatEditing(){const el=$('beatPanel');return !!el&&!el.hidden&&!!beatSelection}
+function syncToolButtons(){
+  const mode=$('mode').value,beat=beatEditing();
+  for(const b of document.querySelectorAll('#toolSeg button[data-mode]')){
+    const on=!beat&&b.dataset.mode===mode;
+    b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.setAttribute('aria-pressed',String(on));
+  }
+  const bb=$('bBeatEdit');if(bb){bb.classList.toggle('on',beat);bb.setAttribute('aria-checked',String(beat));bb.setAttribute('aria-pressed',String(beat))}
+}
+function setToolMode(mode){
+  if(!['play','mark','time'].includes(mode))return;
+  if(beatEditing()){$('beatPanel').hidden=true;beatSelection=null}
+  if($('mode').value!==mode){$('mode').value=mode;$('mode').dispatchEvent(new Event('change',{bubbles:true}))}
+  else{syncMode();syncStatusBar();}
+}
+for(const b of document.querySelectorAll('#toolSeg button[data-mode]'))b.onclick=()=>setToolMode(b.dataset.mode);
 
 /* ---------- 播放模式的逐拍拍点：位置属于谱面，时间属于模式/演奏遍次 ---------- */
 function beatsOn(){return $('mode').value!=='mark'&&$('chkBeats').checked}
@@ -3573,7 +3950,7 @@ function openBeatPanel(mk,b,visit=beatVisitNow(mk)){
     '<button id="beatNow">记当前时间</button><button id="beatSeek">跳转</button></div>'+
     '<div class="row"><button id="beatSnap">吸附起音</button><button id="beatResetTime">恢复推算时间</button><button id="beatResetPos">恢复等分位置</button></div>'+
     '<small>'+(p?(p.conflict?'时间冲突：超出小节或与邻拍次序不符，请修正。':(p.manual?'手动校正':p.adjusted?'自动吸附（推算）':'推算时间')+(p.estimated?'；末小节结束时间按速度估算。':'')):beatCount(mk)===1?'单拍小节没有内部拍线，可调整拍数。':'请先为小节建立时间点。')+' 拖线仅调整谱面位置。</small>';
-  $('beatClose').onclick=()=>{el.hidden=true;beatSelection=null};
+  $('beatClose').onclick=()=>{el.hidden=true;beatSelection=null;syncToolButtons();syncStatusBar()};
   $('beatMeasure').onchange=()=>{const next=mkByM.get(+$('beatMeasure').value);if(next)openBeatPanel(next,1)};
   $('beatNumber').onchange=()=>openBeatPanel(mk,+$('beatNumber').value,visit);
   $('beatVisit').onchange=()=>openBeatPanel(mk,b,+$('beatVisit').value);
@@ -3600,11 +3977,16 @@ function openBeatPanel(mk,b,visit=beatVisitNow(mk)){
   };
   $('beatResetTime').onclick=()=>{if(!p)return;snap();delete BEATS[p.key];refresh();save();openBeatPanel(mk,b,visit)};
   $('beatResetPos').onclick=()=>{snap();delete mk.beatPositions?.[beatCount(mk)+':'+b];refresh();save();openBeatPanel(mk,b,visit)};
+  syncToolButtons();syncStatusBar();
 }
 $('bBeatEdit').onclick=()=>{
-  if(beatSelection&&M.includes(beatSelection.mk))return openBeatPanel(beatSelection.mk,beatSelection.b,beatSelection.visit);
+  if(beatEditing()&&beatSelection&&M.includes(beatSelection.mk))return openBeatPanel(beatSelection.mk,beatSelection.b,beatSelection.visit);
+  // 四工具互斥：编辑拍点必须一键可用。标小节下拍点层不可见，先切回播放；拍点预览未开则打开。
+  if($('mode').value==='mark'){$('mode').value='play';$('mode').dispatchEvent(new Event('change',{bubbles:true}))}
+  if(!$('chkBeats').checked){$('chkBeats').checked=true;refresh();syncMode();specDirty=true}else refresh();
   const mk=mkByM.get(OCC[occIndex(aud.currentTime)]?.m)||M.find(x=>spanOf(x)===1);
-  if(!mk||spanOf(mk)>1)return msg('请先标记一个单独的小节',1);openBeatPanel(mk,1)};
+  if(!mk||spanOf(mk)>1){syncToolButtons();syncStatusBar();return msg('请先标记一个单独的小节',1)}
+  openBeatPanel(mk,1)};
 $('chkBeats').onchange=()=>{syncMode();refresh();specDirty=true;if(!$('chkBeats').checked){$('beatPanel').hidden=true;beatSelection=null}};
 
 /* ---------- 命中测试（全部用 CSS 像素，缩放无关） ---------- */
@@ -3989,7 +4371,7 @@ function rowRightEdge(mk){
     const requestKey=recognitionEpoch+'@'+mk.page,epoch=recognitionEpoch;
     if(!rowEdgePending.has(requestKey)){
       rowEdgePending.add(requestKey);
-      recognitionCanvas(mk.page).then(c=>{if(c&&epoch===recognitionEpoch)refresh()})
+      recognitionCanvas(mk.page).then(c=>{if(c&&epoch===recognitionEpoch)refresh(true)})
         .catch(()=>{}).finally(()=>rowEdgePending.delete(requestKey));
     }
     return null;
@@ -4664,6 +5046,7 @@ function updateNow(o){
   //（#nowBox 的 min-width:112px），没事时占着一片空白，是这一行唯一可以不要的东西
   $('nowBox').style.display=o?'':'none';
   if(o)$('nowBox').textContent='现在 '+(RUNS.length>1?runLabel(o.run)+' ':'')+'小节 '+o.m;
+  syncStatusMeasure();
 }
 
 /* ---------- A-B 循环：存小节+起始时间，范围每次现算，E 改了也不会指错 ---------- */
@@ -4693,6 +5076,7 @@ function updLoop(){
   $('loopTxt').textContent=R?('小节 '+R.m0+'→'+R.m1+'  '+fmt(R.t0)+'–'+fmt(R.t1))
     :loop.a?('起点=小节 '+loop.a.m+'，再设终点')
     :loop.b?('终点=小节 '+loop.b.m+'，再设起点'):'未设区间';
+  seekMetaKey='';syncTimeline();
 }
 function armAB(which){
   arm=arm===which?null:which;
@@ -5033,7 +5417,7 @@ function follow(el,force){
     // 系统与系统之间的位移由排版的行距决定，这两条线只管它停在哪
     // 频谱条浮在谱面下沿、盖着那一截，也要减掉：浮层化之后 #wrap 不再被它挤小，
     // 不减的话当前小节会被停到频谱底下（原来这条是靠 #wrap 被挤小隐式成立的）
-    const vt=wr.top+barHpx(),vh=Math.max(1,wr.height-barHpx()-rehHpx()-specHpx());
+    const vt=wr.top+barHpx(),vh=Math.max(1,wr.height-barHpx()-rehHpx()-statusHpx()-specHpx());
     if(r.top<vt+vh*0.08||r.bottom>vt+vh*0.55)
       dy=r.top-(vt+vh*0.15);
     // 放大到页面比视口宽时，当前小节也会横向跑出视野——纵向模式原来只管上下，
@@ -5162,6 +5546,7 @@ requestAnimationFrame(tick);
 
 /* ---------- 键盘打点 ---------- */
 window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;   // 浏览器缩放/系统快捷键不抢
   if(e.uiLayer||topModal()||$('lib').style.display==='flex')return; // 弹层和曲目库隔离后台快捷键
   if($('help').style.display==='flex'&&(e.key==='Escape'||e.key.toLowerCase()==='h')){toggleHelp(false);return}
   const a=document.activeElement;
@@ -5216,9 +5601,19 @@ aud.onratechange=()=>{
 // 换音频时 clearAudSrc() 会先清掉 src，那次 error（如果有）不该报给用户
 aud.addEventListener('error',()=>{
   if(!aud.getAttribute('src'))return;
+  if(audioUi.state!=='error'){audioUi.state='error';syncReh();syncTimeline();}
   msg('这个音频文件打不开（可能损坏或格式不支持），换一个试试',1)});
 // 胶囊的播放图标和时长跟着音频事件走（进度本身由 tick 每帧刷）
-for(const ev of ['play','pause','loadedmetadata','durationchange','emptied'])aud.addEventListener(ev,syncReh);
+for(const ev of ['play','pause','durationchange'])aud.addEventListener(ev,syncReh);
+/* v129：加载状态只跟当前 src 走；换源时旧源的 emptied 晚到，看 src 已存在就不清掉新状态。 */
+aud.addEventListener('loadedmetadata',()=>{
+  if(aud.getAttribute('src')){
+    if(audioUi.state==='loading'||audioUi.state==='none'){audioUi.state='ready';syncReh()}
+  }
+});
+aud.addEventListener('emptied',()=>{
+  if(!aud.getAttribute('src')&&audioUi.state!=='none'){audioUi.state='none';audioUi.name='';audioUi.hash='';syncReh();syncTimeline()}
+});
 $('bPlay').onclick=()=>{if(aud.src)aud.paused?aud.play():aud.pause()};
 aud.preservesPitch=aud.mozPreservesPitch=aud.webkitPreservesPitch=true;
 /* ================= 频谱条 =================
@@ -6851,7 +7246,7 @@ $('gRun').onclick=()=>{
 
 function toggleHelp(v){
   const on=(v===undefined?$('help').style.display!=='flex':v);
-  if(on)showModal('help');else hideModal('help');
+  if(on)showModal('help',document.activeElement&&document.activeElement!==document.body?document.activeElement:null);else hideModal('help');
   if(on){const d=$('help').firstElementChild;if(d)d.scrollTop=0}   // 每次从顶部开始看
 }
 // 入口在曲目库「管理 → 应用」里（v97 从曲目菜单并过来的），打开面板时**不收起**曲库管理面板：
@@ -6859,6 +7254,7 @@ function toggleHelp(v){
 // 老版本是从菜单里打开的，那时必须先把菜单收掉——#help(20) 比 #menu(25) 低，不收就被盖住，
 // 而收起工具栏（触屏默认态）后菜单抽屉会长高 160 多像素，在 iPad 上直接盖掉整个帮助面板
 $('bHelp').onclick=()=>toggleHelp();
+$('bHelpSong').onclick=()=>{const b=$('bHelpSong');b.focus({preventScroll:true});toggleHelp();};
 $('help').onclick=e=>{if(e.target===$('help'))toggleHelp(false)};
 $('helpClose').onclick=()=>toggleHelp(false);
 
@@ -6898,7 +7294,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v128';
+const BUILD='v129';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -7001,7 +7397,8 @@ function syncMode(){
   const m=$('mode').value;
   pagesEl.classList.toggle('cleanPlay',m==='play');
   $('lblBeats').style.display=m!=='mark'?'':'none';
-  $('bBeatEdit').style.display=beatsOn()?'':'none';
+  // 桌面四工具常驻（编辑拍点是第四个工具）；手机保持原来只开着拍点时才露出按钮
+  $('bBeatEdit').style.display=(document.body.classList.contains('desk')||beatsOn())?'':'none';
   if(!beatsOn()){$('beatPanel').hidden=true;beatSelection=null}
   renderBeats();
   // 标小节模式下竖线可以直接拖着改（见 canEditMk）；touch-action 只在这一档禁掉。
@@ -7604,9 +8001,13 @@ function resetAudio(){                       // 只清音频侧，标注一根�
   SPEC=null;specSeq++;specDirty=true;specDrag=null;specMsg('');
 }
 async function switchAudio(blob,hash){
+  // 先在实际来源里解析名称：IDB 音频记录优先，直接导入的 File 用 f.name；切换前清掉上一轨的状态。
+  const audioName=(hash&&(track?.audios||[]).find(x=>x.hash===hash)?.name)||(blob&&blob.name)||'';
   resetAudio();
+  audioUi.seq++;audioUi.state='loading';audioUi.name=audioName;audioUi.hash=hash||'';
   audUrl=URL.createObjectURL(blob);aud.src=audUrl;
   loadedAudioHash=hash||''; // 实际加载的文件身份；lastAudio 只是项目的选择记录。
+  syncAudioIdentity();syncReh();
   const my=specSeq;
   let sp=hash?specMem.get(hash):null;
   if(!sp&&hash&&idb){
@@ -9416,6 +9817,7 @@ $('chkHoriz').onchange();                    // 同步 horiz 类与按钮文字
     ]);
     if(!action)return;
     if(['file','view','play'].includes(action))openMenuFor(action,$('mMore'));
+    else if(action==='bPerf')$('bPerfEdit').click();   // v129：#bPerf 是双态控件容器，不再是被点击的按钮
     else $(action).click();
   };
   function sync(){refresh();progress();transport()}
