@@ -65,6 +65,14 @@ CHECK = """<script>
   $("gaFold").click();document.body.click();check(guide.k===target&&ga.classList.contains("small"),"fold");
   $("gaFold").click();endGuide();openGen();$("gaStart").click();
   check(guide?.history.length===1&&guide.k===target,"restore");
+  const originalPrompt=window.prompt;window.prompt=()=>"1-25, 20-25, 26-40";
+  accept=false;$("gaEditOrder").click();check(guide.seq.length===40,"cancel order");
+  accept=true;$("gaEditOrder").click();check(guide.seq.length===46&&guide.history.length===1,"edit order");
+  renderGuide(guide.history,21);check($("gaInfo").textContent.includes("1/2"),"first visit");
+  renderGuide(guide.history,27);check($("gaInfo").textContent.includes("2/2"),"second visit");
+  endGuide();openGen();$("gaStart").click();check(guide.seq.length===46,"restore order");
+  window.prompt=()=>"";$("gaEditOrder").click();window.prompt=originalPrompt;
+  check(guide.seq.length===40&&guide.k===target,"reset order");
   check($("gaBudget").value==="10"&&$("gaReason").textContent.includes("边界"),"budget");
   $("gaBudget").value="5";$("gaBudget").onchange();
   const realStep=guide.model.step;guide.model.step=known=>({next:known.length,pred:Array.from({length:40},(_,i)=>2*i),ranges:[{a:0,b:10,drift:.4}]});

@@ -1722,6 +1722,7 @@ body.perf #choiceCurrent{overflow-wrap:anywhere}
 <label>补点策略 <select id="gaBudget"><option value="5">快速 · 5 处</option><option value="10" selected>均衡 · 10 处</option><option value="0">精细 · 动态</option></select></label> <span id="gaCount"></span>
 <progress id="gaProgress" aria-label="确认预算用量" style="width:100%;height:7px;accent-color:#007879"></progress><div id="gaReason"></div><button id="gaMore" hidden>继续提高精度</button>
 <div id="gaInfo" aria-live="polite"></div>
+<div style="overflow-wrap:anywhere">播放顺序：<span id="gaOrder"></span> <button id="gaEditOrder" type="button">调整顺序</button></div>
 <div id="gaEntry">
 <style>#gaClock{background:#e7f1f6;border-radius:8px;padding:7px;font-variant-numeric:tabular-nums}#gaClock.hit{background:#ffe59b;color:#643200}#gaDelta{float:right}#gaRail{height:6px;position:relative;margin:8px 3px;background:#aac6d2}#gaRail:before{content:"";position:absolute;left:50%;top:-4px;height:14px;border-left:3px solid #df1761}#gaDot{position:absolute;width:10px;height:10px;border-radius:50%;background:#006d75;top:-2px;transform:translateX(-50%)}#gaPanel.hit #gaGrip{background:#ffe59b}body.gaHit .mk[data-ga=target]{outline:7px solid #ffb000;background:#ffcf5266}</style>
 <div id="gaClock"><strong id="gaDelta"></strong>播放 <span id="gaNow"></span> 秒<div id="gaRail"><i id="gaDot"></i></div></div>
@@ -6554,6 +6555,7 @@ function renderGuide(history,alternate=null){
   $("gaSkip").textContent=g.alternate?"返回推荐点":"换一处核对";
  }else text+=stop?"已用完本轮预算，先试听，或继续提高精度。":next<0&&ranges.length?"已达精细上限，请重点复核剩余区间。":"推荐结束，请试听复核。";
  $("gaInfo").textContent=text;
+ $("gaOrder").textContent=formText(g.form.length?g.form:[{from:minM(),to:maxM()}]);
  $("gaPreview").hidden=k<0;$("gaPreview").textContent="结束补点并预览";
  grip.textContent=`⠿ 补点 · ${k<0?"待复核":"小节 "+g.seq[k].m} · 已确认 ${history.length}`;
  stashGuide();locateGuide(k,k<0?null:g.estimate);if(k<0&&pred)showGuidePreview();guideClock();
@@ -6574,7 +6576,19 @@ guideAction("gaStart",()=>{
  let saved;try{saved=JSON.parse(localStorage.getItem(draftKey()))}catch{}
  const restore=saved?.key===guideKey()&&Array.isArray(saved.history)&&confirm(`继续上次补点（已确认 ${saved.history.length} 处）？取消则不做更改。`);
  if(saved?.key===guideKey()&&!restore)return;
- const form=restore?saved.form:parseForm($("gForm").value),seq=expandForm(form.length?form:[{from:minM(),to:maxM()}]);
+ startGuideOrder(restore?saved.form:parseForm($("gForm").value),restore?saved.history:[],restore?saved.budget:"10");
+});
+guideAction("gaEditOrder",()=>{
+ const value=prompt("按实际演奏顺序填写，反复段再写一次。例如：1-28, 17-28, 29-40。留空为全曲直走。",$("gaOrder").textContent);
+ if(value===null)return;
+ const form=parseForm(value);
+ if(formText(form)===$("gaOrder").textContent)return;
+ startGuideOrder(form,guide.history,$("gaBudget").value);
+});
+function startGuideOrder(form,history,budget){
+ const order=form.length?form:[{from:minM(),to:maxM()}];
+ if(!(order.reduce((n,x)=>n+x.to-x.from+1,0)<=400)||order.some(x=>!Number.isSafeInteger(x.from)||!Number.isSafeInteger(x.to)))throw Error("请检查播放顺序，最多 400 小节");
+ const seq=expandForm(order);
  if(seq.length<2||seq.length>400||SPEC.onsets.length>4000)throw Error("引导适用于 2–400 小节的短曲");
  const q=[0],marked=new Set(M.map(x=>x.m));
  const missing=[...new Set(seq.map(x=>x.m).filter(m=>!marked.has(m)))];
@@ -6584,11 +6598,26 @@ guideAction("gaStart",()=>{
   const [n,d]=meterAt(m);q.push(q.at(-1)+4*n/d);
  }
  if(warning&&!confirm(warning+"请核对播放顺序是否包含这些小节。仍要继续？"))return;
- const model=makeAudioAssistant(q,SPEC.onsets,SPEC.onsetStr,SPEC.dur,guideHint(q));
- guide={model,seq,form,warning,key:guideKey(),sp:SPEC,draft:draftKey()};
- $("gaBudget").value=restore&&["0","5","10"].includes(saved.budget)?saved.budget:"10";
- try{hideModal("gen");foldGuide(false);renderGuide(restore?saved.history:[])}catch(e){endGuide();throw e}
-});
+ const prev=guide,oldForm=$("gForm").value,oldBudget=$("gaBudget").value;
+ if(prev){
+  let same=0;while(same<seq.length&&seq[same].m===prev.seq[same]?.m)same++;
+  const keep=history.filter(p=>p.k<same);
+  if(!confirm(`新顺序共 ${seq.length} 个小节位置。保留 ${keep.length} 个确认点，清除 ${history.length-keep.length} 个顺序变化处及之后的确认点。未确认的输入将重新估算。继续？`))return;
+  history=keep;
+ }
+ try{
+  $("gForm").value=formText(form);
+  const model=makeAudioAssistant(q,SPEC.onsets,SPEC.onsetStr,SPEC.dur,guideHint(q));
+  guide={model,seq,form,warning,key:guideKey(),sp:SPEC,draft:draftKey()};
+  $("gaBudget").value=["0","5","10"].includes(budget)?budget:"10";
+  if(prev)aud.pause();
+  hideModal("gen");foldGuide(false);renderGuide(history);
+ }catch(e){
+  $("gForm").value=oldForm;$("gaBudget").value=oldBudget;
+  if(prev){guide=prev;renderGuide(prev.history,prev.alternate?prev.k:null)}else endGuide();
+  throw e;
+ }
+}
 let gaFrame=0;
 function guideClock(now=aud.currentTime){
  cancelAnimationFrame(gaFrame);
@@ -6869,7 +6898,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v127';
+const BUILD='v128';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
