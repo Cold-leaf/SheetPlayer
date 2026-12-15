@@ -1111,7 +1111,7 @@ body.perf #choiceHead{position:sticky;top:0;background:var(--bg-soft);z-index:1}
 }
 </style>
 <style id="v129-desktop">
-/* ---------- v129 桌面曲目工作区（仅 body.desk，手机/窄屏保持原布局） ---------- */
+/* ---------- v129/v130 桌面曲目工作区（仅 body.desk，手机/窄屏保持原布局） ---------- */
 #pickAudioNow,#toolSeg,#timeline{display:none}
 body.desk{--statusH:24px}
 body.desk.perf,body.desk.hidebar{--statusH:0px}
@@ -1125,64 +1125,80 @@ body.desk #bar #rowMenu,body.desk #bar #rowPlay,body.desk #bar #rowEdit{padding:
 body.desk #bar #rowMenu{height:28px;align-items:center}
 body.desk #bar #rowPlay{height:32px}
 body.desk #bar #rowEdit{height:32px}
-body.desk #rowMenu .rowScroll{flex-wrap:nowrap;min-width:0;gap:6px}
-body.desk #rowPlay .rowScroll{flex-wrap:nowrap;min-width:0;gap:6px}
-body.desk #bar #rowMenu #menubar .mb{display:inline-flex;align-items:center;height:26px;min-height:26px;min-width:0;padding:0 8px;font-size:12px}
-body.desk #bar #rowMenu .choiceButton,body.desk #bar #rowMenu #bLib{height:26px;min-height:26px;font-size:12px}
-body.desk #bar #rowMenu #pickTrack{width:auto;min-width:64px;max-width:min(180px,20vw);flex:0 1 auto;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:3px}
+body.desk #rowMenu .rowScroll{flex-wrap:nowrap;min-width:0;gap:8px}
+body.desk #rowPlay .rowScroll{flex-wrap:nowrap;min-width:0;gap:8px}
+body.desk #bar #rowMenu #menubar .mb{display:inline-flex;align-items:center;height:26px;min-height:26px;min-width:0;padding:0 9px;font-size:13px;font-weight:550}
+body.desk #bar #rowMenu .choiceButton,body.desk #bar #rowMenu #bLib{height:26px;min-height:26px;font-size:12.5px}
+body.desk #bar #rowMenu #pickTrack{width:auto;min-width:64px;max-width:min(180px,20vw);flex:0 1 auto;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:3px;border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:transparent}
 body.desk #pickTrackName{max-width:none;min-width:0;flex:0 1 auto;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.desk #rowMenu #pickAudioNow{width:auto;min-width:78px;max-width:min(240px,24vw);flex:0 1 auto;display:inline-flex;align-items:center;gap:4px;padding:0 7px;font-size:12px;overflow:hidden}
+body.desk #rowMenu #pickAudioNow{width:clamp(170px,22vw,280px);min-width:120px;max-width:min(280px,24vw);flex:0 1 auto;display:inline-flex;align-items:center;gap:5px;padding:0 8px;font-size:12.5px;overflow:hidden;border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px}
 body.desk #pickAudioNow .audioGlyph{flex:none;color:var(--accent);font-size:12px}
-body.desk #pickAudioNowName{display:block;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.desk #pickAudioNow .caret{flex:none;opacity:.75;font-size:10px}
+body.desk #pickAudioNowName{display:block;min-width:0;flex:1 1 auto;overflow:hidden;white-space:nowrap;font-variant-numeric:tabular-nums}
+body.desk #pickAudioNow .audioVer{flex:none;display:inline-flex;align-items:center;height:17px;padding:0 4px;border-radius:3px;background:var(--accent-bg);color:var(--accent);font-size:10.5px;font-weight:700;line-height:17px;letter-spacing:.1px}
+body.desk #pickAudioNow .audioState{flex:none;color:var(--text-dim);font-size:10.5px;white-space:nowrap}
+body.desk #pickAudioNow .caret{flex:none;opacity:.8;font-size:10px}
 body.desk #pickAudioNow.warn{color:var(--danger);border-color:var(--danger)}
+body.desk #pickAudioNow.warn .audioVer{background:transparent;color:var(--danger);padding:0}
 body.desk #bar #rowMenu #bLib{width:auto;min-width:0;max-width:none;flex:none;padding:0 8px}
 body.desk #bar #sysBox{gap:4px}
-body.desk #bar #sysBox button{height:26px;min-height:26px;min-width:26px;padding:0 7px;font-size:12px;box-sizing:border-box}
-body.desk #bar #bHelpSong{width:26px;min-width:26px;padding:0;font-weight:700;color:var(--text-dim)}
-body.desk #bar #bPerf{display:inline-flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:5px;overflow:hidden;background:var(--surface);flex:none}
-body.desk #bar #bPerf button{height:24px;min-height:24px;min-width:38px;border:0;border-radius:0;padding:0 8px;font-size:12px;background:transparent;margin:0}
-body.desk #bar #bPerf button+button{border-left:1px solid var(--border)}
-body.desk #bar #bBar{width:28px;min-width:28px;padding:0}
+body.desk #bar #sysBox button{height:26px;min-height:26px;min-width:26px;padding:0 8px;font-size:12.5px;box-sizing:border-box}
+body.desk #bar #bHelpSong{display:inline-flex;width:28px;min-width:28px;padding:0;font-weight:700;color:var(--text);border-color:transparent;background:transparent}
+body.desk #bar #bHelpSong:hover{background:var(--surface-2)}
+body.desk #bar #bPerf{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--border);border-radius:7px;padding:1px;overflow:hidden;background:var(--surface-2);flex:none}
+body.desk #bar #bPerf button{height:22px;min-height:22px;min-width:36px;border:0;border-radius:5px;padding:0 8px;font-size:12.5px;background:transparent;margin:0}
+body.desk #bar #bBar{width:28px;min-width:28px;padding:0;border-color:transparent;background:transparent}
+body.desk #bar #bBar:hover{background:var(--surface-2)}
 body.desk #rowPlay #bPlay{width:30px;height:30px;min-width:30px;min-height:30px;padding:0}
 body.desk #rowPlay #tBox{max-width:none;min-width:48px;flex:none;line-height:1}
 body.desk #rowPlay #tName{display:none}
-body.desk #rowPlay #tTxt{font-size:12px}
-body.desk #rowPlay button,body.desk #rowPlay label{height:30px;min-height:30px;padding:0 8px;font-size:12px}
-body.desk #rowPlay select{height:24px;min-height:24px;padding:0 3px;font-size:12px}
+body.desk #rowPlay #tTxt{font-size:12.5px;color:var(--info);font-weight:550}
+body.desk #rowPlay button,body.desk #rowPlay label{height:30px;min-height:30px;padding:0 9px;font-size:12.5px}
+body.desk #rowPlay select{height:24px;min-height:24px;padding:0 4px;font-size:12.5px}
 body.desk #rowPlay #bPlay{padding:0}
-body.desk #rowPlay #loopBox{display:flex;gap:4px;align-items:center}
-body.desk #timeline{position:relative;flex:1 1 180px;min-width:100px;max-width:360px;height:30px;align-items:center}
+body.desk #rowPlay #loopBox{display:flex;gap:0;align-items:center;border:1px solid var(--border);border-radius:7px;padding:1px;background:var(--surface-2);flex:none}
+body.desk #loopBox button{height:26px;min-height:26px;padding:0 9px;border:0;border-radius:5px;background:transparent}
+body.desk #loopBox button:hover{background:var(--surface)}
+body.desk #loopBox button.on{background:var(--accent);color:var(--on-accent)}
+body.desk #timeline{position:relative;flex:1 1 260px;min-width:120px;max-width:560px;height:30px;align-items:center;z-index:2}
 body.desk #seekSlider{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;min-width:0;padding:0;background:transparent;accent-color:var(--accent);position:relative;z-index:1;cursor:pointer;touch-action:none}
-body.desk #bar #seekSlider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--surface-2)}
-body.desk #bar #seekSlider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--accent);border:1px solid var(--on-accent);box-sizing:border-box}
-body.desk #bar #seekSlider::-moz-range-track{height:4px;border-radius:2px;background:var(--surface-2)}
-body.desk #bar #seekSlider::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:1px solid var(--on-accent);box-sizing:border-box}
+body.desk #bar #seekSlider::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(to right,var(--accent) 0 var(--seekPct,0%),var(--surface-2) var(--seekPct,0%) 100%)}
+body.desk #bar #seekSlider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:13px;height:13px;margin-top:-4px;border-radius:50%;background:var(--accent);border:1px solid var(--on-accent);box-sizing:border-box;box-shadow:0 0 0 2px var(--bg-soft)}
+body.desk #bar #seekSlider::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(to right,var(--accent) 0 var(--seekPct,0%),var(--surface-2) var(--seekPct,0%) 100%)}
+body.desk #bar #seekSlider::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--accent);border:1px solid var(--on-accent);box-sizing:border-box;box-shadow:0 0 0 2px var(--bg-soft)}
 body.desk #seekSlider:disabled{opacity:.4;cursor:default}
 #seekMarks{position:absolute;left:0;right:0;top:50%;height:14px;transform:translateY(-50%);pointer-events:none;z-index:2}
 #seekMarks .seekRun{position:absolute;top:3px;width:1px;height:8px;background:var(--text-dim);opacity:.65;transform:translateX(-.5px)}
 #seekMarks .seekLoop{position:absolute;top:1px;height:12px;border-radius:3px;background:var(--accent-bg);border-left:1px solid var(--accent);border-right:1px solid var(--accent);box-sizing:border-box}
 #seekMarks .seekA,#seekMarks .seekB{position:absolute;top:0;width:2px;height:14px;background:var(--accent);transform:translateX(-1px);border-radius:1px}
 #seekMarks .seekB{background:var(--info)}
-#seekPreview{position:absolute;bottom:calc(100% - 1px);left:50%;transform:translateX(-50%);display:none;z-index:30;pointer-events:none;white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums;background:var(--bg-soft);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px 6px;box-shadow:0 2px 8px var(--shadow-soft)}
+/* 提示放到时间轴下方，远离曲目/音频身份区。 */
+#seekPreview{position:absolute;top:calc(100% + 1px);bottom:auto;left:50%;transform:translateX(-50%);display:none;z-index:30;pointer-events:none;white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums;background:var(--bg-soft);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:3px 7px;box-shadow:0 3px 10px var(--shadow-soft)}
 #seekPreview.on{display:block}
-body.desk #rowEdit{justify-content:center;gap:6px}
-body.desk #rowEdit button,body.desk #rowEdit label{height:30px;min-height:30px;padding:0 8px;font-size:12px}
-body.desk #rowEdit select{height:24px;min-height:24px;padding:0 3px;font-size:12px}
+body.desk #rowEdit{justify-content:center;gap:8px}
+body.desk #rowEdit button,body.desk #rowEdit label{height:30px;min-height:30px;padding:0 10px;font-size:12.5px}
+body.desk #rowEdit select{height:24px;min-height:24px;padding:0 4px;font-size:12.5px}
 body.desk #toolGroup{display:inline-flex;align-items:center;gap:4px;flex:none}
-body.desk #toolSeg{display:inline-flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:5px;overflow:hidden;background:var(--surface)}
-body.desk #toolSeg button{height:28px;min-height:28px;border:0;border-radius:0;padding:0 10px;margin:0;background:transparent;font-size:12px}
-body.desk #toolSeg button+button{border-left:1px solid var(--border)}
-body.desk #bBeatEdit{height:30px;min-height:30px;padding:0 9px;font-size:12px}
+body.desk #toolSeg{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--border);border-radius:7px;overflow:hidden;background:var(--surface-2);padding:1px}
+body.desk #toolSeg button{height:26px;min-height:26px;border:0;border-radius:5px;padding:0 10px;margin:0;background:transparent;font-size:12.5px}
+body.desk #toolSeg button:hover{background:var(--surface)}
+body.desk #bBeatEdit{height:30px;min-height:30px;padding:0 10px;font-size:12.5px;border-color:transparent;background:var(--surface-2)}
+body.desk #rowEdit .sep{display:none}
+body.desk #rowEdit #bUndo,body.desk #rowEdit #bGen,body.desk #rowEdit #bSpec{border-color:transparent;background:var(--surface-2);padding:0 10px}
+body.desk #rowEdit #bUndo:hover,body.desk #rowEdit #bGen:hover,body.desk #rowEdit #bSpec:hover{background:var(--surface)}
 #toolSeg button[aria-pressed=true],#bBeatEdit[aria-pressed=true]{background:var(--accent-bg)!important;color:var(--accent)!important;font-weight:650;box-shadow:inset 0 -2px 0 var(--accent)}
 #bPerf button[aria-pressed=true]{background:var(--accent-bg)!important;color:var(--accent)!important;font-weight:650;box-shadow:inset 0 -2px 0 var(--accent)}
 #toolSeg button[aria-pressed=true]::before,#bBeatEdit[aria-pressed=true]::before,#bPerf button[aria-pressed=true]::before{content:"✓";font-size:10px;margin-right:3px;font-weight:700}
 body.desk:not(.perf):not(.hidebar) #rowState{position:fixed;left:0;right:0;bottom:0;z-index:21;height:24px;min-height:24px;margin:0;padding:0 10px;box-sizing:border-box;background:var(--bar-bg);border-top:1px solid var(--border);box-shadow:0 -2px 8px var(--shadow-soft);display:flex;align-items:center;font-size:11px}
-body.desk #rowState .rowScroll{width:100%;flex-wrap:nowrap;overflow:hidden;gap:10px;justify-content:flex-start;align-items:center;scrollbar-width:none}
+body.desk.perf #rowState{display:none}
+body.desk #rowState .rowScroll{width:100%;flex-wrap:nowrap;overflow:hidden;gap:12px;justify-content:flex-start;align-items:center;scrollbar-width:none}
 body.desk #rowState .rowScroll::-webkit-scrollbar{display:none}
 body.desk #rowState #stat,body.desk #rowState #nowBox,body.desk #sBarPage,body.desk #sBarMeasure,body.desk #sBarTime,body.desk #sBarTools,body.desk #sBarZoom,body.desk #sBarBeats{font-size:11px;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
 body.desk #rowState #sBarPage,body.desk #rowState #sBarMeasure,body.desk #rowState #sBarTime{color:var(--text)}
 body.desk #rowState #sBarTask{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--text-dim)}
+body.desk #rowState #nowBox,body.desk #rowState #stat,body.desk #rowState #sBarTools{display:none}
+body.desk #rowState #sBarTask{color:var(--text-dim)}
+body.desk #rowPlay #rate,body.desk #rowPlay #rowEdit select{color:var(--text)}
+body.desk #rowPlay #bLoop:not(.on),body.desk #rowPlay #bLoopMore{color:var(--text)}
 body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
 </style>
 <script>
@@ -1232,7 +1248,7 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
   <button id="pickTrack" class="choiceButton" aria-haspopup="dialog"><span id="pickTrackName">未选</span> ▾</button>
   <!-- v129：桌面曲名旁常驻当前音频版本；点击走同一套 #audSel / #pickAudio 选择流程 -->
   <button id="pickAudioNow" class="choiceButton audioNow" aria-haspopup="dialog" title="音频版本">
-   <span class="audioGlyph" aria-hidden="true">♪</span><span id="pickAudioNowName">未载入音频</span><span class="caret" aria-hidden="true">▾</span>
+   <span class="audioGlyph" aria-hidden="true">♪</span><span id="pickAudioVer" class="audioVer" hidden></span><span id="pickAudioNowName">未载入音频</span><span id="pickAudioState" class="audioState" hidden></span><span class="caret" aria-hidden="true">▾</span>
   </button>
   <select id="trackSel" hidden></select>
   <button id="bLib">曲目库</button>
@@ -2074,20 +2090,77 @@ function syncChoiceButtons(){
 /* 音频身份只认实际加载状态（switchAudio / clearAudSrc / audio 事件维护），不从下拉选中项猜。
   label 保留完整版本名的区别（T1 / T11 / T1_修改 / Tsolo 不合并），只在显示时去扩展名。 */
 function audioVersionLabel(name){return String(name||'').replace(/\.(mp3|m4a|wav|flac|aac|ogg|opus)$/i,'')}
+/* v130：版本标记单独成块，永远不被省略号吞掉；T、T1、T11、T1_修改、Tsolo 等按原文件名保留。
+   识别失败时宁可不猜版本，也不合并相近名字或推断默认轨。 */
+function audioVersionTag(name){
+  const raw=String(name||'');
+  if(!raw)return '';
+  const base=audioVersionLabel(raw);
+  // 版本段只认文件名里真实存在的字面 token，不重排、不改写、不合并。
+  // 例：T、T1、T11、T1_修改、Tsolo、A1、S1；优先取靠后的 token（常见的“曲名_版本”命名）。
+  const re=/(?:^|[_\-\s\[(])((?:T\d{1,2}(?:_修改)?|Tsolo|T|S\d{1,2}|A\d{1,2}|B\d{1,2}))(?=$|[_\-\s\])])/gi;
+  let m,last='';
+  while((m=re.exec(base)))last=m[1];
+  if(!last)return '';
+  if(/^tsolo$/i.test(last))return 'Tsolo';
+  return last[0].toUpperCase()+last.slice(1);
+}
+let audioNameMeasure=null;
+function audioTextWidth(txt,el){
+  try{
+    if(!audioNameMeasure)audioNameMeasure=document.createElement('canvas').getContext('2d');
+    const cs=getComputedStyle(el);
+    audioNameMeasure.font=(cs.fontWeight||'400')+' '+(cs.fontSize||'12px')+' '+(cs.fontFamily||'system-ui');
+    return audioNameMeasure.measureText(String(txt)).width;
+  }catch(e){return String(txt).length*7}
+}
+/* 非标准长文件名用中间省略：保留开头和结尾（版本段另有独立徽标），不会只把末尾的 T1/T11 省略掉。 */
+function fitAudioName(text,maxPx,el){
+  text=String(text||'');if(!text)return '';
+  if(audioTextWidth(text,el)<=maxPx)return text;
+  const chars=Array.from(text),ell='…';
+  if(maxPx<=audioTextWidth(ell,el))return ell;
+  let lo=0,hi=Math.max(0,chars.length-1),best=ell;
+  while(lo<=hi){
+    const k=(lo+hi)>>1,head=Math.ceil(k*0.55),tail=k-head;
+    const cand=chars.slice(0,head).join('')+ell+(tail?chars.slice(chars.length-tail).join(''):'');
+    if(audioTextWidth(cand,el)<=maxPx){best=cand;lo=k+1}else hi=k-1;
+  }
+  return best;
+}
+function audioNameAvailPx(btn){
+  const cs=getComputedStyle(btn),gap=parseFloat(cs.columnGap||cs.gap)||0;
+  const pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
+  const glyph=btn.querySelector('.audioGlyph'),caret=btn.querySelector('.caret'),ve=$('pickAudioVer'),se=$('pickAudioState');
+  let fixed=pad,fixedCount=0;
+  for(const el of [glyph,ve,se,caret])if(el&&!el.hidden&&el.getClientRects().length){fixed+=el.getBoundingClientRect().width;fixedCount++}
+  fixed+=Math.max(0,fixedCount-1)*gap;
+  // 与 #pickAudioNow 的 max-width 一致；按钮收缩时（窄桌面）用实际宽兜底。
+  const cap=Math.min(280,window.innerWidth*0.24);
+  // 按钮宽度由 flex 分配；还没布局时按上限算，布局后用实际外宽，保证文本 + 徽标不溢出。
+  const outer=btn.getClientRects().length&&btn.offsetWidth>16?Math.min(btn.offsetWidth,cap):cap;
+  return Math.max(32,outer-fixed);
+}
 function syncAudioIdentity(){
   const btn=$('pickAudioNow');if(!btn)return;
   const nm=audioVersionLabel(audioUi.name),state=audioUi.state;
-  let txt='未载入音频';
-  if(state==='loading')txt=nm?(nm+' · 载入中…'):'载入中…';
-  else if(state==='error')txt=nm?(nm+' · 加载失败'):'加载失败';
-  else if(state==='ready')txt=nm||'已载入音频';
+  let txt='未载入音频',st='';
+  if(state==='loading'){txt=nm?'':'载入中…';st=nm?'载入中…':''}
+  else if(state==='error'){txt=nm?'':'加载失败';st=nm?'加载失败':''}
+  else if(state==='ready'){txt=nm?'':'已载入音频'}
+  const ver=state==='ready'||state==='loading'||state==='error'?audioVersionTag(audioUi.name):'';
+  const ve=$('pickAudioVer');if(ve){if(ve.textContent!==ver)ve.textContent=ver;ve.hidden=!ver}
+  const se=$('pickAudioState');if(se){if(se.textContent!==st)se.textContent=st;se.hidden=!st}
+  if(nm)txt=fitAudioName(nm,audioNameAvailPx(btn),btn);
   const el=$('pickAudioNowName');if(el&&el.textContent!==txt)el.textContent=txt;
   const full=audioUi.name||'';
-  btn.title=full?('当前音频版本：'+full+'（点击切换音频）'):('音频版本：'+txt+'（点击选择音频）');
-  btn.setAttribute('aria-label','当前音频版本：'+txt+'，点击切换');
+  btn.title=full?('当前音频版本：'+full+(st?'（'+st+'）':'')+'（点击切换音频）'):('音频版本：'+txt+'（点击选择音频）');
+  btn.setAttribute('aria-label','当前音频版本：'+(full?audioVersionLabel(full)+(st?' · '+st:''):txt)+'，点击切换');
   btn.dataset.state=state;
   btn.classList.toggle('warn',state==='error');
 }
+// 长文件名用中间省略，窗口变宽/变窄与页面字号就绪后重新量一次，避免只截末尾。
+addEventListener('resize',()=>{if(audioUi.name)syncAudioIdentity()},{passive:true});
 // 弹层里那一长串名字只留曲名：库里 12 首有 10 首叫「XX_曲名[线][SATB+T+Pn]标注」，
 // 整串铺在按钮上，曲名只占中间一小截，得先跳过前缀和方括号才找得到歌。跟曲目卡片同一套拆法。
 // 只对曲目生效：谱面名、音频名、模式名都不是"文件名那套约定"，套上去只会白丢字。
@@ -3293,6 +3366,7 @@ function syncReh(){
   syncRehUpLabel();
   syncLibChrome();          // 曲库界面下要不要把胶囊顶上来，也在同一批状态变化里判
 }
+function fmtMs(t){t=Math.max(0,Number.isFinite(t)?t:0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+'.'+String(Math.floor((t%1)*1000)).padStart(3,'0')}
 function syncSeek(){                             // 只更新时间显示（进度条已删）
   $('tCur').textContent=fmt(aud.currentTime);
   $('tDur').textContent=' / '+fmt(isFinite(aud.duration)?aud.duration:0);
@@ -3342,6 +3416,7 @@ function updateSeekDragFromClient(x){
   const t=ratio*seekDrag.dur,slider=$('seekSlider');
   if(slider){if(slider.max!==String(seekDrag.dur))slider.max=String(seekDrag.dur);slider.value=String(t);
     slider.setAttribute('aria-valuetext',timelinePreviewText(t))}
+  setSeekFill(ratio*100);
   showSeekPreview(t,ratio);
 }
 function onSeekDragMove(e){if(!seekDrag||e.pointerId!==seekDrag.id)return;e.preventDefault();updateSeekDragFromClient(e.clientX)}
@@ -3362,6 +3437,12 @@ function onSeekDragCancel(){cleanupSeekDrag();hideSeekPreview();syncTimeline()}
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&seekDrag){e.preventDefault();e.stopImmediatePropagation();cancelSeekDrag()}
 },true);
+function setSeekFill(pct){
+  const tl=$('timeline');if(!tl)return;
+  pct=Math.max(0,Math.min(100,Number.isFinite(pct)?pct:0));
+  const v=pct.toFixed(3)+'%';
+  if(tl.dataset.seekPct!==v){tl.dataset.seekPct=v;tl.style.setProperty('--seekPct',v)}
+}
 function timelineMetaKey(){
   const d=timelineDuration();let k=d.toFixed(3)+'|';
   for(let i=1;i<RUNS.length;i++)k+=RUNS[i].t0.toFixed(3)+',';
@@ -3398,10 +3479,12 @@ function syncTimeline(){
   const d=timelineDuration(),hasSrc=!!aud.getAttribute('src'),disabled=!hasSrc||!d;
   if(disabled){
     if(seekDrag)cleanupSeekDrag();
-    slider.disabled=true;slider.max='1';if(slider.value!=='0')slider.value='0';
-    slider.setAttribute('aria-valuetext',hasSrc?'时长未知':'无音频');
-    if(seekMetaKey!==''){seekMetaKey='';renderSeekMarks()}
-    hideSeekPreview();return;
+  slider.disabled=true;slider.max='1';if(slider.value!=='0')slider.value='0';
+  const tl=$('timeline');if(tl){tl.classList.remove('dragging');tl.removeAttribute('data-previewing')}
+  slider.setAttribute('aria-valuetext',hasSrc?'时长未知':'无音频');
+  setSeekFill(0);
+  if(seekMetaKey!==''){seekMetaKey='';renderSeekMarks()}
+  hideSeekPreview();return;
   }
   slider.disabled=false;
   if(slider.max!==String(d))slider.max=String(d);
@@ -3410,9 +3493,12 @@ function syncTimeline(){
   const t=Math.max(0,Math.min(d,Number.isFinite(aud.currentTime)?aud.currentTime:0));
   const tgt=String(t);if(Math.abs(Number(slider.value)-t)>0.0001)slider.value=tgt;
   slider.setAttribute('aria-valuetext',timelinePreviewText(t));
+  setSeekFill(t/d*100);
 }
 (()=>{
   const slider=$('seekSlider'),tl=$('timeline');if(!slider||!tl)return;
+  // 获得键盘焦点时先对齐当前播放位置，避免焦点到达与上一帧 tick 之间按方向键从旧值起算。
+  slider.addEventListener('focus',()=>{if(!seekDrag)syncTimeline()});
   slider.addEventListener('pointerdown',e=>{
     if(slider.disabled||(e.button!==0&&e.pointerType!=='touch'))return;
     e.preventDefault();slider.focus({preventScroll:true});
@@ -3420,6 +3506,7 @@ function syncTimeline(){
     const rect=slider.getBoundingClientRect();if(rect.width<=0)return;
     if(seekDrag)cleanupSeekDrag();
     seekDrag={id:e.pointerId,rect,dur:d,ratio:0,wasPaused:aud.paused,startTime:aud.currentTime};
+    tl.classList.add('dragging');
     updateSeekDragFromClient(e.clientX);
     window.addEventListener('pointermove',onSeekDragMove,{passive:false});
     window.addEventListener('pointerup',onSeekDragUp);
@@ -3541,18 +3628,22 @@ new ResizeObserver(syncBarH).observe($('bar'));
 new ResizeObserver(syncBarH).observe($('rowState'));
 new ResizeObserver(()=>callTimelineResize()).observe($('timeline'));
 addEventListener('resize',syncBarH);
-/* v129：桌面工具条（四工具分段 + 常驻音频版本 + 底栏 + 时间轴）只跟桌面鼠标输入同开同关。
-   手机和窄窗口保持原工具栏结构；窗口跨过断点时同步一次。 */
-const deskQuery=matchMedia('(min-width:701px) and (pointer:fine)');
+/* v129/v130：桌面工具条只给宽屏、精细主指针且没有触屏混合输入的设备。
+   二合一触屏本的 any-pointer:coarse 为真时继续用原 44px 触屏控件，避免 28px 桌面按钮被误点；
+   横屏手机、窄窗口和纯触屏都保持原布局。 */
+const deskQuery=matchMedia('(min-width:701px) and (pointer:fine) and (hover:hover)');
+const deskCoarseQuery=matchMedia('(any-pointer:coarse)');
+function deskMediaOn(){return deskQuery.matches&&!deskCoarseQuery.matches}
 function syncDeskClass(){
-  const desk=deskQuery.matches;document.body.classList.toggle('desk',desk);
+  const desk=deskMediaOn();document.body.classList.toggle('desk',desk);
   const sel=$('mode');if(sel){if(desk)sel.tabIndex=-1;else sel.removeAttribute('tabindex')}
 }
 function syncDeskMode(){const was=document.body.classList.contains('desk');syncDeskClass();
   if(was!==document.body.classList.contains('desk')){syncMode();syncPerfLabel();syncStatusBar();syncBarH();}}
 deskQuery.addEventListener('change',syncDeskMode);
-syncDeskClass();
-wrap.addEventListener('scroll',schedulePageStatus,{passive:true});
+deskCoarseQuery.addEventListener('change',syncDeskMode);
+  syncDeskClass();
+  wrap.addEventListener('scroll',schedulePageStatus,{passive:true});
 syncBarH();
 
 /* 菜单：点外面关闭，且这一次点击只用来关菜单，不落到谱面上（否则标小节会误加点）。
@@ -3753,7 +3844,7 @@ function syncMenuState(){
 }
 
 function syncStatusBar(){
-  const editingBeats=beatEditing();
+  const editingBeats=beatEditing(),desk=statusDesk();
   const modeTxt=editingBeats?'编辑拍点':({play:'播放',mark:'标小节',time:'打时间'}[$('mode').value]||'播放');
   const t=$('sBarTools');
   if(t){
@@ -3762,6 +3853,7 @@ function syncStatusBar(){
     t.title=document.body.classList.contains('perf')
       ?'演奏态：工具被锁在「播放」，点谱面只跳转不落点'
       :'当前工具：'+modeTxt+'（点编辑行的工具按钮切换）';
+    if(desk)t.setAttribute('aria-hidden','true');else t.removeAttribute('aria-hidden');
   }
   const z=$('sBarZoom');
   if(z){z.textContent=Math.round(zoom*100)+'%';z.title='当前缩放（「视图」菜单里换档，Ctrl+滚轮微调）'}
@@ -3776,29 +3868,40 @@ function syncStatusBar(){
   const task=$('sBarTask');
   if(task){
     const mode=$('mode').value;let txt='';
-    if(editingBeats)txt='编辑拍点 · 选择拍线或拍点后调整';
-    else if(mode==='mark')txt=$('chkAutoRow').checked?'标小节 · 点空白补齐整行，竖线可拖动':'标小节 · 点空白添加小节，竖线可拖动';
-    else if(mode==='time')txt=tapM!=null?('打时间 · 目标小节 '+tapM):'打时间 · 点击竖线记录时间';
-    else txt='播放 · 点小节跳转，空格或 K 播放/暂停';
+    if(editingBeats)txt=desk?'选择拍线或拍点后调整':'编辑拍点 · 选择拍线或拍点后调整';
+    else if(mode==='mark')txt=desk?($('chkAutoRow').checked?'点空白补齐整行，竖线可拖动':'点空白添加小节，竖线可拖动')
+      :($('chkAutoRow').checked?'标小节 · 点空白补齐整行，竖线可拖动':'标小节 · 点空白添加小节，竖线可拖动');
+    else if(mode==='time')txt=desk?'点击竖线记录时间'
+      :(tapM!=null?('打时间 · 目标小节 '+tapM):'打时间 · 点击竖线记录时间');
+    // 桌面上工具名已在编辑行选中态 + 底栏工具信息里，不再重复；手机沿用原提示。
+    else txt=desk?'空格或 K 播放/暂停':'播放 · 点小节跳转，空格或 K 播放/暂停';
     task.textContent=txt;task.title=txt;task.hidden=!txt;
   }
+  // v130：桌面只保留一个当前小节读数（目标与当前不重复），工具名放回编辑行；缩放与拍点在底栏右端各一格。
   syncStatusMeasure();syncStatusTime();syncToolButtons();
 }
 /* v129：底栏的实时字段只读真实数据：小节取当前时间在 OCC 里的位置（没有音频时取打点目标）；
    时间只在音频元数据给出有限时长后显示；翻页状态由视图页决定。 */
+function statusDesk(){return document.body.classList.contains('desk')}
 function syncStatusMeasure(){
   const el=$('sBarMeasure');if(!el)return;
   let m=null;
   if(aud.getAttribute('src')&&OCC.length){const i=occIndex(aud.currentTime);if(i>=0)m=OCC[i].m}
-  if(m==null&&tapM!=null)m=tapM;
-  if(m!=null){el.hidden=false;el.textContent='小节 '+m;el.title='当前小节 '+m}
-  else{el.hidden=true;el.textContent='';el.removeAttribute('title')}
+  const desk=statusDesk();
+  const target=desk&&$('mode').value==='time'&&tapM!=null?tapM:null;
+  if(!desk&&m==null&&tapM!=null)m=tapM;
+  if(m!=null){
+    el.hidden=false;
+    el.textContent=(target!=null?('目标 小节 '+target+(m!=null&&m!==target?' · 当前 小节 '+m:'')):'小节 '+m);
+    el.title=el.textContent;
+  }else{el.hidden=true;el.textContent='';el.removeAttribute('title')}
 }
 function syncStatusTime(){
   const el=$('sBarTime');if(!el)return;
   const d=aud.duration;
   if(aud.getAttribute('src')&&Number.isFinite(d)&&d>0){
-    el.hidden=false;el.textContent=fmt(aud.currentTime)+' / '+fmt(d);
+    el.hidden=false;
+    el.textContent=(statusDesk()&&($('mode').value==='time'||beatEditing())?fmtMs(aud.currentTime):fmt(aud.currentTime))+' / '+fmt(d);
   }else{el.hidden=true;el.textContent=''}
 }
 function schedulePageStatus(){
@@ -3812,10 +3915,14 @@ function syncPageStatus(){
   const wr=wrap.getBoundingClientRect();
   const top=wr.top+barHpx();
   const bottom=Math.max(top+1,innerHeight-rehHpx()-statusHpx()-specHpx());
-  const mid=(top+bottom)/2;let best=1,bd=Infinity;
+  const mid=(top+bottom)/2,cx=(wr.left+wr.right)/2;let best=1,bd=Infinity;
   for(let p=1;p<=n;p++){
     const b=boxes[p];if(!b)continue;const r=b.getBoundingClientRect();if(!r.width&&!r.height)continue;
-    const d=mid<r.top?r.top-mid:(mid>r.bottom?mid-r.bottom:0);
+    // 横向铺页（宽屏）时页是左右排的：只看纵向距离会永远停在第 1 页。
+    // 取视口中心到页矩形两个方向的最近距离之和，纵排/横排用同一套判定。
+    const dx=cx<r.left?r.left-cx:(cx>r.right?cx-r.right:0);
+    const dy=mid<r.top?r.top-mid:(mid>r.bottom?mid-r.bottom:0);
+    const d=dx+dy;
     if(d<bd){bd=d;best=p}
   }
   el.hidden=false;el.textContent='第 '+best+' / '+n+' 页';
@@ -7294,7 +7401,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v129';
+const BUILD='v130';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
