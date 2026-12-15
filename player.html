@@ -6237,7 +6237,7 @@ function readForm(){
   }catch(err){$('gFormInfo').className='gerr';$('gFormInfo').textContent=err.message;return false}
 }
 /* ASSIST-CORE */
-function makeAudioAssistant(q,t,w,dur){
+function makeAudioAssistant(q,t,w,dur,hint){
 function trackBars(q,t,w,dur,bpm){
  const p=60/bpm,step=.025;let beam=[{time:0,v:0,speed:1}];
  for(let j=1;j<q.length;j++){
@@ -6430,7 +6430,11 @@ function suggest(base,known,ranges){
  return index;
 }
  const {bpm}=audioTempo(t,w,dur,q.at(-1)),a=slowIntro(q,t,w,dur,bpm);
- const base=a&&a.k>=4&&a.early>.4&&a.gain>.015&&a.end>=0&&a.end<=5?a.grid:chooseTrack(q,t,w,dur,bpm,trackBars(q,t,w,dur,bpm)).times;
+ // 一键初稿已用同一批起音算出网格（含尾奏延长），补点只在它明显偏离音频时重建。
+ const hintOk=Array.isArray(hint)&&hint.length===q.length-1&&hint[0]>=0&&hint.at(-1)<dur&&hint.every((v,i)=>Number.isFinite(v)&&(!i||v>hint[i-1]));
+ const tracked=chooseTrack(q,t,w,dur,bpm,trackBars(q,t,w,dur,bpm));
+ // 动态轨已验证变速时优先用它；初稿网格只在恒速且带尾奏延长时补入。
+ const base=hintOk&&tracked.reason==="差异小"?hint.slice():(a&&a.k>=4&&a.early>.4&&a.gain>.015&&a.end>=0&&a.end<=5?a.grid:tracked.times);
  const plan=solve(q,t,w,dur,bpm);
  const beats=q.slice(1).map((x,i)=>x-q[i]);
  const changes=beats.flatMap((x,i)=>i&&x!==beats[i-1]?[i]:[]);
@@ -6554,6 +6558,16 @@ function renderGuide(history,alternate=null){
  grip.textContent=`⠿ 补点 · ${k<0?"待复核":"小节 "+g.seq[k].m} · 已确认 ${history.length}`;
  stashGuide();locateGuide(k,k<0?null:g.estimate);if(k<0&&pred)showGuidePreview();guideClock();
 }
+// 初稿只提供纯音频推算的网格，不含任何已确认时间；无可信初稿时返回 null。
+function guideHint(q){
+ try{
+  if(E.length||Object.keys(BEATS).length||TEMPO.length!==1||!SPEC?.onsets?.length)return null;
+  const form=parseForm($("gForm").value),seq=expandForm(form.length?form:[{from:minM(),to:maxM()}]);
+  if(q.length!==seq.length+1)return null;
+  const plan=quickAudioPlan();
+  return plan.r.grid.length===seq.length?plan.r.grid.map(p=>p.t):null;
+ }catch{return null}
+}
 guideAction("gaStart",()=>{
  if(guide){hideModal("gen");foldGuide(false);return}
  if(!SPEC?.onsets?.length||!SPEC.onsetStr)throw Error("请等待频谱分析完成");
@@ -6570,7 +6584,7 @@ guideAction("gaStart",()=>{
   const [n,d]=meterAt(m);q.push(q.at(-1)+4*n/d);
  }
  if(warning&&!confirm(warning+"请核对播放顺序是否包含这些小节。仍要继续？"))return;
- const model=makeAudioAssistant(q,SPEC.onsets,SPEC.onsetStr,SPEC.dur);
+ const model=makeAudioAssistant(q,SPEC.onsets,SPEC.onsetStr,SPEC.dur,guideHint(q));
  guide={model,seq,form,warning,key:guideKey(),sp:SPEC,draft:draftKey()};
  $("gaBudget").value=restore&&["0","5","10"].includes(saved.budget)?saved.budget:"10";
  try{hideModal("gen");foldGuide(false);renderGuide(restore?saved.history:[])}catch(e){endGuide();throw e}
@@ -6855,7 +6869,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v126';
+const BUILD='v127';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
