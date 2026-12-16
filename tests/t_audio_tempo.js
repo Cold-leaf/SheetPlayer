@@ -13,7 +13,7 @@ let applied=0,confirmed=false,notice='';
 Object.assign(c,{readForm:()=>true,SPEC:{dur:83,onsets:Array.from({length:160},(_,i)=>i*.5)},
   METER:[{ranges:[]}],FORM:[{}],meterCovered:()=>true,meterAt:()=>[4,4],
   expandForm:()=>Array.from({length:40},(_,i)=>({m:i+1})),TEMPO:[{bpm:80}],
-  drawSig:()=>applied++,confirm:()=>confirmed,msg:s=>notice=s});
+  drawSig:()=>applied++,save:()=>{},confirm:()=>confirmed,msg:s=>notice=s});
 vm.runInContext(html.slice(html.indexOf('function suggestAudioTempo('),html.indexOf("$('gAudioTempo').onclick")),c);
 c.suggestAudioTempo();assert.equal(c.TEMPO[0].bpm,80);
 confirmed=true;c.suggestAudioTempo();assert.equal(c.TEMPO[0].bpm,120);assert.equal(applied,1);

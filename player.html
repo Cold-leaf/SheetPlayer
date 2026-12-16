@@ -136,6 +136,7 @@ button:active{opacity:.65}
      特异性上必须压过上面那批 #gen button，否则 min-height 还是 44 但胶囊被撑裂 */
   #gAncList .anc{min-height:44px;box-sizing:border-box}
   #gAncList .anc button{min-height:44px;min-width:44px}
+  #gen .genOption>label{min-height:44px;min-width:0}
 }
 
 /* 窄屏窗口 或 触摸设备（不分宽度）：工具条每行横滑不折行。
@@ -308,6 +309,19 @@ body.perf .editOnly{display:none}
 }
 #specCv{width:100%;height:168px;display:block;cursor:grab;touch-action:none}
 #specCv.grab{cursor:grabbing}
+/* 补点引导的读数条：画布仍是频谱本身，已确认/候选等只叠加在显示层，不写进时间轴。 */
+#specGuideLegend{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:3px 10px;background:var(--bg-soft);
+  color:var(--text-dim);font-size:11px;line-height:1.5;border-top:1px solid var(--border)}
+#specGuideLegend[hidden]{display:none}
+#specGuideLegend span{white-space:nowrap}
+#specGuideLegend i{display:inline-block;width:17px;height:0;margin-right:4px;vertical-align:middle;border-top:2px solid}
+#specGuideLegend .gf{border-color:#4ade80}
+#specGuideLegend .gp{border-top-style:dashed;border-color:#5ab0ff}
+#specGuideLegend .ge{border-top-style:dotted;border-color:#ffb74d}
+#specGuideLegend .gr{border-top-style:dashed;border-color:#ffb74d}
+#specGuideLegend .gt{border-color:#ff4fa3}
+#specGuideLegend em{font-style:normal;color:var(--text);margin-left:auto;white-space:nowrap}
+#specGuideLegend .specGuidePred[hidden],#specGuideLegend .specGuideReview[hidden],#specGuideLegend .specGuideEstimate[hidden],#specGuideLegend .specGuideTarget[hidden]{display:none!important}
 /* 四周各垫视口 60% 的空白（60dvh/60vw）：谱面像一张纸，可以拖到视口内任意位置，
    拖到顶/底/边也不会有「卡死拉不动」的死角（滚动坐标里有了负空间）。
    60% 而不是 90%：留白只需要「够把任意一页挪到视口另一头」，再多就只是白拖——
@@ -525,6 +539,44 @@ body.perf .editOnly{display:none}
 #gen .gerr{color:var(--danger);font-size:12px}
 #gen [hidden]{display:none}
 #gen label{margin-right:14px;white-space:nowrap}
+#gen .genCard{border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:12px 0;background:var(--surface)}
+#gen .genCard h4{margin:0 0 8px;padding:0;border:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;line-height:1.5}
+#gen .genSubTitle{margin:8px 0 4px;font-size:12px;font-weight:600;color:var(--text)}
+#gen .genSubTitle .ginfo{font-weight:400}
+#gen .genMeterWrap{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 8px}
+#gen #gMeter{flex:1 1 320px;min-width:0}
+#gen #gMeter .grow{margin:3px 0}
+#gen .genChooseTitle{margin:17px 0 8px;font-size:13px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+#gen .genRoutes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#gen .genRoute{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:10px;padding:11px 12px;background:var(--surface);min-width:0}
+#gen .genRouteHead{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--info);font-size:13px}
+#gen .genPill{font-size:11px;line-height:1.5;padding:1px 7px;border-radius:9px;background:var(--accent-bg);color:var(--accent);font-weight:500}
+#gen .genRoute p{margin:7px 0 5px;line-height:1.65;font-size:13px}
+#gen .genRoute .ginfo{line-height:1.65;margin-bottom:9px}
+#gen .genRoute>button{margin-top:auto}
+#gen .genCustom{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+#gen .genCustom>h4{margin-bottom:2px}
+#gen .genCustom>h4 .ginfo{font-weight:400}
+#gen .genStep{padding:11px 0 12px;border-top:1px dashed var(--border)}
+#gen .genStep:first-child{border-top:0;padding-top:7px}
+#gen .genStepHd{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;margin-bottom:4px;line-height:1.5}
+#gen .genNo{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-size:12px;font-weight:700}
+#gen .genActionRow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:5px 0 0}
+#gen .genActionRow button{white-space:nowrap}
+#gen .genActionRow .ginfo{flex:1 1 200px;line-height:1.55}
+#gen .genOption{margin:7px 0}
+  #gen .genOption>label{display:inline-flex;align-items:center;gap:6px;white-space:normal;margin-right:0}
+#gen .genOption>.ginfo{margin:2px 0 3px;line-height:1.6}
+#gen .genFinal{padding-bottom:2px}
+#gen #gPrev{line-height:1.7;min-height:22px}
+#gen .genActions{margin-top:9px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#gen .genActions .ginfo{flex:1 1 190px;line-height:1.5}
+@media (max-width:620px){
+  #gen>div{padding:16px 14px}
+  #gen .genRoutes{grid-template-columns:minmax(0,1fr)}
+  #gen .genCard{padding:11px 12px}
+  #gen .genActionRow button{white-space:normal}
+}
 #gen code{background:var(--surface);padding:1px 5px;border-radius:3px;color:var(--info)}
 #gen input.sig{width:62px;font-family:monospace;text-align:center;font-weight:600}
 #gen input.rng{width:270px;font-family:monospace}
@@ -1598,8 +1650,13 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
   <button id="bAlign" title="把「自动生成」推算出来的点整体吸到音头上">全部对齐</button>
   <span id="specMsg"></span>
   <span style="flex:1"></span>
-  <span id="specTip">拖动走带 · 单击定位 · 拖竖线微调</span>
-  <button id="specClose">收起</button>
+ <span id="specTip">拖动走带 · 单击定位 · 拖竖线微调</span>
+ <button id="specClose">收起</button>
+</div>
+ <div id="specGuideLegend" hidden aria-label="补点频谱图例">
+  <span><i class="gf"></i>已确认</span><span class="specGuidePred"><i class="gp"></i>模型推算</span>
+  <span class="specGuideEstimate"><i class="ge"></i>初步估算</span><span class="specGuideReview"><i class="gr"></i>建议复核</span>
+  <span class="specGuideTarget"><i class="gt"></i>当前待确认</span><em id="specGuideNow"></em>
  </div>
  <canvas id="specCv"></canvas>
 </div>
@@ -1831,14 +1888,24 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
 </div></div>
 <div id="gen" aria-label="自动生成时间点"><div>
  <h3>自动生成时间轴</h3>
- <div class="ginfo">只生成<b>时间</b>；小节在纸上的<b>位置</b>仍然要自己标。
-   手动卡的时间点会被当成硬锚点保留，生成的时间在锚点之间按比例拉伸对齐。</div>
+ <div class="ginfo">只生成<b>时间</b>，不替代谱面标线。先分清两条路线：<b>纯音频</b>不用估 BPM；<b>按参数生成</b>才使用你自己的拍号、播放顺序、锚点和速度。
+  <br>手动卡的时间点作为硬锚点保留，生成的推算点在锚点之间拉伸对齐。</div>
 
- <h4>速度 <span class="ginfo">（很少变，通常就一行）</span></h4>
- <div class="ginfo">不知道 BPM 可以留空。先标同一速度段内至少两个实测点，再点击下方「按实测点分段反推 BPM」。各段速度确定后才能生成。</div>
- <div id="gTempo"></div>
- <button id="gQuick">一键生成 · 自动估计起点</button>
- <button id="gaStart">引导补点（实验）</button>
+  <h3 class="genChooseTitle">先选一条路线</h3>
+ <div class="genRoutes" aria-label="选择生成方式">
+  <section class="genRoute" aria-label="纯音频 · 一键生成">
+   <div class="genRouteHead"><strong>纯音频</strong><span class="genPill">不用估 BPM</span></div>
+   <p><b>一键生成</b>：听音频估主速度和起点，自动填好时间轴。适合还没打过时间、没有拍点的恒速曲或慢引子。</p>
+   <div class="ginfo">只处理一段速度。已有时间点、拍点或分段速度时保护原标注，请用下方「按参数生成」。先填好它的第 1 步（拍号和播放顺序）。</div>
+   <button id="gQuick">一键生成 · 自动估计起点</button>
+  </section>
+  <section class="genRoute" aria-label="纯音频 · 引导补点">
+   <div class="genRouteHead"><strong>引导补点</strong><span class="genPill">实验 · 可听点确认</span></div>
+   <p>先听，逐个确认关键位置。确认前不写时间轴，频谱上就能看到候选和推算标线；最后预览并保存。</p>
+   <div class="ginfo">适合 2–400 小节、已有谱面标线，且还没有时间点、拍点或分段速度的短曲。先填好下方第 1 步。想换回原来的「开个头结尾、边播边改」方式，用「按参数生成」。</div>
+   <button id="gaStart">引导补点（实验）</button>
+  </section>
+ </div>
 <style>
 #gaPanel{position:fixed;right:14px;bottom:78px;z-index:1500;width:min(374px,calc(100vw - 20px));max-height:70dvh;overflow:auto;box-sizing:border-box;padding:10px;border:1px solid #aac3cf;border-radius:14px;box-shadow:0 6px 26px #132f4940;background:#fff;color:#19364a;font-size:14px;line-height:1.55}
 #gaPanel button,#gaPanel input{font:inherit;color:inherit;padding:6px;margin:2px;border:1px solid #bdd1dc;border-radius:7px;background:#f6fafc;min-height:34px}#gaPanel button:disabled{opacity:.4}#gaPanel #gaMark,#gaPanel #gaApply{background:#006d75;color:white}#gaPanel #gaTime{width:92px}
@@ -1867,56 +1934,74 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
 <button id="gaBack">撤回上次确认</button><button id="gaSkip">换一处核对</button><button id="gaPreview">全曲预览</button><button id="gaCancel">放弃补点</button>
 <div id="gaReview" hidden>🟢 确认　🔵 推算　🟠 建议复核<div id="gaList"></div><button id="gaPlay">从头试听</button><button id="gaApply">保存时间轴</button></div></div>
  </div>
- <div class="ginfo">仅用于未打时间的恒速或慢引子音频。按当前拍号和播放顺序自动估速，确认后直接生成，不使用下方校准选项。</div>
-<button id="gAudioTempo">从音频估算主 BPM</button>
-<div class="ginfo">实验功能 · 先设置拍号和播放顺序。仅估算恒速，不识别首拍；已有多段速度时只提示。</div>
- <button id="gAddT">+ 变速</button>
 
- <h4>拍号 <span class="ginfo">（一个拍号一行，后面写它管哪些小节，写法同播放顺序：<code>1, 3, 5-25, 27</code>；<b>留空</b>的那行兜底管其余全部）</span></h4>
- <div id="gMeter"></div>
- <button id="gAddM">+ 加一种拍号</button>
+ <section class="genCard genCustom" aria-labelledby="genCustomTitle">
+  <h4 id="genCustomTitle"><span class="genPill">手动流程</span>按参数生成 <span class="ginfo">—— 原来的流程，也是变速曲使用的路线</span></h4>
+  <div class="ginfo">按 ①→⑤ 顺序准备；已经对的项不用重填。输入有效后自动保存到本机浏览器，<b>不必先生成时间点</b>（曲目库模式按当前曲目、模式保存）。</div>
 
- <h4>每小节实际拍号 <span class="ginfo">（白框 = 被某一行明确指定，其余靠兜底行）</span></h4>
- <div id="gStrip"></div>
- <div id="gMeterInfo"></div>
-
- <h4>播放顺序 <span class="ginfo">（留空 = 全曲从头到尾一遍）</span></h4>
- <input id="gForm" class="wide" placeholder="有反复就写成：1-8, 3-8, 9-12">
- <div id="gFormInfo" class="ginfo"></div>
-
- <h4>锚点 <span class="ginfo">（决定整条时间轴的绝对位置）</span></h4>
- <div class="grow">
-  <label><input type="radio" name="ganc" id="gAncTap">用已卡的实测点（<span id="gTapN">0</span> 个）</label>
-  <label><input type="radio" name="ganc" id="gAncMan" checked><span id="gAncManTxt">手动指定</span></label>
- </div>
- <div id="gAncList"></div>
- <div class="grow" id="gManRow">小节 <input type="number" id="gAncM" value="1" min="1">
-  = <input type="number" id="gAncT" step="0.01" value="0"> 秒
-  <button id="gAncNow">用当前播放位置</button></div>
-
- <h4>校准</h4>
- <label><input type="checkbox" id="gLocalDelay">尝试局部延长纠错（实验）</label>
- <div class="ginfo">需频谱和两个实测锚点。仅在起音证据支持时把多出的时间集中到一个小节，否则仍按比例插值。请试听复核。</div>
- <div class="grow"><button id="gCal">按实测点分段反推 BPM</button>
-  <span id="gCalInfo" class="ginfo">各速度段独立反推平均 BPM；需有覆盖同段时长的两个实测点，变速小节起点可作为前段终点。渐慢也会计入段平均。</span></div>
-
- <h4>亮部辅助校准 <span class="ginfo">（试用，适合目标声部被突出的合成音频）</span></h4>
- <label><input type="checkbox" id="gBrightEnabled">启用亮部辅助校准</label>
- <div id="gBrightOptions" hidden>
-  <div class="grow">
-   <label>亮部阈值 <input type="number" id="gBrightThreshold" min="50" max="95" step="5" value="90">%</label>
-   <label>音域 <select id="gBrightRange"></select></label>
-   <label>最大校准 <input type="number" id="gBrightWindow" min="20" max="250" step="10" value="120">毫秒</label>
+  <div class="genStep">
+   <div class="genStepHd"><span class="genNo">1</span><b>拍号与播放顺序</b><span class="ginfo">先确定怎么数拍、如何反复；纯音频的两条路线也读这里</span></div>
+   <div class="genSubTitle">拍号 <span class="ginfo">一行一个，后面列出它管的小节；<b>留空</b>的那行兜底其余全部（写法同播放顺序）。</span></div>
+   <div class="genMeterWrap"><div id="gMeter"></div><button id="gAddM">+ 加一种拍号</button></div>
+   <div class="genSubTitle">每小节实际拍号 <span class="ginfo">白框 = 被某一行明确指定，其余靠兜底行</span></div>
+   <div id="gStrip"></div>
+   <div id="gMeterInfo"></div>
+   <div class="genSubTitle">播放顺序 <span class="ginfo">留空 = 全曲从头到尾一遍；反复处再写一次，如 <code>1-8, 3-8, 9-12</code></span></div>
+   <input id="gForm" class="wide" placeholder="有反复就写成：1-8, 3-8, 9-12">
+   <div id="gFormInfo" class="ginfo"></div>
   </div>
-  <div class="ginfo">先按速度表生成，再检查原频谱亮部是否支持一致的小幅偏移；每段最多 8 小节，在变速、反复和锚点处断开。证据不足保留推算，不逐点追峰。手工小节线固定，含手动拍点的区段不自动校准。<br>
-   无 BPM 时先补实测点并分段反推；渐慢前后补锚点，本版不自动估计渐慢曲线。</div>
-  <button id="gBrightPreview" style="margin-top:8px">分析并预览校准</button>
-  <div id="gBrightInfo" class="ginfo" role="status">调整设置后请先预览，再生成。</div>
-  <div id="gBrightDetails" style="max-height:220px;overflow:auto;margin-top:6px"></div>
- </div>
- <h4>预览</h4>
- <div id="gPrev" class="ginfo"></div>
- <div style="margin-top:16px"><button id="gRun" class="pri">生成</button><button id="gCancel">取消</button></div>
+
+  <div class="genStep">
+   <div class="genStepHd"><span class="genNo">2</span><b>锚点</b><span class="ginfo">给时间轴定绝对位置：至少定开头，也可以采用已卡的实测点</span></div>
+   <div class="grow">
+    <label><input type="radio" name="ganc" id="gAncTap">用已卡的实测点（<span id="gTapN">0</span> 个）</label>
+    <label><input type="radio" name="ganc" id="gAncMan" checked><span id="gAncManTxt">手动指定</span></label>
+   </div>
+   <div id="gAncList"></div>
+   <div class="grow" id="gManRow">小节 <input type="number" id="gAncM" value="1" min="1">
+    = <input type="number" id="gAncT" step="0.01" value="0"> 秒
+    <button id="gAncNow">用当前播放位置</button></div>
+  </div>
+
+  <div class="genStep">
+   <div class="genStepHd"><span class="genNo">3</span><b>速度</b><span class="ginfo">每段速度要确定后才能生成；通常只有一行</span></div>
+   <div id="gTempo"></div>
+   <div class="grow"><button id="gAddT">+ 变速</button></div>
+   <div class="genActionRow"><button id="gCal">按实测点分段反推 BPM</button>
+    <span id="gCalInfo" class="ginfo">不知道 BPM：先用实测卡点。同一速度段内至少两个实测点才可反推；第 2 步的手动锚点只用于定位，不能用于反推。各速度段独立计算平均 BPM，变速小节起点可作前段终点，跨段间隔不使用，渐慢计入段平均。</span></div>
+   <div class="genActionRow"><button id="gAudioTempo">从音频估算主 BPM</button>
+    <span class="ginfo">不想手填时可用：先设好上面的拍号和播放顺序。仅适合恒速曲，不识别首拍；不会改动锚点或时间点。已有多段速度时只给参考。</span></div>
+  </div>
+
+  <div class="genStep">
+   <div class="genStepHd"><span class="genNo">4</span><b>可选的音频校准</b><span class="ginfo">先有基础时间轴和锚点，再核对；每次只按需选用</span></div>
+   <div class="genOption">
+    <label><input type="checkbox" id="gLocalDelay">尝试局部延长纠错（实验）</label>
+    <div class="ginfo">需频谱和两个实测锚点。仅在起音证据支持时把多出的时间集中到一个小节，否则仍按比例插值。请试听复核。</div>
+   </div>
+   <div class="genOption">
+    <label><input type="checkbox" id="gBrightEnabled">启用亮部辅助校准 <span class="ginfo">（试用，适合目标声部被突出的合成音频）</span></label>
+    <div id="gBrightOptions" hidden>
+     <div class="grow">
+      <label>亮部阈值 <input type="number" id="gBrightThreshold" min="50" max="95" step="5" value="90">%</label>
+      <label>音域 <select id="gBrightRange"></select></label>
+      <label>最大校准 <input type="number" id="gBrightWindow" min="20" max="250" step="10" value="120">毫秒</label>
+     </div>
+     <div class="ginfo">先按速度表生成，再检查原频谱亮部是否支持一致的小幅偏移；每段最多 8 小节，在变速、反复和锚点处断开。证据不足保留推算，不逐点追峰。手工小节线固定，含手动拍点的区段不自动校准。<br>
+      无 BPM 时先补实测点并分段反推；渐慢前后补锚点，本版不自动估计渐慢曲线。</div>
+     <button id="gBrightPreview" style="margin-top:8px">分析并预览校准</button>
+     <div id="gBrightInfo" class="ginfo" role="status">调整设置后请先预览，再生成。</div>
+     <div id="gBrightDetails" style="max-height:220px;overflow:auto;margin-top:6px"></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="genStep genFinal">
+   <div class="genStepHd"><span class="genNo">5</span><b>预览并生成</b><span class="ginfo">预览只读；点「生成」才写入 E 并切到播放，可撤销</span></div>
+   <div id="gPrev" class="ginfo"></div>
+   <div class="genActions"><button id="gRun" class="pri">生成</button><button id="gCancel">取消</button><span class="ginfo">亮部校准已启用时，先在 ④ 分析并预览，再回到这里生成。</span></div>
+  </div>
+ </section>
 </div></div>
 
 <div id="beatPanel" hidden role="region" aria-label="拍点编辑"></div>
@@ -6028,7 +6113,16 @@ function fitSpec(){
   specDirty=true;
 }
 const specW=()=>$('specCv').clientWidth||800;
-const specT0=()=>aud.currentTime-(specW()/2)/specPPS;
+// 引导确认时把当前候选固定在视窗内，试听的红线从左侧走向它；确认前/预览/正常编辑仍跟随播放头。
+// 以候选为锚，输入校正或拖动走带都不会令目标滑出屏幕。没有有效候选时自动退回原来的居中视窗。
+function guideSpecT0(){
+  const g=guide;if(!g||!SPEC||g.sp!==SPEC||!$('gaReview').hidden||g.k<0)return null;
+  const t=$('gaTime')?.valueAsNumber;
+  if(!Number.isFinite(t)||t<0||t>=SPEC.dur)return null;
+  const W=specW(),want=Math.max(W/2,(Number($('gaLead')?.value)||0)*specPPS+Math.min(40,W*.08));
+  return t-Math.min(W-76,want)/specPPS;
+}
+const specT0=()=>{const gt=guideSpecT0();return gt==null?aud.currentTime-(specW()/2)/specPPS:gt};
 
 // 频谱只枚举可见遍次；与谱面共享 BEATS，绝不写入小节级 E 锚点。
 function visibleSpecBeats(t0,t1){
@@ -6126,6 +6220,80 @@ function canvasColor(name,fallback){
   return canvasVarCache[name]=v||fallback;
 }
 function canvasColorFlush(){canvasVarCache={}}
+/* 补点引导的频谱叠层。这里只描述「此刻该画什么」，不写 E、不碰保存，也不参与鼠标命中。
+   确认前是粉色候选；确认后立刻变成绿色硬锚点，蓝色推算随锚点重算。边界没定齐时只有
+   尚未定案的初步估算（琥珀点线），不把它当成最终推算。 */
+const GUIDE_SPEC_COLORS={fixed:'#4ade80',pred:'#5ab0ff',review:'#ffb74d',estimate:'#ffb74d',target:'#ff4fa3'};
+function guideSpecMarks(g,reviewVisible,markArea){
+  if(!g||!Array.isArray(g.seq)||!g.model||!Array.isArray(g.model.estimate))return [];
+  const fixed=new Map((g.history||[]).map(p=>[p.k,p.t])),known=(g.history||[]).slice().sort((a,b)=>a.k-b.k);
+  const base=g.model.estimate,out=[];
+  const add=(i,status,t,extra={})=>{
+    if(!Number.isFinite(t))return;
+    const s=g.seq[i];if(!s)return;
+    const tag=s.seg+1+'段·'+s.m;
+    const label={fixed:'✓ '+tag,pred:'推 '+tag,review:'复核 '+tag,estimate:'≈ '+tag,target:'待确认 '+tag}[status];
+    out.push({i,status,t,color:GUIDE_SPEC_COLORS[status],label,...extra});
+  };
+  const provisional=(i)=>{
+    if(!Number.isFinite(base[i]))return NaN;
+    let near=null;
+    for(const p of known)if(!near||Math.abs(p.k-i)<Math.abs(near.k-i))near=p;
+    return base[i]+(near&&Number.isFinite(base[near.k])?near.t-base[near.k]:0);
+  };
+  for(let i=0;i<g.seq.length;i++){
+    if(fixed.has(i)){add(i,'fixed',fixed.get(i));continue}
+    const pendingTarget=!reviewVisible&&g.k===i; // 当前待确认由调用方用输入值替换
+    if(g.pred){
+      const t=g.pred[i];if(!Number.isFinite(t))continue;
+      let status='pred';
+      if(reviewVisible&&Array.isArray(g.colors)&&g.colors.length===g.seq.length)status=g.colors[i]==='review'?'review':'pred';
+      else if(!reviewVisible&&i===g.pick)status='review';
+      else if(Number.isFinite(base[i])&&Math.abs(t-base[i])>.15)status='review';
+      if(!pendingTarget)add(i,status,t);
+    }else if(!pendingTarget)add(i,'estimate',provisional(i));
+  }
+  if(!reviewVisible&&g.k>=0&&g.k<g.seq.length&&!fixed.has(g.k)){
+    const t=markArea?.targetTime;
+    if(Number.isFinite(t)&&t>=0&&t<markArea.duration)add(g.k,'target',t,{glow:true});
+  }
+  return out;
+}
+function drawGuideSpectrum(ctx,X,W,H,t0,t1){
+  const g=guide;if(!g||!SPEC||g.sp!==SPEC||!g.seq?.length)return;
+  const reviewVisible=!$('gaReview').hidden;
+  const candidate=$('gaTime')?.valueAsNumber;
+  const marks=guideSpecMarks(g,reviewVisible,{targetTime:candidate,duration:SPEC.dur});
+  // 同一条线上有多个语义时，实体锚点压过推算；不要因后画的虚线盖住实测颜色。
+  const order={estimate:0,pred:1,review:2,fixed:3,target:4};
+  const visible=marks.filter(m=>m.t>=t0&&m.t<=t1&&!marks.some(n=>n.t===m.t&&order[n.status]>order[m.status]));
+  visible.sort((a,b)=>order[a.status]-order[b.status]||a.t-b.t);
+  ctx.save();
+  for(const m of visible){
+    const x=Math.round(X(m.t))+.5;
+    const width={estimate:1.25,pred:1.5,review:1.75,fixed:2.25,target:2.5}[m.status];
+    const dash=m.status==='estimate'?[2,4]:m.status==='fixed'?[]:[6,4];
+    if(m.glow){ctx.strokeStyle='rgba(255,79,163,.28)';ctx.lineWidth=7;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-13);ctx.stroke()}
+    const dashed=m.status==='estimate'||m.status==='target';
+    ctx.strokeStyle=m.color;ctx.globalAlpha=m.status==='estimate'?.72:1;ctx.lineWidth=width;ctx.setLineDash(dash);
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H-13);ctx.stroke();
+  }
+  ctx.globalAlpha=1;ctx.setLineDash([]);ctx.font='bold 10px system-ui';ctx.textBaseline='alphabetic';
+  // 标签像小号牌，不和实测黄线/拍点编号共用行。先保证待确认与已确认可读，挤不下才省次要标签。
+  const occupied=Array.from({length:5},()=>[]),priority={target:0,fixed:1,review:2,pred:3,estimate:4};
+  for(const m of visible.slice().sort((a,b)=>priority[a.status]-priority[b.status]||a.t-b.t)){
+    const x=Math.round(X(m.t))+.5,tw=Math.ceil(ctx.measureText(m.label).width),w=tw+10;
+    let left=x+3;if(left+w>W-2)left=x-3-w;if(left<2)left=2;
+    let row=-1;
+    for(let r=0;r<occupied.length&&row<0;r++)if(occupied[r].every(iv=>left+w<iv.left-4||left>iv.right+4))row=r;
+    if(row<0)continue;occupied[row].push({left,right:left+w});
+    const y=38+row*16;
+    ctx.fillStyle='rgba(8,12,18,.88)';ctx.fillRect(left,y-12,w,16);
+    ctx.strokeStyle=m.color;ctx.globalAlpha=m.status==='estimate'?.6:.8;ctx.lineWidth=1;ctx.strokeRect(left+.5,y-11.5,w-1,15);ctx.globalAlpha=1;
+    ctx.fillStyle=m.color;ctx.fillText(m.label,left+5,y);
+  }
+  ctx.restore();
+}
 function drawSpec(){
   const cv=$('specCv'),ctx=cv.getContext('2d');
   const W=specW(),H=cv.clientHeight||SP_H;
@@ -6155,7 +6323,8 @@ function drawSpec(){
     ctx.fillText(aud.src?'正在分析音频…':'先在上面选一个音频文件',W/2,H/2);
     ctx.textAlign='left';
   }
-  if(SPEC&&$('specNotes').checked)drawSpecNotes(ctx,H,range,W/2);
+  const headX=Math.round(X(aud.currentTime))+.5;
+  if(SPEC&&$('specNotes').checked)drawSpecNotes(ctx,H,range,headX);
   // 循环区间
   const R=loop.on?loopRange():null;
   if(R){ctx.fillStyle='rgba(0,255,136,.10)';ctx.fillRect(X(R.t0),0,(R.t1-R.t0)*specPPS,H)}
@@ -6214,10 +6383,11 @@ function drawSpec(){
     }
   }
   ctx.setLineDash([]);
-  // 播放头
-  const px=Math.round(W/2)+.5;
+  // 引导补点的显示层：实测点确认前不进入 E，按确认/候选/推算分层画在播放头下面。
+  drawGuideSpectrum(ctx,X,W,H,t0,t1);
+  // 播放头永远对应当前真实时刻；引导锚定候选时它不再强制停在画布中央。
   ctx.strokeStyle='#ff4d4d';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(headX,0);ctx.lineTo(headX,H);ctx.stroke();
 }
 
 /* 交互：拖空白 = 像拖胶片一样连续走带；单击 = 定位；拖竖线 = 改时间点 */
@@ -6538,7 +6708,7 @@ function suggestAudioTempo(){
       msg(note+"已有分段或全曲时长不符，仅供参考，未改速度表。",1);return;
     }
     if(!confirm(note+"仅适合恒速曲目，请先核对拍号和反复。填入速度表并预览？不改时间点。"))return;
-    TEMPO[0].bpm=bpm;drawSig();
+    TEMPO[0].bpm=bpm;save();drawSig();
   }catch(err){msg(err.message,1)}
 }
 $('gAudioTempo').onclick=suggestAudioTempo;
@@ -6667,10 +6837,10 @@ function drawTempo(){
   $('gTempo').querySelectorAll('input').forEach(el=>el.onchange=()=>{
     const t=TEMPO[+el.dataset.i],v=+el.value;
     if(el.dataset.f==='m')t.m=Math.max(1,Math.round(v)||1);else t.bpm=el.value.trim()===''?null:v;
-    drawMeter();drawStrip();preview();
+    save();drawMeter();drawStrip();preview();
   });
   $('gTempo').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
-    TEMPO.splice(+b.dataset.del,1);setTimeout(drawSig,0)});
+    TEMPO.splice(+b.dataset.del,1);save();setTimeout(drawSig,0)});
 }
 
 function drawMeter(){
@@ -6692,10 +6862,10 @@ function drawMeter(){
       drawStrip();preview();return;
     }
     if(info){info.textContent=durHint(r);info.className='ginfo'}
-    drawStrip();preview();
+    save();drawStrip();preview();
   });
   $('gMeter').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
-    METER.splice(+b.dataset.del,1);setTimeout(drawSig,0)});
+    METER.splice(+b.dataset.del,1);save();setTimeout(drawSig,0)});
 }
 function durHint(r){
   const bpm=bpmAt(r.ranges.length?r.ranges[0].from:1,null);
@@ -6735,7 +6905,11 @@ function drawStrip(){
 function readForm(){
   try{FORM=parseForm($('gForm').value);$('gFormInfo').className='ginfo';
     const seq=expandForm(FORM);
-    $('gFormInfo').textContent=FORM.length?('解析：'+FORM.length+' 段，共 '+seq.length+' 个小节'):'解析：全曲一遍';
+    $('gFormInfo').textContent=FORM.length?('解析：'+FORM.length+' 段，共 '+seq.length+' 个小节'):'解析：全曲一遍（或播放顺序清空）';
+    // 合法改动立即写入浏览器草稿，不必等生成时间点。非法文本不覆盖上一次有效值。
+    // 比较解析后的 FORM：从显式全曲顺序改成留空，也按新的规范结构保存。
+    if(JSON.stringify(FORM)!==JSON.stringify(readForm.last))save();
+    readForm.last=JSON.parse(JSON.stringify(FORM));
     return true;
   }catch(err){$('gFormInfo').className='gerr';$('gFormInfo').textContent=err.message;return false}
 }
@@ -7005,14 +7179,35 @@ function paintGuide(k){
  document.querySelectorAll(".mk[data-ga]").forEach(el=>el.removeAttribute("data-ga"));
  if(!guide)return;
  const g=guide;g.focus=k;
- if(!$("gaReview").hidden)g.seq.forEach(({m},i)=>byM.get(m)?.forEach(el=>el.dataset.ga=g.colors[i]));
+ if(!$("gaReview").hidden&&Array.isArray(g.colors))g.seq.forEach(({m},i)=>byM.get(m)?.forEach(el=>el.dataset.ga=g.colors[i]));
  const mark=g.seq[k];if(mark)byM.get(mark.m)?.forEach(el=>el.dataset.ga="target");
+}
+function syncGuideSpecLegend(){
+ const box=$('specGuideLegend');if(!box)return;
+ const g=guide,visible=!!g&&!!SPEC&&g.sp===SPEC;
+ box.hidden=!visible;
+ if(g){
+  // 读当前状态；改候选、返回补点或重开时，图例不沿用上一次的开关。
+  const review=!$("gaReview").hidden,target=$("gaTime").valueAsNumber;
+  g.legend={review};
+  if(!review)g.legend.target=!!(g.k>=0&&Number.isFinite(target)&&target>=0&&target<=SPEC.dur);
+ }
+ if(visible){
+  const review=!!g.legend?.review;
+  // 每次按当前状态重设；返回补点/重新开始时，不能遗留预览时的条目。
+  box.querySelector('.specGuideEstimate').hidden=!!g.pred||review;
+  box.querySelector('.specGuidePred').hidden=!g.pred;
+  box.querySelector('.specGuideReview').hidden=!g.pred;
+  box.querySelector('.specGuideTarget').hidden=review||!g.legend?.target;
+  $('specGuideNow').textContent=g.k>=0&&!review?`第 ${g.k+1}/${g.seq.length} 位 · ${g.seq[g.k].seg+1}段小节${g.seq[g.k].m} · 已确认 ${g.history.length}`:`预览 ${g.seq.length} 位 · 已确认 ${g.history.length}`;
+ }
+ specDirty=true;
 }
 function locateGuide(k,time){paintGuide(k);follow(byM.get(guide.seq[k]?.m)?.[0],true);if(aud.src&&Number.isFinite(time)){aud.pause();aud.currentTime=Math.max(0,time-Number($("gaLead").value))}}
 function endGuide(remove=false){
  if(!guide)return;
  if(remove){try{localStorage.removeItem(guide.draft)}catch{}}
- if(guide.playing)aud.pause();guide=null;ga.hidden=true;paintGuide(-1);$("gaList").replaceChildren();guideClock();
+ if(guide.playing)aud.pause();guide=null;ga.hidden=true;paintGuide(-1);$("gaList").replaceChildren();syncGuideSpecLegend();guideClock();
 }
 function foldGuide(v){ga.classList.toggle("small",v);$("gaFold").textContent=v?"展开":"收起";ga.style.top="";ga.style.left="";ga.style.bottom="";ga.style.right=""}
 $("gaFold").onclick=()=>foldGuide(!ga.classList.contains("small"));
@@ -7061,6 +7256,7 @@ function renderGuide(history,alternate=null){
  $("gaPreview").hidden=k<0;$("gaPreview").textContent="结束补点并预览";
  grip.textContent=`⠿ 补点 · ${k<0?"待复核":"小节 "+g.seq[k].m} · 已确认 ${history.length}`;
  stashGuide();locateGuide(k,k<0?null:g.estimate);if(k<0&&pred)showGuidePreview();guideClock();
+  syncGuideSpecLegend();
 }
 // 初稿只提供纯音频推算的网格，不含任何已确认时间；无可信初稿时返回 null。
 function guideHint(q){
@@ -7134,9 +7330,10 @@ function guideClock(now=aud.currentTime){
 }
 for(const event of ["playing","pause","seeked"])aud.addEventListener(event,()=>{if(guide)guideClock()});
 $("gaTime").oninput=$("gaLead").onchange=()=>guideClock();
+$("gaTime").oninput=()=>{guideClock();syncGuideSpecLegend();specDirty=true};
 function listenGuide(lead){
  const v=$("gaTime").valueAsNumber;if(!(v>=0&&v<SPEC.dur))throw Error("请核对候选时间");
- $("gaReview").hidden=true;paintGuide(guide.k);aud.currentTime=Math.max(0,v-lead);guide.playing=true;guideClock();aud.play().catch(()=>msg("试听失败",1));
+ $("gaReview").hidden=true;paintGuide(guide.k);syncGuideSpecLegend();aud.currentTime=Math.max(0,v-lead);guide.playing=true;guideClock();aud.play().catch(()=>msg("试听失败",1));
 }
 guideAction("gaListen",()=>listenGuide(Number($("gaLead").value)));
 guideAction("gaExact",()=>listenGuide(0));
@@ -7153,6 +7350,7 @@ guideAction("gaSkip",()=>{
  if(k<0)throw Error("暂无其他可核对位置");renderGuide(g.history,k);
 });
 ga.querySelectorAll("[data-shift]").forEach(b=>b.onclick=()=>{const input=$("gaTime");input.value=Math.min(guide.sp.dur-.001,Math.max(0,input.valueAsNumber+Number(b.dataset.shift))).toFixed(3);guideClock()});
+ga.querySelectorAll("[data-shift]").forEach(b=>b.addEventListener('click',()=>{specDirty=true}));
 $("gaCancel").onclick=()=>{if(confirm("放弃本轮补点并删除本机草稿？"))endGuide(true)};
 function showGuidePreview(){
  const g=guide,fixed=new Set(g.history.map(p=>p.k));
@@ -7161,8 +7359,13 @@ function showGuidePreview(){
   const b=document.createElement("button");b.textContent=`${({fixed:"🟢",review:"🟠",auto:"🔵"})[g.colors[i]]} 第${seg+1}段 · 小节${m} · ${g.pred[i].toFixed(3)} 秒`;
   b.onclick=()=>{locateGuide(i,g.pred[i]);g.playing=true;aud.play().catch(()=>msg("试听失败",1))};return b;
  }));
+ // 直接改候选后进入预览：试听位置跟到编辑后的候选；模型复核颜色仍按推荐点计算。
+ if(Number.isFinite($("gaTime").valueAsNumber)&&$("gaTime").valueAsNumber!==g.estimate){
+  g.estimate=$("gaTime").valueAsNumber;aud.pause();aud.currentTime=Math.max(0,g.estimate-Number($("gaLead").value));
+ }
  $("gaReview").hidden=false;paintGuide(g.k);guideClock();
  $("gaEntry").hidden=$("gaSkip").hidden=true;$("gaPreview").textContent="返回补点";guideClock();
+  syncGuideSpecLegend();
 }
 guideAction("gaPreview",()=>{if($("gaReview").hidden)showGuidePreview();else renderGuide(guide.history,guide.alternate?guide.k:null)});
 $("gaBudget").onchange=()=>{try{guardGuide();renderGuide(guide.history)}catch(e){msg(e.message,1)}};
@@ -7319,9 +7522,10 @@ $('bGen').onclick=openGen;
 $('gCancel').onclick=()=>hideModal('gen');
 $('gen').onclick=e=>{if(e.target===$('gen'))hideModal('gen')};
 $('gAddT').onclick=()=>{const l=TEMPO[TEMPO.length-1];
-  TEMPO.push({m:(l?l.m:1)+1,bpm:null});drawSig()};
-$('gAddM').onclick=()=>{METER.push({sig:[4,4],ranges:[]});drawSig()};
+  TEMPO.push({m:(l?l.m:1)+1,bpm:null});save();drawSig()};
+ $('gAddM').onclick=()=>{METER.push({sig:[4,4],ranges:[]});save();drawSig()};
 $('gForm').oninput=preview;
+// 输入时不改写值；合法后由 preview→readForm 立即保存结构，失败只显示红字。
 ['gAncM','gAncT','gAncTap','gAncMan'].forEach(id=>$(id).onchange=preview);
 $('gAncNow').onclick=()=>{$('gAncT').value=stamp().toFixed(2);$('gAncMan').checked=true;preview()};
 $('gCal').onclick=()=>{
@@ -7333,7 +7537,7 @@ $('gCal').onclick=()=>{
       '小节 '+s.m+(s.to!==null?'–'+s.to:' 起')+'：'+
       (s.bpm!==null?'♩='+s.bpm+'（'+s.intervals+' 个实测间隔）':'实测点不足，未修改')).join('；')+
       (r.crossing?'。另有 '+r.crossing+' 个跨变速间隔未使用':'');
-    drawSig();
+    save();drawSig();
   }catch(err){$('gCalInfo').className='gerr';$('gCalInfo').textContent=err.message}
 };
 $('gRun').onclick=()=>{
@@ -7401,7 +7605,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v130';
+const BUILD='v131';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -7598,7 +7802,9 @@ function save(){
   syncSheetSel();
   if(pendingSave&&pendingSave.key!==key)storeSave(pendingSave.key,pendingSave.payload);
   pendingSave={key,payload};
-  saveT=setTimeout(()=>{const p=pendingSave;pendingSave=null;if(p)storeSave(p.key,p.payload)},400);
+  // 生成面板内的结构草稿用较短的提交间隔，刷新/关闭前更容易落盘。
+  const delay=$('gen')?.style.display==='flex'?80:400;
+  saveT=setTimeout(()=>{const p=pendingSave;pendingSave=null;if(p)storeSave(p.key,p.payload)},delay);
 }
 async function flushSave(){
   clearTimeout(saveT);const p=pendingSave;pendingSave=null;
@@ -7632,19 +7838,24 @@ function applySave(s){
   if(!s)return false;
   let modes=s.modes;
   if(!modes)modes={'标准':{E:s.E||[],TEMPO:s.TEMPO,METER:s.METER,SIG:s.SIG,FORM:s.FORM,offset:s.offset||0}};
-  const hasM=s.M?.length||Object.keys(s.sheets||{}).length,hasE=Object.values(modes).some(m=>m&&m.E?.length);
-  if(!hasM&&!hasE&&!Object.keys(s.modes||{}).length)return false;
+  const hasM=s.M?.length||Object.values(s.sheets||{}).some(sh=>sh?.M?.length),hasE=Object.values(modes).some(m=>m&&m.E?.length);
+  // 只有结构、尚未打任何时间的草稿也要能恢复。判断用编辑器状态，不以 E 是否非空为前提。
+  const hasStructure=Object.values(modes).some(m=>m&&(m.TEMPO||m.METER||m.SIG||(m.FORM&&m.FORM.length)||m.offset));
+  if(!hasM&&!hasE&&!hasStructure&&!Object.keys(s.modes||{}).length)return false;
   restoreSheetMarks(s);MODES=modes;
   activeMode=s.activeMode||'标准';
   if(!MODES[activeMode])activeMode=Object.keys(MODES)[0]||'标准';
   if(!MODES[activeMode])MODES[activeMode]=defaultModeData();
   loadMode(activeMode);
   loadStruct(MODES[activeMode]);
+  if(!Array.isArray(TEMPO)||TEMPO.some(t=>t.bpm!==null&&!Number.isFinite(t.bpm)))TEMPO=deepClone(MODES[activeMode].TEMPO||[{m:1,bpm:null}]);
+  if(!Array.isArray(METER)||METER.some(r=>!Array.isArray(r?.sig)))METER=deepClone(MODES[activeMode].METER||[{sig:[4,4],ranges:[]}]);
   syncNext();
   return true;
 }
 async function tryRestore(){
-  if(!pdfName||M.length||E.length)return;          // 已有内容（比如先导了 JSON）就不覆盖
+  // 已有内容（比如先导了 JSON）或面板里已有未保存的结构时不覆盖。空数组也是有效的「全曲直走」结构。
+  if(!pdfName||M.length||E.length||TEMPO.some(t=>t.bpm!==null)||FORM.length||METER.length!==1||JSON.stringify(METER[0])!==JSON.stringify({sig:[4,4],ranges:[]}))return;
   let s=null;
   if(idb){const rec=pid?await idbGet(idb,'marks',pid):null;s=rec?rec.data:null}
   else{try{s=LS?JSON.parse(LS.getItem(KEY())||'null'):null}catch(err){}
