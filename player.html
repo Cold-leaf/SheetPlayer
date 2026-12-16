@@ -1142,6 +1142,10 @@ body.perf .beatMark{touch-action:auto;cursor:pointer}
  #mTop #mTitle{min-width:0;flex:1;font-size:18px;font-weight:650}
  #mTop .chips button{flex:1;min-width:0;font-size:13px;padding-inline:7px;background:linear-gradient(var(--surface-2),var(--surface-2)) center/100% 32px no-repeat}
  #mTop #mAudio{flex:1.45}
+ /* 全部曲目是动作入口，不是「当前值」下拉：不占可伸缩份额，把余宽留给模式/音频/谱面。 */
+ #mTop .chips #mAll{flex:none;white-space:nowrap}
+ /* 沉浸排练从 ⋯ 提到曲名右侧：文字用强调色，和两侧纯图标键区分；命中区仍是 44px。 */
+ #mTop #mImmersive{flex:none;padding-inline:4px;font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap}
  #mTop .pick:after{content:"";width:5px;height:5px;flex:none;border:solid var(--text-dim);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
  #mTop svg,#mDeck svg{width:22px;height:22px}
  body.perf:not(.hidebar):not(.libopen) #mDeck{display:block;position:fixed;bottom:0;left:0;right:0;z-index:20;padding:0 14px max(8px,env(safe-area-inset-bottom));background:var(--bar-bg);box-shadow:0 -2px 12px var(--shadow-soft)}
@@ -1269,8 +1273,8 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
 <body>
 <div id="bar">
 <div id="mTop">
- <div><button id="mLibrary" aria-label="曲目库"></button><button id="mTitle" class="pick"><span></span></button><button id="mMore" aria-label="更多"></button></div>
- <div class="chips"><button id="mMode" class="pick"><span></span></button><button id="mAudio" class="pick"><span></span></button><button id="mSheet" class="pick"><span></span></button></div>
+ <div><button id="mLibrary" aria-label="曲目库"></button><button id="mTitle" class="pick"><span></span></button><button id="mImmersive" type="button" aria-label="沉浸排练" title="沉浸排练">沉浸排练</button><button id="mMore" aria-label="更多"></button></div>
+ <div class="chips"><button id="mAll" type="button" aria-haspopup="dialog" aria-label="全部曲目" title="全部曲目">全部曲目</button><button id="mMode" class="pick"><span></span></button><button id="mAudio" class="pick"><span></span></button><button id="mSheet" class="pick"><span></span></button></div>
 </div>
  <!-- ============ 第 1 行：菜单栏 ============
       v101：工具栏按「上一层的东西」重排成三段——菜单栏（命令）/ 播放条（放音）/ 状态栏（读数）。
@@ -2165,6 +2169,7 @@ function syncChoiceButtons(){
   // 同一份清单（都走 trackSel），所以曲名不用在这儿再铺一遍——这里只负责「换一首」。
   // 曲名写在工具栏那一格上，菜单一收起就看得见
   $('plAll').textContent='全部曲目 ▾';$('plAll').title=name?('当前：'+name):'从曲库里挑一首';
+  $('mAll').title=name?('全部曲目 · 当前：'+name):'从曲库里挑一首';
   $('pickSheet').disabled=$('sheetSel').disabled;
   const selected=$('audSel').selectedOptions[0];
   $('pickAudio').textContent='音频'+(selected?.textContent.includes('不在本机')?'·本机缺失':
@@ -7605,7 +7610,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v131';
+const BUILD='v132';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -10080,6 +10085,11 @@ $('chkHoriz').onchange();                    // 同步 horiz 类与按钮文字
   $('mLoop').innerHTML=icon('M3 11V9q0-3 3-3h14l-3-3m3 3-3 3M21 13v2q0 3-3 3H4l3 3m-3-3 3-3');
   const links={mLibrary:'bLib',mTitle:'pickTrack',mMode:'pickMode',mAudio:'pickAudio',mSheet:'pickSheet',mPrev:'rehPrev',mNext:'rehNext'};
   for(const [id,target] of Object.entries(links))$(id).onclick=()=>$(target).click();
+  // 全部曲目复用桌面「曲目 → 换一首」的清单和选择弹层；opener 必须传手机按钮，
+  // 弹层关闭后焦点才回得到这里（桌面的 #plAll 在隐藏菜单里）。
+  $('mAll').onclick=async()=>{await syncTrackSel();openChoice('trackSel','曲目',$('mAll'))};
+  // 沉浸排练直接走原入口：只收工具栏、显示排练胶囊，不另建一套状态。
+  $('mImmersive').onclick=()=>$('bBar').click();
   function label(id,key,text){
     const el=$(id),span=el.firstElementChild;
     if(span.textContent===text)return;
@@ -10127,7 +10137,6 @@ $('chkHoriz').onchange();                    // 同步 horiz 类与按钮文字
   };
   $('mMore').onclick=async()=>{
     const action=await askPick('排练设置',[
-      {label:'沉浸排练',v:'bBar'},
       {label:$('chkFollow').checked?'关闭自动跟随':'开启自动跟随',v:'chkFollow'},
       {label:curTheme()==='light'?'夜间模式':'日间模式',v:'bTheme'},
       {label:'文件与导入',v:'file'},{label:'视图设置',v:'view'},{label:'曲目与段落',v:'play'},
