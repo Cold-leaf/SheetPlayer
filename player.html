@@ -5046,7 +5046,7 @@ function renderPanel(){
   if(mk)html+='<div style="margin:6px 0">覆盖到 <input type="number" id="pEnd" min="'+m+'" step="1" '+
     'value="'+(m+spanOf(mk)-1)+'"> 小节（多小节休止填结束节，后面的小节自动顺位）</div>';
   if(mk)html+='<div style="margin:6px 0">竖线高度 <input type="number" id="pH" step="2" min="2" '+
-    'value="'+Math.round(hOf(mk)*ph)+'"> px <button id="pHAll">应用到整行</button></div>';
+    'value="'+Math.round(hOf(mk)*ph)+'"> px <button id="pHAll" title="顶端和高度都沿用当前竖线">应用到整行</button></div>';
   let n=0;
   E.forEach((ev,i)=>{
     if(ev.m!==m)return;n++;
@@ -5086,9 +5086,12 @@ function renderPanel(){
     ih.onchange=()=>{snap();mk.h=lastH=Math.max(.004,(+ih.value||10)/ph);styleMk(mk);save()};
     panel.querySelector('#pHAll').onclick=()=>{
       snap();const v=Math.max(.004,(+ih.value||10)/ph);lastH=v;
+      // 同一行整组竖线对齐到当前条的顶端和底端：只抄高度会让顶端较低的线
+      // 把底端自动往下推，刚把当前条上端拉长后，整行反而比它更靠下。
+      // 行仍只看同一页内重叠的线；别的行/谱面不参与，底端取当前条设定后的 ny+h。
       const row=[mk,...lineMates(mk)];                 // 只动这一行，别的系统高度可能不同
-      row.forEach(x=>x.h=v);row.forEach(styleMk);save();
-      msg('已把高度应用到整行 '+row.length+' 条竖线');
+      row.forEach(x=>{x.ny=mk.ny;x.h=v});row.forEach(styleMk);save();
+      msg('已把竖线的顶端和高度应用到整行 '+row.length+' 条竖线');
     };
   }
   const deleteMark=(shift)=>{
@@ -7616,7 +7619,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v133';
+const BUILD='v134';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
