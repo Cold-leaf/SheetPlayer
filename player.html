@@ -1165,6 +1165,11 @@ body.perf :is(#choiceHead,#dlgPickMsg,#plPopHd){touch-action:pan-x}
 body.perf #choiceHead{position:sticky;top:0;background:var(--bg-soft);z-index:1}
  body.perf #choiceItems button{scroll-margin-top:56px}
 }
+/* 保留的一级弹窗留在原位作背景，不可点；只把当前子层提为模态。 */
+[data-modal-parent]{pointer-events:none}
+[data-modal-parent]>div{filter:brightness(.72);box-shadow:0 0 0 1px var(--border)}
+/* 文件导入、校验的提示在任一层对话上都能读到。 */
+#msg:not(:empty){z-index:200}
 </style>
 <style id="v129-desktop">
 /* ---------- v129/v130 桌面曲目工作区（仅 body.desk，手机/窄屏保持原布局） ---------- */
@@ -1459,16 +1464,16 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
        演奏态里它们整组不出现，跟曲库里的删除/换谱一个口径 -->
   <div class="editOnly">
   <div class="msec">谱子</div>
-  <label class="mbtn" id="lblPdf" title="随便导一份谱子：文件名/内容哈希对得上已有项目就挂上去，否则新建项目。想给项目起名就先「＋ 新建项目」，再在那一条上导入谱子">导一份新谱子<input type="file" id="fPdf" hidden accept=".pdf"></label>
+  <label class="mbtn" id="lblPdf" data-keep title="随便导一份谱子：文件名/内容哈希对得上已有项目就挂上去，否则新建项目。想给项目起名就先「＋ 新建项目」，再在那一条上导入谱子">导一份新谱子<input type="file" id="fPdf" hidden accept=".pdf"></label>
   <div class="msec">这一首的标注</div>
   <label class="mbtn" title="把这份 JSON 套到当前曲目上——会覆盖当前曲目的标注（替换前存了快照，可撤销）。整库合并请用曲目库里的「导入全部标注」">导入本曲标注（覆盖）<input type="file" id="fMap" hidden accept=".json"></label>
   </div>
   <button id="bExp" title="导出当前这一首的标注（含所有模式），文件名用谱名。可用于本地恢复，也可直接上传 GitHub annotations 文件夹">导出本曲标注</button>
   <div class="msec">云端曲库（只读）</div>
   <div class="mrow">
-   <button id="bDavOpen"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> 打开 ownCloud 曲库…</button>
+   <button id="bDavOpen" data-keep><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> 打开 ownCloud 曲库…</button>
   </div>
-  <button id="bSyncM" title="获取共享曲库的逐曲更新；本机修改会保留，同曲目双方修改时提示冲突">从 GitHub 同步</button>
+  <button id="bSyncM" data-keep title="获取共享曲库的逐曲更新；本机修改会保留，同曲目双方修改时提示冲突">从 GitHub 同步</button>
   <div class="ginfo" style="white-space:normal">在曲目库里点「管理 → ownCloud」也能打开；登录/配置在那个面板里，密码只存本机浏览器。</div>
   <div class="msec">版本</div>
   <button id="buildTagM" title="点一下：清掉离线缓存并强制重新加载。手机上更新不到新版本时用它"></button>
@@ -1537,15 +1542,15 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
   <div class="msec" id="secSheet">谱面版本</div>
   <!-- 选择器留在 .editOnly 外面：演奏态也要能换谱面版本（只放音时换一张谱是"看哪张纸"，
        不写数据）；新建 / 改名 / 替换 / 删除才是编辑动作 -->
-  <div class="mrow"><span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog">谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span></div>
+  <div class="mrow"><span id="lblSheet" style="display:none"><button id="pickSheet" class="choiceButton" aria-haspopup="dialog" data-keep>谱面 ▾</button><select id="sheetSel" hidden></select><span id="sheetStatus" hidden></span></span></div>
   <div class="editOnly">
   <div class="mrow">
-   <button id="bAddSheet">＋ 新增谱面版本</button>
-   <button id="bRenameSheet">重命名当前谱面</button>
+   <button id="bAddSheet" data-keep>＋ 新增谱面版本</button>
+   <button id="bRenameSheet" data-keep>重命名当前谱面</button>
   </div>
   <div class="mrow">
-   <button id="bReplaceSheet">替换当前谱面 PDF</button>
-   <button id="bDeleteSheet">删除谱面…</button>
+   <button id="bReplaceSheet" data-keep>替换当前谱面 PDF</button>
+   <button id="bDeleteSheet" data-keep>删除谱面…</button>
   </div>
   <div class="ginfo" style="white-space:normal">不同谱面共用音频与时间轴；请按同一套小节编号标位置。替换只用于同一版谱子的文件更新。</div>
   <div class="mrow">
@@ -1554,27 +1559,27 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
   </div>
   </div>
   <div class="msec">换一首</div>
-  <button id="plAll" class="choiceButton" aria-haspopup="dialog" title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button>
+  <button id="plAll" class="choiceButton" aria-haspopup="dialog" data-keep title="从曲库里挑一首（跟曲目卡片同一份清单）">全部曲目 ▾</button>
   <!-- 段落 = 这一首被分成几段（按 RUNS 现算）。一段都没有时整节收掉：#secRun 由 drawChips 控制 -->
   <div class="msec" id="secRun">段落</div>
   <span id="chipWrap"><span id="chips"></span></span>
   <div class="msec">音频模式</div>
   <!-- 换音轨、切模式都不写数据，演奏态可见 -->
-  <div class="mrow"><span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog">音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span></div>
-  <div class="mrow"><span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog">模式·标准 ▾</button><select id="modeSel" hidden></select></span></div>
+  <div class="mrow"><span id="lblAud"><button id="pickAudio" class="choiceButton" aria-haspopup="dialog" data-keep>音频 ▾</button><select id="audSel" hidden><option value="__add__">＋ 添加音频…</option></select></span></div>
+  <div class="mrow"><span id="lblMode"><button id="pickMode" class="choiceButton" aria-haspopup="dialog" data-keep>模式·标准 ▾</button><select id="modeSel" hidden></select></span></div>
   <div class="editOnly">
   <div class="mrow">
    <label>新建<input type="text" id="newMode" placeholder="模式名" style="width:90px"></label>
-   <button id="bNewMode">＋ 新建模式</button>
+     <button id="bNewMode" data-keep>＋ 新建模式</button>
   </div>
   <div class="mrow">
    <label>重命名<input type="text" id="renMode" placeholder="新名字" style="width:90px"></label>
    <button id="bRenMode">改名当前模式</button>
-   <button id="bDelMode">删除当前模式</button>
+     <button id="bDelMode" data-keep>删除当前模式</button>
   </div>
    <div class="msec">音频文件管理</div>
    <div class="mrow">
-    <button id="bDelAud" title="删除当前选中的音频变体（连同它在本机的文件）；标注不受影响">删除当前音频变体…</button>
+     <button id="bDelAud" data-keep title="删除当前选中的音频变体（连同它在本机的文件）；标注不受影响">删除当前音频变体…</button>
    </div>
   </div>
  </div>
@@ -1711,7 +1716,7 @@ body.desk #specBox{bottom:calc(var(--rehH,0px) + var(--statusH,0px))}
    <button id="libClose" title="回到谱面" aria-label="回到谱面">▸ 回到谱面</button>
   </div>
   <div id="libManage" hidden>
-   <div class="libManageGroup"><span class="libSectionLabel">云端曲库</span><button id="libDav" title="从 ownCloud（WebDAV）浏览并下载谱子/音频，只读"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> ownCloud</button><button id="bSync" title="获取共享曲库的逐曲更新；本机修改会保留，同曲目双方修改时提示冲突">从 GitHub 同步</button></div>
+   <div class="libManageGroup"><span class="libSectionLabel">云端曲库</span><button id="libDav" title="从 ownCloud（WebDAV）浏览并下载谱子/音频，只读"><svg class="uiIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a4 4 0 0 1-1-8 7 7 0 0 1 13-2 5 5 0 0 1 0 10Z"/></svg> ownCloud</button><button id="bSync" data-keep title="获取共享曲库的逐曲更新；本机修改会保留，同曲目双方修改时提示冲突">从 GitHub 同步</button></div>
    <div class="libManageGroup"><span class="libSectionLabel">标注备份</span><button id="libConflictBackup">导出冲突备份</button><button id="libExpAll" title="导出 annotations.zip，每首曲目一个 JSON，解压后可上传仓库">导出全部标注</button><label class="libBtn" role="button" tabindex="0" title="导入 annotations ZIP、整仓库 ZIP 或旧版 JSON，预览后合并">导入全部标注<input type="file" id="libImpAll" hidden accept=".zip,.json,application/zip,application/json"></label></div>
    <div class="libManageGroup"><span class="libSectionLabel">本机存储</span><button id="libGcHist" title="把换谱时留下的历史谱子文件删掉（只删文件，不删项目）。删完就换不回更早的谱子了">清理历史谱子</button><span id="libInfo"></span></div>
    <!-- 应用：帮助 / 安装 / 主题 / 构建号 / 新版本提示。
@@ -2270,7 +2275,9 @@ function openChoice(selectId,title,opener){
     button.type='button';button.textContent=(isCurrent?'✓ ':'')+choiceLabel(selectId,option);
     button.disabled=option.disabled;button.setAttribute('aria-pressed',String(isCurrent));
     button.onclick=()=>{
-      hideModal('choiceDialog');
+      // 动作项会打开导入、模式输入或云曲库面板；原选择列表留在下层，取消后还能接着选。
+      // 选中真实值的动作则完成选择，关闭这一层（它下面的菜单/列表由各自规则保留）。
+      if(!option.value.startsWith('__')){closeMenuUI();hideModal('choiceDialog')}
       if(!isCurrent){sel.value=option.value;sel.dispatchEvent(new Event('change',{bubbles:true}))}
       syncChoiceButtons();
     };
@@ -2280,7 +2287,12 @@ function openChoice(selectId,title,opener){
       remove.setAttribute('aria-label','删除音频《'+(option.title||option.textContent)+'》');
       remove.onclick=async()=>{
         remove.disabled=true;
-        try{await deleteAudio(option.value);openChoice(selectId,title,opener)}
+        const parentOpen=()=>modalStack.some(x=>x.el===$('choiceDialog'));
+        try{
+          // 删除确认是列表的原地子操作：取消保留原列表；成功后重排各项。
+          // 若用户在等待删除时已关掉列表，不再替用户重新打开它。
+          if(await deleteAudio(option.value)&&parentOpen())openChoice(selectId,title,opener)
+        }
         catch(err){msg('删除失败：'+err.message,1)}
         finally{remove.disabled=false}
       };
@@ -2296,7 +2308,12 @@ function openChoice(selectId,title,opener){
 $('choiceClose').onclick=()=>hideModal('choiceDialog');
 $('choiceDialog').onclick=e=>{if(e.target===$('choiceDialog'))hideModal('choiceDialog')};
 for(const [button,select,title] of [['plAll','trackSel','曲目'],['pickSheet','sheetSel','谱面'],['pickAudio','audSel','音频'],['pickMode','modeSel','模式']]){
-  $(button).onclick=async()=>{if(select==='trackSel')await syncTrackSel();openChoice(select,title,$(button))};
+  $(button).onclick=async()=>{
+    if(select==='trackSel')await syncTrackSel();
+    // 手机第二行各打开自己的菜单；桌面仍用原按钮（菜单中的隐藏按钮收起后回菜单名）。
+    const m={trackSel:'mAll',sheetSel:'mSheet',audSel:'mAudio',modeSel:'mMode'};
+    openChoice(select,title,$('mTop').offsetHeight?$(m[select]):$(button));
+  };
   new MutationObserver(syncChoiceButtons).observe($(select),{childList:true,subtree:true,attributes:true});
 }
 /* v129：曲名旁的常驻音频版本入口。复用 #audSel / openChoice，不改音轨选择策略；
@@ -2320,12 +2337,13 @@ function syncModeSel(){
 }
 function doNewMode(name){
   name=(name||'').trim();
-  if(!name)return msg('先填一个模式名',1);
-  if(MODES[name])return msg('模式「'+name+'」已存在',1);
+  if(!name){msg('先填一个模式名',1);return false}
+  if(MODES[name]){msg('模式「'+name+'」已存在',1);return false}
   snap();
   newMode(name,true);                            // 拷贝当前结构（拍号/速度/顺序），时间点留空
   switchMode(name);
   msg('已新建模式「'+name+'」（时间点留空，拍号/速度沿用当前模式）');
+  return true;
 }
 // 应用内输入框：不用 window.prompt（Chrome 对原生弹窗有"阻止再显示"机制，PWA 里尤其容易被静默屏蔽）
 /* 当前对话框的取消路径。返回键要能关掉它，而且必须走**这条路**——
@@ -2333,7 +2351,7 @@ function doNewMode(name){
    （「新建项目」等名字、切模式等选值都是这个形状）。askText/askMode 共用，
    同一时刻只会有一个开着；dialog 关掉时置回 null */
 let dlgCancel=null;
-// 模态窗口共用焦点栈。嵌套选择框关闭后回到父窗口；背景 inert 阻止键盘和辅助技术穿透。
+// 模态窗口共用焦点栈：父层保留为可见的暗背景，子层关闭后回到父层；背景 inert 阻止键盘和辅助技术穿透。
 const modalStack=[];
 const inertBefore=new Map();
 const visibleUI=el=>!!el&&el.isConnected&&el.getClientRects().length>0;
@@ -2345,9 +2363,17 @@ function modalFocusables(el){
 function syncModalBackground(){
   for(const [el,value] of inertBefore)el.inert=value;
   inertBefore.clear();
-  const top=topModal();if(!top)return;
+  const stack=modalStack.map(x=>x.el),top=topModal();
+  for(const el of [...document.querySelectorAll('[data-modal-parent]')])el.removeAttribute('data-modal-parent');
+  modalStack.forEach(({el},i)=>{
+    el.style.zIndex=String(60+i*2);el.toggleAttribute('data-modal-parent',i<stack.length-1);
+    el.setAttribute('role','dialog');el.setAttribute('aria-modal',String(el===top));
+  });
+  if(!top)return;
+  // 二级窗口只盖住自己的父层，不把父层从栈中摘掉。父层保留内容、滚动位置和各控件的当前值；
+  // 关闭子层时同一份 DOM 原样露出，焦点回到发起子层的那个控件。
   for(const el of document.body.children){
-    if(el===top||el.contains(top)||/^(SCRIPT|STYLE)$/.test(el.tagName))continue;
+    if(stack.includes(el)||stack.some(x=>el.contains(x))||/^(SCRIPT|STYLE)$/.test(el.tagName))continue;
     inertBefore.set(el,el.inert);el.inert=true;
   }
 }
@@ -2372,9 +2398,10 @@ adoptOverlays();
 function showModal(id,opener){
   adoptOverlays();
   const el=$(id);
-  if(!modalStack.some(x=>x.el===el))modalStack.push({el,opener:opener||document.activeElement});
-  el.style.display='flex';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-  el.tabIndex=-1;
+  const existing=modalStack.find(x=>x.el===el);
+  if(existing){if(opener)existing.opener=opener}
+  else modalStack.push({el,opener:opener||document.activeElement});
+  el.style.display='flex';el.tabIndex=-1;
   syncModalBackground();
   // 只为看得见的失败：弹层"打开了"却拿不到任何几何（display:flex 被上层 display:none 压住）
   // 时，用户看到的是"点了没反应"，而我们这边日志一声不响。量一下，别让它静默。
@@ -2390,13 +2417,21 @@ function showModal(id,opener){
 function hideModal(id){
   const el=$(id),i=modalStack.findIndex(x=>x.el===el),wasTop=topModal()===el;
   const entry=i<0?null:modalStack.splice(i,1)[0];
-  el.style.display='none';el.removeAttribute('aria-modal');
+  el.style.display='none';el.style.zIndex='';el.removeAttribute('aria-modal');el.removeAttribute('role');
+  el.removeAttribute('data-modal-parent');
+  // 云盘面板无论从按钮、遮罩、Esc 还是保存成功后关闭，都结束本次目标；父层仍在时退出则由它的关闭路径清。
+  if(id==='davPop'){davTarget='';davSheetAction=null}
   syncModalBackground();
   if(!wasTop)return;
   const parent=topModal(),opener=entry?.opener;
-  const target=visibleUI(opener)&&!opener.closest('[inert]')&&(!parent||parent.contains(opener))
-    ?opener:parent||[ $('libNew'),$('barShow'),$('bPerf') ].find(visibleUI);
-  target?.focus({preventScroll:true});
+  // 焦点只回父层的发起控件；父层自己的滚动位置和编辑草稿都还在。
+  if(parent){
+    const target=visibleUI(opener)&&parent.contains(opener)?opener:parent;
+    target.focus({preventScroll:true});
+  }else{
+    const target=visibleUI(opener)?opener:[$('libNew'),$('barShow'),$('bPerf')].find(visibleUI);
+    target?.focus({preventScroll:true});
+  }
 }
 // 捕获阶段记住按键来自弹层：Enter 关闭窗口后，冒泡阶段也不能变成一次打点。
 window.addEventListener('keydown',e=>{
@@ -2562,13 +2597,16 @@ async function askProj(f,allowNew,preferId){
 const audioModeOf=a=>a&&a.mode?a.mode:'标准';      // 老音频没 mode 字段，视为「标准」
 async function promptNewMode(){                 // 两个入口（下拉「新建」/菜单「新建」）共用的弹框
   const name=await askText('新建模式的名字？','');
-  if(name==null)return;
-  doNewMode(name.trim());
+  if(name==null)return false;
+  const created=doNewMode(name.trim());
+  if(created){closeMenuUI();if(modalStack.some(x=>x.el===$('choiceDialog')))hideModal('choiceDialog')}
+  return created;
 }
-$('bNewMode').onclick=()=>{
+$('bNewMode').onclick=async()=>{
   const name=($('newMode').value||'').trim();
   $('newMode').value='';
-  if(name)doNewMode(name);else promptNewMode();
+  const created=name?doNewMode(name):await promptNewMode();
+  if(created)closeMenuUI();
 };
 $('bRenMode').onclick=async()=>{
   const nn=($('renMode').value||'').trim();
@@ -2590,6 +2628,7 @@ $('bDelMode').onclick=async()=>{
   (track&&track.audios||[]).forEach(a=>{if(audioModeOf(a)===old)a.mode=activeMode});   // 挂在此模式的音频挪到剩下的模式
   loadMode(activeMode);syncNext();layout();refresh();await saveModeBindings();
   msg('已删除模式「'+old+'」');
+  closeMenuUI();
 };
 
 // 模式名在标注和音频绑定里各存一份；改名/删除必须把两份都落盘。
@@ -2751,7 +2790,7 @@ async function addSheetFile(p,file,H,name){
   ensureSheets(p);
   await openPdf(file); // 校验 PDF，失败不增加空版本。
   const nm=(name||'').trim()||sheetFileName(file.name);
-  if(p.sheets.some(x=>x.name===nm))return msg('谱面名称已存在，请换一个名字',1);
+  if(p.sheets.some(x=>x.name===nm)){msg('谱面名称已存在，请换一个名字',1);return false}
   const sh={id:newId(),name:nm,pdf:{hash:H,name:file.name},pdfHistory:[]};
   // 新版本从空位置开始，不能复制旧谱的页码坐标。
   if(pid===p.id){save();await flushSave()}
@@ -2769,11 +2808,12 @@ async function addSheetFile(p,file,H,name){
     }
     bindSheet(p,sh.id);await idbPut(idb,'projects',p);await openTrack(p.id);
   }
+  return true;
 }
 $('bAddSheet').onclick=async()=>{
   if(!track||!idb)return msg('先从曲目库打开一个曲目',1);
   pendPid=pid;pendSheet={kind:'add'};
-  closeMenuUI();$('fPdf').click();
+  $('fPdf').click();
 };
 $('bRenameSheet').onclick=async()=>{
   if(!track)return msg('先打开曲目',1);
@@ -2781,13 +2821,13 @@ $('bRenameSheet').onclick=async()=>{
   const name=await askText('谱面名称',sh.name);if(name==null)return;
   if(!name.trim()||track.sheets.some(x=>x!==sh&&x.name===name.trim()))return msg('名称为空或已存在',1);
   sh.name=name.trim();track.updatedAt=Date.now();await idbPut(idb,'projects',track);save();syncSheetSel();
+  closeMenuUI();
 };
 $('bDeleteSheet').onclick=async()=>{
   if(!track||!idb)return msg('先打开曲目',1);
   if(sheetBusy)return;
   const project=track,projectId=pid;
   if(project.sheets.length<2)return msg('项目至少保留一份谱面；如需移除整个项目，请在曲目库删除项目',1);
-  closeMenuUI();
   const id=await askPick('选择要删除的谱面：',project.sheets.map(sh=>({v:sh.id,label:sh.name})));
   if(id===null||track!==project||pid!==projectId||sheetBusy)return;
   const sh=project.sheets.find(sh=>sh.id===id);if(!sh)return;
@@ -2819,11 +2859,12 @@ $('bDeleteSheet').onclick=async()=>{
     save();await flushSave();plPre=null;
     syncSheetSel();await drawLib();
     msg('已删除谱面《'+sh.name+'》');
+    closeMenuUI();
   }catch(err){msg('删除谱面失败：'+err.message,1)}
 };
 $('bReplaceSheet').onclick=()=>{
   if(!track)return msg('先打开曲目',1);
-  pendPid=pid;pendSheet={kind:'replace',sheetId:activeSheet};closeMenuUI();$('fPdf').click();
+  pendPid=pid;pendSheet={kind:'replace',sheetId:activeSheet};$('fPdf').click();
 };
 
 /* ---------- PDF ---------- */
@@ -2854,21 +2895,22 @@ $('fPdf').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   e.target.value='';                 // 清掉，重新导出同名 PDF 后再选一次也能触发
   const t=pendPid,action=pendSheet;pendPid='';pendSheet=null;
-  await attachPdf(f,t,false,action);
+  // 曲目选择器或文件菜单还留在下层；导入真正成功才收起它们，取消则回到原处。
+  if(await attachPdf(f,t,false,action)){closeMenuUI();hideModal('choiceDialog');closeLibPop(true)}
 };
 // 所有 PDF 导入先明确项目、谱面；指纹只用于文件存储去重。
 async function attachPdf(f,projId,forceNew,sheetAction){
   await flushSave();
   try{
-    if(!idb){await loadPdfBlob(f,f.name,'','','');return}
+    if(!idb){await loadPdfBlob(f,f.name,'','','');return true}
     if(!projId&&!forceNew){
       const choice=await askProj(f,true);
-      if(choice===null)return;
+      if(choice===null)return false;
       if(choice==='__new__')forceNew=true;else projId=choice;
     }
     const projs=await idbAll(idb,'projects');
     const p=projId?projs.find(x=>x.id===projId):null;
-    if(projId&&!p)return msg('这个项目不在了，请从曲目库重新打开',1);
+    if(projId&&!p){msg('这个项目不在了，请从曲目库重新打开',1);return false}
     if(p){
       ensureSheets(p);
       const first=p.sheets[0],savedMarks=await idbGet(idb,'marks',p.id);
@@ -2881,43 +2923,43 @@ async function attachPdf(f,projId,forceNew,sheetAction){
         const choice=await askPick(prompt,[
           ...(emptySheet?[]:p.sheets.map(sh=>({v:sh.id,label:sh.name}))),
           {v:'__new__',label:'＋ 新增谱面'}]);
-        if(choice===null)return;
+        if(choice===null)return false;
         sheetAction=choice==='__new__'?{kind:'add'}:{kind:'attach',sheetId:choice};
       }
       if(emptySheet&&sheetAction.kind==='add'){
         first.name=sheetAction.name?.trim()||sheetFileName(f.name);
         sheetAction={kind:'attach',sheetId:first.id};
       }
-      if(sheetAction.sheetId&&!p.sheets.some(sh=>sh.id===sheetAction.sheetId))
-        return msg('谱面版本已不存在',1);
+      if(sheetAction.sheetId&&!p.sheets.some(sh=>sh.id===sheetAction.sheetId)){msg('谱面版本已不存在',1);return false}
     }
     // 文件按内容指纹入库去重（老记录也认，见 resolveFileKey）；一份谱子可以被多个项目合法共用
     const found=await resolveFileKey(f),H=found.hash;
     if(!found.rec)await idbPut(idb,'files',{hash:H,kind:'pdf',name:f.name,size:f.size,blob:f});
     const rec=found.rec||{hash:H,kind:'pdf',name:f.name,size:f.size,blob:f};   // 刚入库的那份
     if(p){
-      if(sheetAction.kind==='add')return addSheetFile(p,f,H,sheetAction.name);
+      if(sheetAction.kind==='add')return await addSheetFile(p,f,H,sheetAction.name);
       bindSheet(p,sheetAction.sheetId||p.lastSheet);
       await idbPut(idb,'projects',p);
       if(p.pdf&&p.pdf.hash!==H)
-        return replacePdf(p.id,f,sheetAction.kind==='attach');
-      return attachToProject(p,rec.blob,f.name,H,'');
+        return await replacePdf(p.id,f,sheetAction.kind==='attach');
+      return await attachToProject(p,rec.blob,f.name,H,'');
     }
     // 新项目由用户明确选择，不按文件名或内容合并。
     let nm=dispName(f.name)||f.name;
     if(nameTaken(projs,nm,null)){
       const t=await askText('曲目库里已经有叫「'+nm+'」的项目了。给这份谱子另起一个名字？',nm+' 2');
-      if(t==null)return;
+      if(t==null)return false;
       nm=(t||'').trim();
-      if(!nm)return msg('名字不能为空，已取消导入',1);
-      if(nameTaken(projs,nm,null))return msg('还是撞名了。请从曲目库「＋ 新建项目」里手动建一个再导入',1);
+      if(!nm){msg('名字不能为空，已取消导入',1);return false}
+      if(nameTaken(projs,nm,null)){msg('还是撞名了。请从曲目库「＋ 新建项目」里手动建一个再导入',1);return false}
     }
     const now=Date.now();
     const created={id:newId(),name:nm,aka:[],pdf:{hash:H,name:f.name},pdfHistory:[],
       audios:[],lastAudio:null,createdAt:now,updatedAt:now,mediaUpdatedAt:now};
     await idbPut(idb,'projects',created);
     await loadPdfBlob(rec.blob,f.name,created.id,H,'');
-  }catch(err){msg('PDF加载失败：'+err.message,1)}
+    return true;
+  }catch(err){msg('PDF加载失败：'+err.message,1);return false}
 }
 // 把一份 PDF 挂到项目上（旧谱子进历史）并打开它。已经是当前这份就什么都不动，直接打开。
 async function attachToProject(p,blob,fileName,H,pre){
@@ -2931,8 +2973,9 @@ async function attachToProject(p,blob,fileName,H,pre){
   }
   p.mediaUpdatedAt=Date.now();
   updateBoundSheet(p);await idbPut(idb,'projects',p);
-  if(pid===p.id&&pdf&&activeSheet!==p.lastSheet){track=p;return switchSheet(p.lastSheet)}
+  if(pid===p.id&&pdf&&activeSheet!==p.lastSheet){track=p;await switchSheet(p.lastSheet);return pid===p.id&&pdfHash===H&&activeSheet===p.lastSheet}
   await loadPdfBlob(blob,fileName,p.id,H,pre);
+  return true;
 }
 // 历史谱子只留最近 PDF_HIST 份，更老的连 blob 一起回收——扫描版总谱一份可能几十 MB，
 // 不设上限存储会单调增长。回收前照例全表扫描，别的项目在用的不动。
@@ -2952,16 +2995,16 @@ async function prunePdfHistory(p){
 // confirmed=true 表示调用方已经问过用户了，别再弹一遍
 async function replacePdf(projId,file,confirmed){
   await flushSave();
-  const p=await idbGet(idb,'projects',projId);if(!p)return;
+  const p=await idbGet(idb,'projects',projId);if(!p)return false;
   ensureSheets(p);
-  if(!p.pdf)return attachPdf(file,projId);
+  if(!p.pdf)return await attachPdf(file,projId);  // 旧项目尚无 PDF：继续走普通挂载并返回结果
   try{
     const found=await resolveFileKey(file),H=found.hash;
-    if(H===p.pdf.hash)return attachPdf(file,projId);  // 同一份，走普通打开
+    if(H===p.pdf.hash)return await attachPdf(file,projId);  // 同一份，走普通打开
     if(!found.rec)await idbPut(idb,'files',{hash:H,kind:'pdf',name:file.name,size:file.size,blob:file});
     const blob=found.rec?found.rec.blob:file;
     msg('打开中…');
-    let np;try{np=await openPdf(blob)}catch(err){return msg('PDF加载失败：'+err.message,1)}
+    let np;try{np=await openPdf(blob)}catch(err){msg('PDF加载失败：'+err.message,1);return false}
     // 换之前先把《p》的标注装进内存。用户此刻可能开着别的项目（或者 attachPdf 开头
     // 就已经 resetTrack 过），内存里的 M 跟《p》没关系——不装回来，换完谱的 save()
     // 就会把空标注写回库里，那才是真的丢数据。
@@ -2974,7 +3017,7 @@ async function replacePdf(projId,file,confirmed){
     const nM=tM.length;
     const over=tM.filter(x=>x.page>np.numPages).length;
     if(!confirmed&&!confirm('换谱：《'+p.name+'》\n'+(sameView?pdf.numPages+' 页 → ':'')+np.numPages+' 页\n'+
-      nM+' 个小节标记原样保留'+(over?'\n⚠ '+over+' 个标记的页码超出新谱子，换完不会显示':'')))return;
+      nM+' 个小节标记原样保留'+(over?'\n⚠ '+over+' 个标记的页码超出新谱子，换完不会显示':'')))return false;
     if(!sameView){
       resetAnnotations();
       pid=p.id;track=p;activeSheet=p.lastSheet;
@@ -3000,7 +3043,8 @@ async function replacePdf(projId,file,confirmed){
       '整体错位的话用「整页平移」挪一下'+(miss?'　'+miss:''),1);
     else if(miss)msg('已换谱：'+nM+' 个标记全部保留（共 '+np.numPages+' 页）　'+miss,1);
     else msg('已换谱：'+nM+' 个标记全部保留（共 '+np.numPages+' 页）');
-  }catch(err){msg('换谱失败：'+err.message,1)}
+    return true;
+  }catch(err){msg('换谱失败：'+err.message,1);return false}
 }
 // 新建空项目：先给项目起个名字，之后再点「打开」补谱子。
 // 名字是跨设备的身份，走重名硬拦（含 aka 别名），撞了就换一个。
@@ -3739,6 +3783,11 @@ syncBarH();
 /* 菜单：点外面关闭，且这一次点击只用来关菜单，不落到谱面上（否则标小节会误加点）。
    但对话框 / 曲目库里的点击要照常生效——否则菜单还开着时点库里的「打开」会被吞掉。 */
 document.addEventListener('click',e=>{
+  // 事件目标是应用内模态层时，不算点到下面的菜单/列表。尤其在弹窗叠层时，
+  // 不能先关掉正在等用户选择完再返回的一级菜单，更不能吞掉子层的点击。
+  if(modalStack.some(x=>x.el.contains(e.target)))return;
+  // 模态层打开时，下面的下拉/列表只作背景，点击子层不应关闭它们。真正被点到的走上面的分支。
+  if(modalStack.length)return;
   if($('menu').style.display!=='none'&&!e.target.closest('#menu')&&!e.target.closest('#menubar')){
     closeMenuUI();
     // #sysBox 也在豁免之列：那里现在是演奏/编辑锁、菜单、收起三个常驻键，
@@ -3808,6 +3857,10 @@ function placeMenu(anchor){
   m.style.left=left+'px';m.style.right='auto';m.style.top=top+'px';
 }
 function closeMenuUI(){
+  // 菜单作为父层留在下面时记住它真正的发起按钮，完成/取消后才把焦点还回来。
+  const menuAnchor=openMenuName?document.querySelector('#menubar .mb[data-menu="'+openMenuName+'"]'):null;
+  if(menuAnchor&&$('menu').contains(document.activeElement))menuAnchor.focus({preventScroll:true});
+  for(const entry of modalStack)if(menuAnchor&&$('menu').contains(entry.opener))entry.opener=menuAnchor;
   $('menu').style.display='none';
   markMenuName(null);
 }
@@ -7619,7 +7672,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v134';
+const BUILD='v135';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
@@ -7680,7 +7733,7 @@ syncInstall();
 $('fAud').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   e.target.value='';       // 清掉，这样重新导出同名 MP3 后再选一次仍然会触发
-  await importAudioFile(f);
+  if(await importAudioFile(f)){closeMenuUI();hideModal('choiceDialog');closeLibPop(true)}
 };
 // 音频导入总入口：本机「添加音频」（不带 projId = 挂当前打开的曲目）和 ownCloud 下载共用
 async function importAudioFile(f,projId){
@@ -7691,12 +7744,13 @@ async function importAudioFile(f,projId){
     // 拿它当 p 会让 track.audios/lastAudio 停在旧值上，selectAudio 就找不到刚加的这个音频了
     const swap=projId&&(!track||track.id!==projId);
     const p=swap?(idb?await idbGet(idb,'projects',projId):null):track;
-    if(swap&&!p)return msg('这个项目不在了，请从曲目库重新打开',1);
+    if(swap&&!p){msg('这个项目不在了，请从曲目库重新打开',1);return false}
     if(idb&&p){        // 有项目就挂进去（按哈希去重），没有项目就只当普通音频放
       // 文件已经选好，此时问模式不会消耗文件选择器所需的用户激活
       //（之前是先 prompt 再开文件选择器，prompt 会把激活耗掉，偶发"File chooser dialog..."）
       const v=await askMode('音频挂到哪个模式？',activeMode);
       let mode=activeMode;
+      if(v===null)return false;
       if(v!=null){mode=v.startsWith('new:')?v.slice(4).trim():v}
       if(!mode)mode=activeMode;
       const foundA=await resolveFileKey(f);H=foundA.hash;
@@ -7711,12 +7765,13 @@ async function importAudioFile(f,projId){
       // 挂到**别的**项目上：落完库说一声就完了，绝不碰当前界面。selectAudio 在下面那个 if
       // 的外面，直接往下走会换掉当前谱面的音频、还会跟着切模式——ownCloud 面板正开着，
       // 批量挂十几个分声部时这一换就得重新进目录找下一个文件
-      if(swap){msg('已挂到《'+p.name+'》');return}
+      if(swap){msg('已挂到《'+p.name+'》');return true}
     }
     await selectAudio(H,blob);
     save();                                      // 导入音频时新建的模式也必须保存，不能只落音频记录
     syncAudSel();syncModeSel();refreshAudLocal();   // 本机补上文件后，去掉"不在本机"标注
-  }catch(err){msg('音频加载失败：'+err.message,1)}
+    return true;
+  }catch(err){msg('音频加载失败：'+err.message,1);return false}
 }
 function syncMode(){
   const m=$('mode').value;
@@ -8428,8 +8483,9 @@ function syncAudSel(){
     // 否则停留在此选项上，下次再点 value 不变、change 不触发，就点不动了
     sel.innerHTML='<option value="">音频</option><option value="__add__">＋ 添加音频…</option>'+DAV;
     sel.onchange=()=>{
-      if(sel.value==='__add__'){$('fAud').click();setTimeout(syncAudSel,80);return}
-      if(sel.value==='__dav'){davOpen();setTimeout(syncAudSel,80)}
+      // 动作项先恢复真实选中值；文件对话框取消或云面板中途退出时，父列表不保留已失效的动作值。
+      if(sel.value==='__add__'){syncAudSel();$('fAud').click();return}
+      if(sel.value==='__dav'){syncAudSel();davOpen()}
     };
     return;
   }
@@ -8440,12 +8496,12 @@ function syncAudSel(){
     :'<option value="">（还没有音频）</option>')+
     '<option value="__add__">＋ 添加音频…</option>'+DAV;
   sel.onchange=async()=>{
-    if(sel.value==='__add__'){
-      $('fAud').click();                       // 立即开文件选择器，保留用户激活；模式在选完文件后再问
-      setTimeout(syncAudSel,80);
+    if(['__add__','__dav'].includes(sel.value)){
+      const add=sel.value==='__add__';
+      syncAudSel();                            // 动作项立即复位，父列表始终指向已选的音频。
+      if(add)$('fAud').click();else davOpen();
       return;
     }
-    if(sel.value==='__dav'){davOpen();setTimeout(syncAudSel,80);return}   // 同上：动作项用完就复位
     const a=(track.audios||[]).find(x=>x.hash===sel.value);if(!a)return;
     const rec=await idbGet(idb,'files',a.hash);
     if(!rec){syncAudSel();
@@ -8458,10 +8514,10 @@ function syncAudSel(){
 }
 // 删除当前选中的音频变体：从项目移除，文件若无别的项目引用则一并删，标注不受影响
 async function deleteAudio(h){
-  if(!idb||!track)return;
-  if(!h||h==='__add__')return msg('先选一个音频再删',1);
-  const a=(track.audios||[]).find(x=>x.hash===h);if(!a)return;
-  if(!confirm('删除音频《'+a.name+'》？它在本机的文件会一并删除（标注不受影响）。'))return;
+  if(!idb||!track)return false;
+  if(!h||h==='__add__'){msg('先选一个音频再删',1);return false}
+  const a=(track.audios||[]).find(x=>x.hash===h);if(!a)return false;
+  if(!confirm('删除音频《'+a.name+'》？它在本机的文件会一并删除（标注不受影响）。'))return false;
   const wasLoaded=loadedAudioHash===h;
   track.audios=track.audios.filter(x=>x.hash!==h);
   if(track.lastAudio===h)track.lastAudio=null;
@@ -8474,8 +8530,9 @@ async function deleteAudio(h){
   await refreshAudLocal();syncAudSel();syncModeSel();
   if(wasLoaded)await loadModeAudio(activeMode); // 只在删除正在播放的音频时切换
   msg('已删除音频《'+a.name+'》');
+  return true;
 }
-$('bDelAud').onclick=()=>deleteAudio($('audSel').value);
+$('bDelAud').onclick=async()=>{if(await deleteAudio($('audSel').value))closeMenuUI()};
 
 /* ---------- 曲目库界面 ---------- */
 /* ---------- 返回键：曲目库 ↔ 谱面 两级 ----------
@@ -8565,7 +8622,6 @@ document.querySelectorAll('#libTools button').forEach(b=>b.onclick=()=>{
 $('lblPdf').onclick=e=>{
   if(e.target!==$('lblPdf'))return;
   pendPid='';pendSheet=null;              // 从菜单导 = 没指定项目，选择项目和谱面
-  closeMenuUI();        // 收起菜单，选完文件直接看结果
 };
 $('libNew').onclick=()=>newProject();
 // 清掉历史谱子的文件本体（项目保留，只是换不回更早的谱子了）。
@@ -8733,18 +8789,22 @@ async function replSheet(id){
    所以窄屏只留一个 ⋯，五个动作全进它肚子里；桌面上一行排得下，⋯ 直接 display:none。
    菜单项按当前那张卡现填：没谱子的项目没有「换谱」可谈。 */
 let libPopFor=null;
-function closeLibPop(){
+function closeLibPop(force=false){
+  // 卡片菜单在下层时，滚动/点击不能把它误收掉。成功提交整套操作后显式收尾。
+  if(modalStack.length&&!force)return false;
   const pop=$('libPop');if(!pop||pop.style.display==='none')return false;
+  if(libPopFor&&pop.contains(document.activeElement))libPopFor.querySelector('.dots')?.focus({preventScroll:true});
   pop.style.display='none';pop.innerHTML='';
   if(libPopFor)libPopFor.querySelector('.dots')?.setAttribute('aria-expanded','false');
   libPopFor=null;
   return true;
 }
-function libPopItem(label,fn,danger){
+function libPopItem(label,fn,danger,keep=false){
   const b=document.createElement('button');
   b.type='button';b.textContent=label;
   if(danger)b.className='danger';
-  b.onclick=()=>{closeLibPop();fn()};
+  // 一问一答的子窗口要能回到卡片菜单；纯动作做完则收起一次性浮层。
+  b.onclick=()=>{if(!keep)closeLibPop();fn()};
   return b;
 }
 function openLibPop(card){
@@ -8758,13 +8818,13 @@ function openLibPop(card){
   const ttl=document.createElement('div');
   ttl.className='popTtl';ttl.textContent=nm;         // 名字来自同步文件，只当文本用
   pop.appendChild(ttl);
-  pop.appendChild(libPopItem(noPdf?'＋ 导入谱子':'打开',()=>openTrack(id)));
+  pop.appendChild(libPopItem(noPdf?'＋ 导入谱子':'打开',()=>openTrack(id),false,noPdf));
   pop.appendChild(libPopItem('加入播放列表',()=>plAdd(id)));
-  if(!noPdf)pop.appendChild(libPopItem('换一份谱子…',()=>replSheet(id)));
+  if(!noPdf)pop.appendChild(libPopItem('换一份谱子…',()=>replSheet(id),false,true));
   pop.appendChild(libPopItem('导出本曲标注',()=>exportSharedSong(id)));
   pop.appendChild(document.createElement('hr'));
-  pop.appendChild(libPopItem('改名…',()=>renTrack(id)));
-  pop.appendChild(libPopItem('删除',()=>delTrack(id),true));
+  pop.appendChild(libPopItem('改名…',()=>renTrack(id),false,true));
+  pop.appendChild(libPopItem('删除',()=>delTrack(id),true,true));
   // 先露出来再量尺寸：display:none 时 offsetWidth/offsetHeight 都是 0，
   // 量出 0 就永远判不出"下方放不下"，弹层会直接伸到屏幕外
   pop.style.display='flex';
@@ -8811,6 +8871,9 @@ function syncLibChrome(){
 // 跟菜单/播放列表弹层一个规矩：点外面关掉，而且**这一下只用来关**，不落到卡片上——
 // ⋯ 还开着时点旁边那张卡，本意是"先把菜单收起来"，不该顺带把那一首打开
 document.addEventListener('click',e=>{
+  // 这是独立捕获监听，不能依赖菜单那条已经返回的守卫；否则二级弹窗的点击
+  // 会在这里被当成「点了卡片菜单外面」，停止传播而点不到子层按钮。
+  if(modalStack.some(x=>x.el.contains(e.target)))return;
   if(libPopFor&&!e.target.closest('#libPop')&&!e.target.closest('.dots')){
     closeLibPop();e.stopPropagation();
   }
@@ -9143,18 +9206,23 @@ async function davDownload(it){
     // 下载后明确选择项目，随后选择谱面。
     const pid=await askProj(f,isPdf,davTarget);    // null = 取消；davTarget = 从卡片进来的话预选那个项目
     if(pid===null){msg('已取消，这份没有导入');return}     // 丢弃 blob，不落库，免得留孤儿文件
-    // 关面板放在弹窗之后：取消了得让人留在面板里接着挑下一个文件
-    hideModal('davPop');
     if(isPdf){
       // __new__ 要 forceNew：用户明确说了新建，就别再被自动认领挂回某个已有项目——那和他的选择相反
-      if(pid==='__new__')await attachPdf(f,null,true);
-      else if(pid===davTarget&&davSheetAction)await attachPdf(f,pid,false,davSheetAction);
-      else await attachPdf(f,pid);
+      // 后续可能还要选谱面、确认换谱、给撞名另起名字或选择模式。
+      // 这一层要到整串操作成功后才退出；取消/校验失败则回到下载面板再挑。
+      let ok=false;
+      if(pid==='__new__')ok=await attachPdf(f,null,true);
+      else if(pid===davTarget&&davSheetAction)ok=await attachPdf(f,pid,false,davSheetAction);
+      else ok=await attachPdf(f,pid);
+      if(ok){davTarget='';davSheetAction=null;closeMenuUI();hideModal('davPop');hideModal('choiceDialog');closeLibPop(true)}
     }else{
-      await importAudioFile(f,pid);                // 它自己会问挂到哪个模式
+      // importAudioFile 自己会问挂到哪个模式；取消模式选择时音频并未导入。
+      if(await importAudioFile(f,pid)){davTarget='';davSheetAction=null;closeMenuUI();hideModal('davPop');hideModal('choiceDialog');closeLibPop(true)}
     }
   }catch(err){msg('下载失败：'+err.message,1)}
-  finally{davBusy=false;davTarget='';davSheetAction=null;
+  finally{davBusy=false;
+    // 面板还留着（取消/失败）时保留本次目标，重试仍能预选项目；收起或成功后清掉。
+    if(!visibleUI($('davPop'))){davTarget='';davSheetAction=null}
     $('davTip').textContent='点文件名下载并导入；下载完会让你选挂到哪个项目（音频不必先打开曲目）。'}
 }
 function davOpen(){
@@ -9170,15 +9238,14 @@ async function davOpenFor(pid,action=null){
   davSheetAction=action;
   const p=(idb&&pid)?await idbGet(idb,'projects',pid):null;
   davTarget=p?p.id:'';
-  closeMenuUI();
   davOpen();
   if(p)$('davTip').textContent='给《'+dispName(p.name)+'》拿一份：点文件名下载，下完的弹窗会预选它。';
 }
 $('libDav').onclick=()=>{davTarget='';davSheetAction=null;davOpen()};
-$('bDavOpen').onclick=()=>{davTarget='';davSheetAction=null;closeMenuUI();davOpen()};
+$('bDavOpen').onclick=()=>{davTarget='';davSheetAction=null;davOpen()};
 $('davCfg').onclick=()=>davCfgShow();
 $('davKind').onchange=()=>davCfgShow(true);
-$('davClose').onclick=()=>{hideModal('davPop')};
+$('davClose').onclick=()=>hideModal('davPop');
 $('davUp').onclick=()=>{if(davBusy)return;davCwd=davCwd.split('/').slice(0,-1).join('/');davRender()};
 $('davHome').onclick=()=>{if(davBusy)return;davCwd='';davRender()};
 $('davRefresh').onclick=()=>{if(davBusy)return;davRender()};
@@ -9495,21 +9562,22 @@ async function plAdd(id){
 // 改名。名字是项目的身份：改走 aka 别名表，老名字留成别名，
 // 所以之后按老文件名重新导入谱子 / 对端同步回来，都还能认回同一个项目（改名因此是无损操作）。
 async function renTrack(id){
-  const tr=await idbGet(idb,'projects',id);if(!tr)return;
+  const tr=await idbGet(idb,'projects',id);if(!tr)return false;
   const name=await askText('给《'+tr.name+'》改个名字？',tr.name);
-  if(name==null)return;
+  if(name==null)return false;
   const nn=(name||'').trim();
-  if(!nn)return msg('名字不能为空',1);
-  if(nn===tr.name)return;
+  if(!nn){msg('名字不能为空',1);return false}
+  if(nn===tr.name){closeLibPop();return true}
   const projs=await idbAll(idb,'projects');
   const clash=nameTaken(projs,nn,id);        // 重名硬拦：扫 name ∪ aka，撞了同步时必然分叉
-  if(clash)return msg('曲目库已经有叫「'+nn+'」的项目了（或它是《'+clash.name+'》的别名）',1);
+  if(clash){msg('曲目库已经有叫「'+nn+'」的项目了（或它是《'+clash.name+'》的别名）',1);return false}
   tr.aka=[...(tr.aka||[]),tr.name].filter((x,i,a)=>x&&x!==nn&&a.indexOf(x)===i);
   tr.name=nn;tr.updatedAt=Date.now();
   await idbPut(idb,'projects',tr);
   if(track&&track.id===id)track=tr;              // 当前打开的就是它：整个内存对象跟上（含 aka），界面不用重开
-  drawLib();syncTrackSel();syncReh();
+  closeLibPop();drawLib();syncTrackSel();syncReh();
   msg('已改名《'+nn+'》（原名「'+(tr.aka[tr.aka.length-1]||'')+'」保留为别名，重新导入谱子仍能认回）');
+  return true;
 }
 bindPLDrag($('plList'));bindPLDrag($('plPopList'));   // 两份列表各绑一次（事件委托，重绘不影响）
 // 折叠开关：「播放列表」那行字本身就是按钮。收起时也把 aria-expanded 反过来，读屏能听出状态
@@ -9578,8 +9646,8 @@ $('plPopPause').onchange=()=>{PL.pauseEach=$('plPopPause').checked;savePL();sync
 // 删除项目：标注、项目记录、以及它引用过的所有 blob（当前谱子 / 历史谱子 / 音频）。
 // blob 一律全表扫描之后再删——两个项目合法地共用一份谱子，1:1 删会让另一个项目打不开。
 async function delTrack(id){
-  const t=await idbGet(idb,'projects',id);if(!t)return;
-  if(!confirm('删除项目《'+t.name+'》？它的标注和文件都会从库里移除。'))return;
+  const t=await idbGet(idb,'projects',id);if(!t)return false;
+  if(!confirm('删除项目《'+t.name+'》？它的标注和文件都会从库里移除。'))return false;
   const own=new Set();
   for(const h of projectPdfRefs(t))own.add(h);
   for(const h of (t.pdfHistory||[]))own.add(h.hash);
@@ -9594,7 +9662,8 @@ async function delTrack(id){
   PL.items=PL.items.filter(it=>it.pid!==id);
   if(PL.items.length!==n){if(plIdx>=PL.items.length)plIdx=-1;savePL();syncPL()}
   if(pid===id){resetTrack();syncAudSel();syncSheetSel()}
-  drawLib();syncTrackSel();
+  closeLibPop();drawLib();syncTrackSel();
+  return true;
 }
 
 /* ---------- 批量导出 / 导入（跨设备同步标注，不搬文件） ----------
@@ -9981,7 +10050,7 @@ $('bSync').onclick=async()=>{
     if(songs){
       const r=await syncSharedSongs(songs);drawLib();
       msg('同步完成：更新 '+r.imported+' 首，保留 '+r.kept+' 首'+(r.conflicts?'，待处理冲突 '+r.conflicts+' 首':''));
-      return;
+      closeMenuUI();return;
     }
     const r=await fetch(SYNC_URL,{cache:'no-store'});
     if(!r.ok)throw new Error(r.status===404?'仓库里还没有 annotations.json（先在桌面导出并提交一次）':'HTTP '+r.status);
@@ -9992,6 +10061,7 @@ $('bSync').onclick=async()=>{
     const res=await importAnns(j.items,{force:how==='force'});
     drawLib();
     msg('同步完成：导入 '+res.imported+' 个项目'+(res.skipped?'，跳过 '+res.skipped+' 个（本机较新）':''));
+    closeMenuUI();
   }catch(err){msg('同步失败：'+err.message,1)}
   finally{$('bSync').disabled=false}
 };
@@ -10137,7 +10207,7 @@ $('chkHoriz').onchange();                    // 同步 horiz 类与按钮文字
   for(const event of ['timeupdate','durationchange','emptied'])aud.addEventListener(event,progress);
   for(const event of ['play','pause','ratechange','emptied'])aud.addEventListener(event,transport);
   $('mPlay').onclick=()=>$(aud.src?'bPlay':'pickAudio').click();
-  $('mRate').onclick=()=>openChoice('rate','播放速度');
+  $('mRate').onclick=()=>openChoice('rate','播放速度',$('mRate'));
   $('mLoop').onclick=async()=>{
     const options=[{label:'设置起点 A',v:'bA'},{label:'设置终点 B',v:'bB'},{label:'清除区间',v:'bLoopClr'}];
     if(!$('bLoop').disabled)options.unshift({label:loop.on?'关闭循环':'开启循环',v:'bLoop'});
