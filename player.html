@@ -4261,7 +4261,8 @@ function straightenRecognition(c){
   out.straightened=true;
   return out;
 }
-// 识别画布独立于显示缩放和设备 DPR；只保留最近三页。
+// 识别画布独立于显示缩放和设备 DPR，只保留最近三页。
+// 各行的终止线数值另存在 rowEdgeCache，画布逐出后不重算。
 const recognitionPages=new Map();
 let recognitionEpoch=0,autoRowBusy=false;
 async function recognitionCanvas(page){
@@ -4562,20 +4563,24 @@ function snapBarX(mk,winPx){
 //   判定逻辑和 snapBarX 一致（跨声部校验），只是找的是最右那条而非离落点最近的。
 const rowEdgeCache=new Map(),rowEdgePending=new Set();
 function rowRightEdge(mk){
+  // 行末测量只依赖页、行位置和高度；键不含显示缩放或小节号，也不引用识别画布。
+  // 必须先查持久结果：画布会被别的页挤出，已测出的边界不能随之作废。
+  const key=mk.page+'@'+mk.ny+'@'+hOf(mk);
+  if(rowEdgeCache.has(key))return rowEdgeCache.get(key);
   const analysis=recognitionPages.get(mk.page);
   // 所有谱型都只用固定精度画布；显示画布随缩放变化，不能决定行末范围。
   if(!analysis){
     const requestKey=recognitionEpoch+'@'+mk.page,epoch=recognitionEpoch;
     if(!rowEdgePending.has(requestKey)){
       rowEdgePending.add(requestKey);
-      recognitionCanvas(mk.page).then(c=>{if(c&&epoch===recognitionEpoch)refresh(true)})
-        .catch(()=>{}).finally(()=>rowEdgePending.delete(requestKey));
+      recognitionCanvas(mk.page).then(c=>{
+        // 识别画布是临时工作区，可能为别的页腾位；重绘当前页不会改变已测出的终止线。
+        if(c&&epoch===recognitionEpoch&&M.some(x=>x.page===mk.page))refresh(true)
+      }).catch(()=>{}).finally(()=>rowEdgePending.delete(requestKey));
     }
     return null;
   }
   const c=analysis;
-  const key=mk.page+'@'+mk.ny+'@'+hOf(mk)+'@'+c.width+'x'+c.height;
-  if(rowEdgeCache.has(key))return rowEdgeCache.get(key);
   let out=null;
   const st=staves(mk.page,analysis);
   const localStaff=st?.some(s=>s.bot>mk.ny&&s.top<mk.ny+hOf(mk));
@@ -4627,6 +4632,7 @@ function rowRightEdge(mk){
     }
   }
   rowEdgeCache.set(key,out);
+  // 未命中终止线也缓存 null，只缓存数值、不持有识别画布。
   return out;
 }
 // ④ 半自动标小节：给一个 y 坐标，找到它所在的「谱表组」（系统）——组内空隙小、组间空隙大
@@ -7610,7 +7616,7 @@ function syncInstall(){$('instNow').style.display=isStandalone()?'':'none'}
 // 跟 sw.js 的 VER **一起 bump**：手机上"拿到的页面是不是新的"就靠这一行判断。
 // 9/20 之后只 bump 了 VER、这一行冻在 v12，于是手机看不出自己跑的是旧页面
 //（那次"手机上没生效"因此多绕了几圈）。两个值保持同一个号，肉眼对得上。
-const BUILD='v132';
+const BUILD='v133';
 // 只在曲库管理面板里给一行（v97 起应用相关的都并过去了）：讲的是「手上跑的是哪一版」，
 // 跟当前打开哪首曲子无关，而手机更新不到新版本时往往还没打开任何曲子。
 const BUILD_TEXT='构建 '+BUILD+(isStandalone()?' · 已装成 App':'');
